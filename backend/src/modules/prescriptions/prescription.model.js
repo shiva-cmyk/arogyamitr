@@ -1,0 +1,124 @@
+const mongoose = require("mongoose");
+
+const medicineSchema = new mongoose.Schema(
+    {
+        name: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 200,
+        },
+
+        dosage: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 100,
+        },
+
+        frequency: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 100,
+        },
+
+        duration: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 100,
+        },
+
+        route: {
+            type: String,
+            trim: true,
+            maxlength: 50,
+        },
+
+        instructions: {
+            type: String,
+            trim: true,
+            maxlength: 500,
+        },
+    },
+    {
+        _id: true,
+    }
+);
+
+const prescriptionSchema = new mongoose.Schema(
+    {
+        patientId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Patient",
+            required: true,
+            index: true,
+        },
+
+        doctorId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Doctor",
+            required: true,
+            index: true,
+        },
+
+        hospitalId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Hospital",
+            required: true,
+            index: true,
+        },
+
+        diagnosis: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 1000,
+        },
+
+        clinicalNotes: {
+            type: String,
+            trim: true,
+            maxlength: 2000,
+        },
+
+        medicines: {
+            type: [medicineSchema],
+            required: true,
+            validate: {
+                validator: (medicines) => medicines.length > 0,
+                message: "At least one medicine is required",
+            },
+        },
+
+        generalInstructions: {
+            type: String,
+            trim: true,
+            maxlength: 2000,
+        },
+
+        prescriptionDate: {
+            type: Date,
+            required: true,
+            default: Date.now,
+        },
+
+        status: {
+            type: String,
+            enum: ["ACTIVE", "COMPLETED", "CANCELLED"],
+            default: "ACTIVE",
+            index: true,
+        },
+    },
+    {
+        timestamps: true,
+    }
+);
+
+const Prescription = mongoose.model(
+    "Prescription",
+    prescriptionSchema
+);
+
+module.exports = Prescription;
