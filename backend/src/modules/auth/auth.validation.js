@@ -47,3 +47,34 @@ const validateRegisterInput = (data) => {
 module.exports = {
     validateRegisterInput,
 };
+
+
+const validateLoginInput = (data) => {
+    const errors = {};
+
+    const { email, password } = data;
+
+    if (!email || typeof email !== "string") {
+        errors.email = "Email is required";
+    } else {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(email.trim())) {
+            errors.email = "Enter a valid email address";
+        }
+    }
+
+    if (!password || typeof password !== "string") {
+        errors.password = "Password is required";
+    }
+
+    return {
+        isValid: Object.keys(errors).length === 0,
+        errors,
+    };
+};
+
+module.exports = {
+    validateRegisterInput,
+    validateLoginInput,
+};
