@@ -1,4 +1,5 @@
 const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 const User = require("./auth.model");
 
@@ -66,13 +67,27 @@ const loginUser = async ({ email, password }) => {
         throw error;
     }
 
+    const token = jwt.sign(
+        {
+            userId: user._id.toString(),
+            role: user.role,
+        },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: "7d",
+        }
+    );
+
     return {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        phone: user.phone,
-        isActive: user.isActive,
+        token,
+        user: {
+            id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            phone: user.phone,
+            isActive: user.isActive,
+        },
     };
 };
 
