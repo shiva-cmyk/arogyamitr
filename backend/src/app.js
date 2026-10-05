@@ -4,7 +4,7 @@ const helmet = require("helmet");
 const morgan = require("morgan");
 const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
-
+const authRoutes = require("./modules/auth/auth.routes");
 const healthRoutes = require("./routes/health.routes");
 const { errorHandler } = require("./middleware/errorHandler");
 
@@ -43,9 +43,11 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 
-// Health check
+/// Health check
 app.use("/api/health", healthRoutes);
 
+// Authentication
+app.use("/api/auth", authRoutes);
 // 404 handler
 app.use((req, res) => {
     res.status(404).json({
