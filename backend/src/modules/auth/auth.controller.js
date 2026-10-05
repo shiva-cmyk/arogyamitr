@@ -6,8 +6,8 @@ const {
 const {
     registerUser,
     loginUser,
+    getCurrentUser,
 } = require("./auth.service");
-
 const register = async (req, res, next) => {
     try {
         const validation = validateRegisterInput(req.body);
@@ -56,7 +56,23 @@ const login = async (req, res, next) => {
     }
 };
 
+
+const getMe = async (req, res, next) => {
+    try {
+        const user = await getCurrentUser(req.user.userId);
+
+        return res.status(200).json({
+            success: true,
+            message: "Authenticated user",
+            data: user,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     register,
     login,
+    getMe,
 };

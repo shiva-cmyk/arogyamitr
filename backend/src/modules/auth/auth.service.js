@@ -91,7 +91,21 @@ const loginUser = async ({ email, password }) => {
     };
 };
 
+
+const getCurrentUser = async (userId) => {
+    const user = await User.findById(userId).select("-password");
+
+    if (!user) {
+        const error = new Error("User not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    return user;
+};
+
 module.exports = {
     registerUser,
     loginUser,
+    getCurrentUser,
 };
