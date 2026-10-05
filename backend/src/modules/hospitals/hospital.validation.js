@@ -1,0 +1,130 @@
+const validateHospitalProfile = (data, isUpdate = false) => {
+    const errors = {};
+
+    if (!isUpdate || data.hospitalName !== undefined) {
+        if (
+            !data.hospitalName ||
+            typeof data.hospitalName !== "string" ||
+            data.hospitalName.trim().length < 2
+        ) {
+            errors.hospitalName = "Hospital name is required";
+        }
+    }
+
+    if (!isUpdate || data.registrationNumber !== undefined) {
+        if (
+            !data.registrationNumber ||
+            typeof data.registrationNumber !== "string" ||
+            data.registrationNumber.trim().length < 2
+        ) {
+            errors.registrationNumber =
+                "Registration number is required";
+        }
+    }
+
+    const allowedHospitalTypes = [
+        "GOVERNMENT",
+        "PRIVATE",
+        "MULTISPECIALTY",
+        "SPECIALTY",
+        "CLINIC",
+    ];
+
+    if (data.hospitalType !== undefined) {
+        if (!allowedHospitalTypes.includes(data.hospitalType)) {
+            errors.hospitalType = "Invalid hospital type";
+        }
+    }
+
+    if (data.description !== undefined) {
+        if (
+            typeof data.description !== "string" ||
+            data.description.length > 1000
+        ) {
+            errors.description =
+                "Description must be a string with maximum 1000 characters";
+        }
+    }
+
+    if (data.phone !== undefined) {
+        if (typeof data.phone !== "string") {
+            errors.phone = "Phone must be a string";
+        }
+    }
+
+    if (data.email !== undefined) {
+        if (typeof data.email !== "string") {
+            errors.email = "Email must be a string";
+        } else {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!emailRegex.test(data.email.trim())) {
+                errors.email = "Enter a valid email address";
+            }
+        }
+    }
+
+    if (data.website !== undefined) {
+        if (typeof data.website !== "string") {
+            errors.website = "Website must be a string";
+        }
+    }
+
+    if (data.specializations !== undefined) {
+        if (!Array.isArray(data.specializations)) {
+            errors.specializations =
+                "Specializations must be an array";
+        }
+    }
+
+    if (data.facilities !== undefined) {
+        if (!Array.isArray(data.facilities)) {
+            errors.facilities = "Facilities must be an array";
+        }
+    }
+
+    if (data.emergencyAvailable !== undefined) {
+        if (typeof data.emergencyAvailable !== "boolean") {
+            errors.emergencyAvailable =
+                "Emergency availability must be a boolean";
+        }
+    }
+
+    if (data.operatingHours !== undefined) {
+        if (!Array.isArray(data.operatingHours)) {
+            errors.operatingHours =
+                "Operating hours must be an array";
+        } else {
+            const allowedDays = [
+                "MONDAY",
+                "TUESDAY",
+                "WEDNESDAY",
+                "THURSDAY",
+                "FRIDAY",
+                "SATURDAY",
+                "SUNDAY",
+            ];
+
+            data.operatingHours.forEach((hours, index) => {
+                if (!allowedDays.includes(hours.day)) {
+                    errors[`operatingHours.${index}.day`] =
+                        "Invalid day";
+                }
+
+                if (!hours.openTime || !hours.closeTime) {
+                    errors[`operatingHours.${index}.time`] =
+                        "Open time and close time are required";
+                }
+            });
+        }
+    }
+
+    return {
+        isValid: Object.keys(errors).length === 0,
+        errors,
+    };
+};
+
+module.exports = {
+    validateHospitalProfile,
+};
