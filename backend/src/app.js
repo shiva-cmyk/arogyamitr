@@ -6,6 +6,7 @@ const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const authRoutes = require("./modules/auth/auth.routes");
 const patientRoutes = require("./modules/patients/patient.routes");
+const doctorRoutes = require("./modules/doctors/doctor.routes");
 const healthRoutes = require("./routes/health.routes");
 const { errorHandler } = require("./middleware/errorHandler");
 
@@ -50,7 +51,7 @@ app.use("/api/health", healthRoutes);
 // Authentication
 app.use("/api/auth", authRoutes);
 app.use("/api/patients", patientRoutes);
-
+app.use("/api/doctors", doctorRoutes);
 // 404 handler
 app.use((req, res) => {
     res.status(404).json({
