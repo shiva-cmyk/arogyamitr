@@ -8,6 +8,7 @@ const authRoutes = require("./modules/auth/auth.routes");
 const patientRoutes = require("./modules/patients/patient.routes");
 const doctorRoutes = require("./modules/doctors/doctor.routes");
 const hospitalRoutes = require("./modules/hospitals/hospital.routes");
+const appointmentRoutes = require("./modules/appointments/appointment.routes");
 const healthRoutes = require("./routes/health.routes");
 const { errorHandler } = require("./middleware/errorHandler");
 
@@ -54,6 +55,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/patients", patientRoutes);
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/hospitals", hospitalRoutes);
+
+app.use("/api/appointments", appointmentRoutes);
 // 404 handler
 app.use((req, res) => {
     res.status(404).json({
