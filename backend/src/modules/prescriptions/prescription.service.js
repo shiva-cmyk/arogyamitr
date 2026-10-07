@@ -1,12 +1,14 @@
+const mongoose = require("mongoose");
+
 const Prescription = require("./prescription.model");
 const Patient = require("../patients/patient.model");
 const Doctor = require("../doctors/doctor.model");
 const Hospital = require("../hospitals/hospital.model");
 
+// Create prescription
 const createPrescription = async (doctorUserId, data) => {
-    const doctor = await Doctor.findOne({
-        userId: doctorUserId,
-    });
+    // Find doctor profile using logged-in doctor's User ID
+    const doctor = await Doctor.findOne({ userId: doctorUserId });
 
     if (!doctor) {
         const error = new Error("Doctor profile not found");
@@ -14,6 +16,25 @@ const createPrescription = async (doctorUserId, data) => {
         throw error;
     }
 
+    // Validate patientId before MongoDB query
+    if (!mongoose.Types.ObjectId.isValid(data.patientId)) {
+        const error = new Error(
+            "Invalid patientId. Expected MongoDB ObjectId."
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Validate hospitalId before MongoDB query
+    if (!mongoose.Types.ObjectId.isValid(data.hospitalId)) {
+        const error = new Error(
+            "Invalid hospitalId. Expected MongoDB ObjectId."
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Find patient
     const patient = await Patient.findById(data.patientId);
 
     if (!patient) {
@@ -22,6 +43,7 @@ const createPrescription = async (doctorUserId, data) => {
         throw error;
     }
 
+    // Find hospital
     const hospital = await Hospital.findById(data.hospitalId);
 
     if (!hospital) {
@@ -30,6 +52,7 @@ const createPrescription = async (doctorUserId, data) => {
         throw error;
     }
 
+    // Create prescription
     const prescription = await Prescription.create({
         patientId: patient._id,
         doctorId: doctor._id,
@@ -46,10 +69,9 @@ const createPrescription = async (doctorUserId, data) => {
     return prescription;
 };
 
+// Get all prescriptions for logged-in patient
 const getPatientPrescriptions = async (patientUserId) => {
-    const patient = await Patient.findOne({
-        userId: patientUserId,
-    });
+    const patient = await Patient.findOne({ userId: patientUserId });
 
     if (!patient) {
         const error = new Error("Patient profile not found");
@@ -64,26 +86,28 @@ const getPatientPrescriptions = async (patientUserId) => {
             "doctorId",
             "userId specialization qualification experience"
         )
-        .populate(
-            "hospitalId",
-            "hospitalName hospitalType"
-        )
+        .populate("hospitalId", "hospitalName hospitalType")
         .sort({ prescriptionDate: -1 });
 
     return prescriptions;
 };
 
-const getPrescriptionById = async (
-    prescriptionId,
-    patientUserId
-) => {
-    const patient = await Patient.findOne({
-        userId: patientUserId,
-    });
+// Get a single prescription for logged-in patient
+const getPrescriptionById = async (prescriptionId, patientUserId) => {
+    const patient = await Patient.findOne({ userId: patientUserId });
 
     if (!patient) {
         const error = new Error("Patient profile not found");
         error.statusCode = 404;
+        throw error;
+    }
+
+    // Validate prescription ID before MongoDB query
+    if (!mongoose.Types.ObjectId.isValid(prescriptionId)) {
+        const error = new Error(
+            "Invalid prescriptionId. Expected MongoDB ObjectId."
+        );
+        error.statusCode = 400;
         throw error;
     }
 
@@ -95,10 +119,7 @@ const getPrescriptionById = async (
             "doctorId",
             "userId specialization qualification experience"
         )
-        .populate(
-            "hospitalId",
-            "hospitalName hospitalType"
-        );
+        .populate("hospitalId", "hospitalName hospitalType");
 
     if (!prescription) {
         const error = new Error("Prescription not found");
@@ -109,18 +130,26 @@ const getPrescriptionById = async (
     return prescription;
 };
 
+// Update prescription status by doctor
 const updatePrescriptionStatus = async (
     prescriptionId,
     doctorUserId,
     status
 ) => {
-    const doctor = await Doctor.findOne({
-        userId: doctorUserId,
-    });
+    const doctor = await Doctor.findOne({ userId: doctorUserId });
 
     if (!doctor) {
         const error = new Error("Doctor profile not found");
         error.statusCode = 404;
+        throw error;
+    }
+
+    // Validate prescription ID
+    if (!mongoose.Types.ObjectId.isValid(prescriptionId)) {
+        const error = new Error(
+            "Invalid prescriptionId. Expected MongoDB ObjectId."
+        );
+        error.statusCode = 400;
         throw error;
     }
 
@@ -131,7 +160,9 @@ const updatePrescriptionStatus = async (
     ];
 
     if (!allowedStatuses.includes(status)) {
-        const error = new Error("Invalid prescription status");
+        const error = new Error(
+            "Invalid status. Allowed values: ACTIVE, COMPLETED, CANCELLED"
+        );
         error.statusCode = 400;
         throw error;
     }

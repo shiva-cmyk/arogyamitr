@@ -10,7 +10,10 @@ const doctorRoutes = require("./modules/doctors/doctor.routes");
 const hospitalRoutes = require("./modules/hospitals/hospital.routes");
 const reportRoutes = require("./modules/reports/report.routes");
 const prescriptionRoutes = require("./modules/prescriptions/prescription.routes");
+const ambulanceRoutes = require("./modules/ambulances/ambulance.routes");
 const appointmentRoutes = require("./modules/appointments/appointment.routes");
+
+const emergencyRoutes = require("./modules/emergencies/emergency.routes");
 const healthRoutes = require("./routes/health.routes");
 const { errorHandler } = require("./middleware/errorHandler");
 
@@ -61,6 +64,10 @@ app.use("/api/hospitals", hospitalRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
+app.use("/api/emergencies", emergencyRoutes);
+
+
+app.use("/api/ambulances", ambulanceRoutes);
 // 404 handler
 app.use((req, res) => {
     res.status(404).json({

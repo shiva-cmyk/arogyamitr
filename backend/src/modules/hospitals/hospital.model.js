@@ -82,6 +82,17 @@ const hospitalSchema = new mongoose.Schema(
                 default: "India",
             },
         },
+        location: {
+            type: {
+                type: String,
+                enum: ["Point"],
+                default: "Point",
+            },
+            coordinates: {
+                type: [Number],
+                default: [0, 0],
+            },
+        },
 
         specializations: [
             {
@@ -136,7 +147,7 @@ const hospitalSchema = new mongoose.Schema(
         timestamps: true,
     }
 );
-
+hospitalSchema.index({ location: "2dsphere" });
 const Hospital = mongoose.model("Hospital", hospitalSchema);
 
 module.exports = Hospital;

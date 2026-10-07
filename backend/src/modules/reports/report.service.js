@@ -1,6 +1,6 @@
 const Report = require("./report.model");
 const Patient = require("../patients/patient.model");
-
+const mongoose = require("mongoose");
 const createReport = async (patientUserId, data) => {
     const patient = await Patient.findOne({
         userId: patientUserId,
@@ -69,6 +69,14 @@ const getReportById = async (reportId, patientUserId) => {
         throw error;
     }
 
+    if (!mongoose.Types.ObjectId.isValid(reportId)) {
+        const error = new Error(
+            "Invalid reportId. Expected MongoDB ObjectId."
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
     const report = await Report.findOne({
         _id: reportId,
         patientId: patient._id,
@@ -99,6 +107,14 @@ const deleteReport = async (reportId, patientUserId) => {
     if (!patient) {
         const error = new Error("Patient profile not found");
         error.statusCode = 404;
+        throw error;
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(reportId)) {
+        const error = new Error(
+            "Invalid reportId. Expected MongoDB ObjectId."
+        );
+        error.statusCode = 400;
         throw error;
     }
 
