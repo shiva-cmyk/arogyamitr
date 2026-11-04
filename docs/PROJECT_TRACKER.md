@@ -98,7 +98,7 @@ Run the tests with `cd backend && npm test` (30 tests) and `cd ai-service && pyt
 | P5-2 | Medication adherence | 🔴 |
 | P5-3 | Family/caregiver profiles | 🔴 |
 | P5-4 | ABDM M1–M3 | 🔴 |
-| P5-5 | Docker, CI, monitoring, encryption, DPDP runbook | 🔴 |
+| P5-5 | Docker, CI, monitoring, encryption, DPDP runbook | 🟡 | Docker images (non-root, health checks), `docker-compose.yml`, nginx with SPA routing and security headers, and GitHub Actions CI are done. Monitoring, field-level encryption and the DPDP runbook are still to do. |
 
 ## Decisions
 

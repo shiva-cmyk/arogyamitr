@@ -9,7 +9,7 @@ from app.services.report_analyzer import build_patient_context
 from app.services.feature_extractor import extract_numeric_features
 from app.services.comparison_engine import compare_medical_features
 from app.services.reference_range_validator import validate_test_results
-from app.models.random_forest_model import random_forest_model
+from app.models.random_forest_model import get_random_forest_model
 from app.services.diet_service import generate_personalized_diet
 from app.services.document_extractor import DocumentError, analyze_document
 from app.services.llm import LLMError
@@ -24,6 +24,16 @@ def require_internal_token(x_internal_token: str | None = Header(default=None)):
 
     if expected and not hmac.compare_digest(x_internal_token or "", expected):
         raise HTTPException(status_code=401, detail="Invalid internal token")
+
+
+def _random_forest():
+    try:
+        return get_random_forest_model()
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="The internal RandomForest model is not installed.",
+        ) from exc
 
 
 app = FastAPI(
@@ -167,7 +177,7 @@ def analyze_report(request: AnalyzeReportRequest):
     prediction = None
 
     if not missing_features:
-        prediction_result = random_forest_model.predict(
+        prediction_result = _random_forest().predict(
             current_features
         )
 
@@ -262,7 +272,7 @@ def analyze_and_generate_diet(
 
     if not missing_features:
         try:
-            prediction_result = random_forest_model.predict(
+            prediction_result = _random_forest().predict(
                 current_features
             )
 

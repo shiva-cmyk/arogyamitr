@@ -82,6 +82,15 @@ npm install
 npm run dev
 ```
 
+## Running with Docker (full stack)
+
+```bash
+cp .env.example .env        # set JWT_SECRET (32+ chars), AI_SERVICE_TOKEN, GEMINI_API_KEY
+docker compose up --build   # web on :8080, API on :5000, MongoDB and AI service internal
+```
+
+The AI service isn't published to the host, and only the backend can call it (shared `AI_SERVICE_TOKEN`). Uploaded files and MongoDB data live in named volumes. CI (`.github/workflows/ci.yml`) runs every test suite, lints and builds the frontend, and builds the images.
+
 ## Tests
 
 ```bash

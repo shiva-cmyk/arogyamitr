@@ -121,4 +121,18 @@ class RandomForestMedicalModel:
         }
 
 
-random_forest_model = RandomForestMedicalModel()
+_model: RandomForestMedicalModel | None = None
+
+
+def get_random_forest_model() -> RandomForestMedicalModel:
+    """
+    Loads the model on first use. The .pkl isn't in git, and the model is
+    internal-only (DECISIONS D2), so a missing file must not stop the
+    service from starting; callers turn the error into HTTP 503.
+    """
+    global _model
+
+    if _model is None:
+        _model = RandomForestMedicalModel()
+
+    return _model
