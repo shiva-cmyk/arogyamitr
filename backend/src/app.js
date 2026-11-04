@@ -28,6 +28,10 @@ const {
     doctorPatientsRouter,
 } = require("./modules/consents/consent.routes");
 const notificationRoutes = require("./modules/notifications/notification.routes");
+const {
+    vitalsRouter,
+    doctorVitalsRouter,
+} = require("./modules/vitals/vital.routes");
 const { errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -36,9 +40,15 @@ const app = express();
 app.use(helmet());
 
 // CORS
+// CLIENT_URL may list several origins, comma-separated.
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
 app.use(
     cors({
-        origin: process.env.CLIENT_URL || "http://localhost:5173",
+        origin: allowedOrigins,
         credentials: true,
     })
 );
@@ -57,10 +67,11 @@ if (process.env.NODE_ENV !== "test") {
 
 // Rate limiting. Limits are per IP per 15 minutes and can be tuned via env.
 // Disabled in automated tests, which make many requests from one address.
-const createLimiter = (limit, message, skip = () => false) =>
+const createLimiter = (limit, message, skip = () => false, options = {}) =>
     rateLimit({
         windowMs: 15 * 60 * 1000,
         limit,
+        ...options,
         standardHeaders: "draft-8",
         legacyHeaders: false,
         skip: (req) => process.env.NODE_ENV === "test" || skip(req),
@@ -78,9 +89,13 @@ const apiLimiter = createLimiter(
 );
 
 // Stricter limit on credential endpoints to slow down password guessing.
+// Only failed attempts count, so people who sign in correctly are never
+// locked out.
 const authLimiter = createLimiter(
     Number(process.env.AUTH_RATE_LIMIT) || 10,
-    "Too many login attempts. Please try again in 15 minutes."
+    "Too many login attempts. Please try again in 15 minutes.",
+    () => false,
+    { skipSuccessfulRequests: true }
 );
 
 app.use("/api", apiLimiter);
@@ -96,6 +111,7 @@ app.use("/api/patients", patientRoutes);
 // mistaken for an id by the public directory's "/:id".
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/doctors", doctorPatientsRouter);
+app.use("/api/doctors", doctorVitalsRouter);
 app.use("/api/doctors", doctorDirectoryRouter);
 app.use("/api/hospitals", hospitalStaffRouter);
 app.use("/api/hospitals", hospitalRoutes);
@@ -103,6 +119,7 @@ app.use("/api/hospitals", hospitalDirectoryRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/consents", consentRouter);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/vitals", vitalsRouter);
 
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/reports", reportRoutes);

@@ -6,6 +6,7 @@ const app = require("./app");
 const { initSocket } = require("./config/socket");
 const connectDatabase = require("./config/database");
 const { startReminderScheduler } = require("./jobs/appointmentReminders");
+const { recoverStuckAnalyses } = require("./modules/reports/report.analysis");
 
 const PORT = process.env.PORT || 5000;
 
@@ -24,6 +25,9 @@ const startServer = async () => {
 
     initSocket(server);
     startReminderScheduler();
+    recoverStuckAnalyses()
+        .then((count) => count && console.log(`🔁 Re-queued ${count} report analyses`))
+        .catch((error) => console.error("Analysis recovery failed:", error.message));
 
     server.listen(PORT, () => {
         console.log(`🚀 Arogya Mitra API running on port ${PORT}`);

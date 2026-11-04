@@ -195,10 +195,11 @@ const getPatientPrescriptions = async (patientUserId) => {
             "appointmentId",
             "appointmentDate reason status"
         )
-        .populate(
-            "doctorId",
-            "userId specialization qualification experience"
-        )
+        .populate({
+            path: "doctorId",
+            select: "userId specialization qualification experience",
+            populate: { path: "userId", select: "name" },
+        })
         .populate(
             "hospitalId",
             "hospitalName hospitalType"
@@ -241,10 +242,11 @@ const getPrescriptionById = async (
             "appointmentId",
             "appointmentDate reason status"
         )
-        .populate(
-            "doctorId",
-            "userId specialization qualification experience"
-        )
+        .populate({
+            path: "doctorId",
+            select: "userId specialization qualification experience",
+            populate: { path: "userId", select: "name" },
+        })
         .populate(
             "hospitalId",
             "hospitalName hospitalType"
@@ -318,7 +320,28 @@ const updatePrescriptionStatus = async (
     return prescription;
 };
 
+// Prescriptions written by the logged-in doctor.
+const getDoctorPrescriptions = async (doctorUserId) => {
+    const doctor = await Doctor.findOne({ userId: doctorUserId });
+
+    if (!doctor) {
+        const error = new Error("Doctor profile not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    return Prescription.find({ doctorId: doctor._id })
+        .populate({
+            path: "patientId",
+            select: "userId",
+            populate: { path: "userId", select: "name" },
+        })
+        .populate("appointmentId", "appointmentDate reason")
+        .sort({ prescriptionDate: -1 });
+};
+
 module.exports = {
+    getDoctorPrescriptions,
     createPrescription,
     getPatientPrescriptions,
     getPrescriptionById,

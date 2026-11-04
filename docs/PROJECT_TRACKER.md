@@ -4,7 +4,7 @@ Status key: ✅ Done and verified · 🟡 Partial · 🔴 Not started · ⏸ Blo
 
 A feature is ✅ only when it is implemented **and** covered by a passing test or a recorded manual check.
 
-_Last updated: 4 Nov 2026. Phase 0 is complete. Phase 1 backend is complete, the report-module merge is partial, and the frontend rebuild is next. Backend: 79 tests; AI service: 14 passed + 2 expected failures. The baseline table below reflects the initial audit._
+_Last updated: 4 Nov 2026. Phases 0 and 1 are complete (except removing the legacy report module, which needs approval). Phase 2 is mostly done. The Phase 3 backend and web UI are done; the mobile app is next. Backend: 101 tests; AI service: 21 passed + 2 expected failures. The baseline table reflects the initial audit._
 
 ## Existing features (baseline audit)
 
@@ -58,27 +58,27 @@ Run the tests with `cd backend && npm test` (30 tests) and `cd ai-service && pyt
 | P1-5 | Consent/sharing model + access audit log | ✅ | D7. `tests/consents.test.js`: scoped, expiring, revocable grants; repeat grants merge; opt-in "share my records" at booking; the patient can see their access log. |
 | P1-6 | Doctor patient view (with consent) | ✅ | `GET /api/doctors/patients` and `/patients/:id` return only the granted sections, and each view is logged. |
 | P1-7 | Notifications + reminders | ✅ | `tests/notifications.test.js`: notifications are stored and pushed live to `user:<id>`, for appointments, prescriptions, record sharing, SOS (critical, with a 108/112 fallback) and verification. The 24h/1h reminder sweep is claimed atomically, so it is safe on several servers. Email/SMS/push channels are not built yet. |
-| P1-8 | Frontend rebuild: router, design system, role dashboards | 🔴 | Next. The backend APIs it needs now exist. |
+| P1-8 | Frontend rebuild: router, design system, role dashboards | ✅ | React Router + React Query + design tokens (light/dark), lazy-loaded role areas (main bundle 386 kB). Patient: home, doctor search + slot booking, appointments, reports, prescriptions, privacy & sharing, profile, health, SOS with live tracking. Doctor: today, appointments, prescription writer, patients + consented record, vital alerts, profile + weekly hours. Hospital: real-time emergency console, ambulances, appointments, doctor verification, profile. Admin: verification queues. Lint and build pass. Checked in the browser against `npm run demo`, including a live SOS appearing on the hospital console and being accepted, and no horizontal overflow at 375 px. |
 
 ## Phase 2: AI
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P2-1 | PDF/OCR ingestion → structured lab values → patient confirmation | 🔴 |
-| P2-2 | Replace regex extractor; RandomForest internal-only | 🔴 | D2 decided: the model is not shown to patients. |
-| P2-3 | Backend ↔ AI async analysis jobs | 🔴 |
-| P2-4 | Longitudinal trends + multilingual explanations | 🔴 |
+| P2-1 | PDF/OCR ingestion → structured lab values → patient confirmation | ✅ | `ai-service/app/services/document_extractor.py`: text PDFs are read locally and identifiers redacted before the LLM sees anything; scans and photos need separate image consent. The LLM only transcribes into a strict JSON schema; flags are computed by code against the lab's printed range, and values not found in the source are marked unverified. The patient corrects and confirms values in the UI. Tests: `tests/test_document_extractor.py`, `backend/tests/analysis.test.js`. |
+| P2-2 | Replace regex extractor; RandomForest internal-only | ✅ | The new pipeline replaces the regex extractor for patient-facing results. Canonical test codes never confuse HDL with total cholesterol. The RandomForest endpoints remain internal only (D2). |
+| P2-3 | Backend ↔ AI async analysis jobs | ✅ | `POST /api/reports/:id/analyze` returns 202 and runs PENDING → PROCESSING → COMPLETED/FAILED in-process, with state in MongoDB. Interrupted jobs are re-queued at startup. The patient is notified either way. Calls to the AI service carry a shared `X-Internal-Token`. |
+| P2-4 | Longitudinal trends + multilingual explanations | 🟡 | Trends are done: `GET /api/reports/trends`, charts with reference bands, and doctors see them with REPORTS consent. Plain-language explanations are in English only; Hindi and Telugu are next. |
 | P2-5 | Doctor pre-consult summary | 🔴 |
-| P2-6 | LLM privacy (key in header, de-identification, consent) | 🔴 | D5 decided: Gemini behind an adapter. |
+| P2-6 | LLM privacy (key in header, de-identification, consent) | ✅ | One `llm.py` adapter with the key in the header; redaction; separate text and image consent (`PUT /api/patients/ai-consent`); the diet planner also moved onto the adapter. |
 
 ## Phase 3: Continuous monitoring
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| P3-1 | Vitals time-series model + batch ingest API | 🔴 |
+| P3-1 | Vitals time-series model + batch ingest API | ✅ | `POST /api/vitals/batch` (up to 500 readings): physiological plausibility checks, a source and quality label on every reading, de-duplication by `externalId` on re-sync, and daily summaries in IST. `tests/vitals.test.js`. |
 | P3-2 | Expo companion app (Health Connect / HealthKit) | 🔴 | D1 decided: Expo. |
-| P3-3 | Trend charts | 🔴 |
-| P3-4 | Per-patient thresholds → alerts → doctor triage tasks | 🔴 |
+| P3-3 | Trend charts | ✅ | `components/TrendChart.jsx`: validated colour pair (dataviz), hover tooltip, reference band, table view. |
+| P3-4 | Per-patient thresholds → alerts → doctor triage tasks | ✅ | Conservative defaults, or the doctor's own limits (VITALS consent required). Only fresh readings alert; repeats within 1 h are suppressed unless severity rises. Alerts go to the patient (critical alerts include 108/112) and to doctors who have vitals shared with them. Doctor worklist with acknowledgement. |
 
 ## Phase 4: Emergency v2
 

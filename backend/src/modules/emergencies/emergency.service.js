@@ -31,6 +31,10 @@ const HOSPITAL_ACTIVE_STATUSES = [
     "HOSPITAL_ARRIVED",
 ];
 
+// What a patient needs to know about the hospital handling their SOS.
+const HOSPITAL_PUBLIC_FIELDS =
+    "hospitalName hospitalType phone address location emergencyAvailable";
+
 const AMBULANCE_FIELDS =
     "hospitalId vehicleNumber driverName driverPhone status currentLocation assignedEmergencyId createdAt updatedAt";
 
@@ -200,7 +204,7 @@ const getMyEmergencies = async (userId) => {
     return Emergency.find({
         patientId: patient._id,
     })
-        .populate("hospitalId")
+        .populate("hospitalId", HOSPITAL_PUBLIC_FIELDS)
         .populate("ambulanceId", AMBULANCE_FIELDS)
         .sort({ createdAt: -1 });
 };
@@ -214,7 +218,7 @@ const getEmergencyById = async (userId, emergencyId) => {
         _id: emergencyId,
         patientId: patient._id,
     })
-        .populate("hospitalId")
+        .populate("hospitalId", HOSPITAL_PUBLIC_FIELDS)
         .populate("ambulanceId", AMBULANCE_FIELDS);
 
     if (!emergency) {
@@ -273,7 +277,7 @@ const cancelEmergency = async (userId, emergencyId, reason) => {
         );
     }
 
-    publishEmergencyUpdate(emergency);
+    await publishEmergencyUpdate(emergency);
 
     return emergency;
 };
@@ -288,7 +292,9 @@ const findNearbyHospitals = async (
     const patient = await getPatientOrThrow(userId);
     const emergency = await getPatientEmergencyOrThrow(patient, emergencyId);
 
-    return nearbyHospitalQuery(emergency, maxDistance).limit(10);
+    return nearbyHospitalQuery(emergency, maxDistance)
+        .select(HOSPITAL_PUBLIC_FIELDS)
+        .limit(10);
 };
 
 const sendToNearbyHospital = async (
@@ -462,21 +468,26 @@ const respondToEmergency = async (userId, emergencyId, action) => {
 const getHospitalEmergencies = async (userId) => {
     const hospital = await getHospitalOrThrow(userId);
 
-    const patientFields =
-        "dateOfBirth gender bloodGroup allergies emergencyContact";
+    // What an emergency team needs before the patient arrives.
+    const patientFields = {
+        path: "patientId",
+        select:
+            "userId dateOfBirth gender bloodGroup allergies medicalHistory emergencyContact",
+        populate: { path: "userId", select: "name phone" },
+    };
 
     const [incoming, active] = await Promise.all([
         Emergency.find({
             hospitalId: hospital._id,
             status: "REQUESTED",
         })
-            .populate("patientId", patientFields)
+            .populate(patientFields)
             .sort({ createdAt: 1 }),
         Emergency.find({
             hospitalId: hospital._id,
             status: { $in: HOSPITAL_ACTIVE_STATUSES },
         })
-            .populate("patientId", patientFields)
+            .populate(patientFields)
             .populate("ambulanceId", AMBULANCE_FIELDS)
             .sort({ createdAt: 1 }),
     ]);

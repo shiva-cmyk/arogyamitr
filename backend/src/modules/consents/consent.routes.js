@@ -11,7 +11,7 @@ const {
 
 const { authenticate } = require("../../middleware/authMiddleware");
 const { authorizeRoles } = require("../../middleware/roleMiddleware");
-const { respondWith } = require("../discovery/discovery.routes");
+const { respondWith } = require("../../utils/respondWith");
 
 // Mounted at /api/consents: the patient's consent centre.
 const consentRouter = express.Router();

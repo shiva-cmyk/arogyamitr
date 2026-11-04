@@ -83,7 +83,13 @@ const getDoctorProfile = async (userId) => {
         throw error;
     }
 
-    return doctor;
+    // hospitalId stays an id; the name is added alongside for display
+    // (the public directory hides unverified hospitals).
+    const hospital = await Hospital.findById(doctor.hospitalId)
+        .select("hospitalName isVerified address")
+        .lean();
+
+    return { ...doctor.toJSON(), hospital };
 };
 
 const updateDoctorProfile = async (userId, input) => {

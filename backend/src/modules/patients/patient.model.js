@@ -104,6 +104,16 @@ const patientSchema = new mongoose.Schema(
                 },
             },
         ],
+
+        // Consent to send report content to the external AI provider
+        // (DECISIONS D5). Server-owned: changed only via /ai-consent.
+        aiConsent: {
+            // Redacted text from text-based PDFs.
+            text: { type: Boolean, default: false },
+            // Scans and photos, which cannot be redacted.
+            images: { type: Boolean, default: false },
+            updatedAt: { type: Date, default: null },
+        },
     },
     {
         timestamps: true,

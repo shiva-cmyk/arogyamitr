@@ -8,7 +8,8 @@
     "dev": "nodemon src/server.js",
     "test": "node --test --test-concurrency=1 --require ./tests/helpers/env.js tests/",
     "create-admin": "node scripts/createAdmin.js",
-    "migrate:medical-reports": "node scripts/migrateMedicalReports.js"
+    "migrate:medical-reports": "node scripts/migrateMedicalReports.js",
+    "demo": "node scripts/demo.js"
   },
   "keywords": [],
   "author": "",

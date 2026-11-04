@@ -10,14 +10,9 @@ const {
     getDoctorAvailability,
 } = require("../appointments/appointment.service");
 
+const { respondWith } = require("../../utils/respondWith");
+
 // Public directory endpoints: only verified doctors and hospitals appear.
-const respondWith = (handler) => async (req, res, next) => {
-    try {
-        res.status(200).json({ success: true, data: await handler(req) });
-    } catch (error) {
-        next(error);
-    }
-};
 
 // Mounted at /api/doctors after the doctor profile routes.
 const doctorDirectoryRouter = express.Router();
@@ -51,5 +46,4 @@ hospitalDirectoryRouter.get(
 module.exports = {
     doctorDirectoryRouter,
     hospitalDirectoryRouter,
-    respondWith,
 };

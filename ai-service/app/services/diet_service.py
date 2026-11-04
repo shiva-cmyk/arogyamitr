@@ -1,21 +1,7 @@
 
-import os
 from typing import Any
 
-import requests
-from dotenv import load_dotenv
-
-
-load_dotenv()
-
-
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-
-GEMINI_URL = (
-    f"https://generativelanguage.googleapis.com/v1beta/models/"
-    f"{GEMINI_MODEL}:generateContent"
-)
+from app.services.llm import LLMError, get_llm
 
 
 def generate_personalized_diet(
@@ -37,11 +23,6 @@ def generate_personalized_diet(
 
     if not current_report or not current_report.strip():
         raise ValueError("Current medical report text is required.")
-
-    if not GEMINI_API_KEY:
-        raise RuntimeError(
-            "GEMINI_API_KEY is missing from the AI service .env file."
-        )
 
     patient_context = {
         "patient_details": patient_details or {},
@@ -100,42 +81,14 @@ Return a clear response with these sections:
 Do not fabricate certainty when the available information is insufficient.
 """
 
-    response = requests.post(
-        GEMINI_URL,
-        params={"key": GEMINI_API_KEY},
-        json={
-            "contents": [
-                {
-                    "parts": [{"text": prompt}]
-                }
-            ],
-            "generationConfig": {
-                "temperature": 0.3,
-                "maxOutputTokens": 1800,
-            },
-        },
-        timeout=45,
-    )
-
-    if not response.ok:
-        raise RuntimeError(
-            f"Gemini request failed with HTTP {response.status_code}."
+    try:
+        diet_plan = get_llm().generate(
+            [{"text": prompt}],
+            temperature=0.3,
+            max_output_tokens=1800,
         )
-
-    data = response.json()
-    candidates = data.get("candidates", [])
-
-    if not candidates:
-        raise RuntimeError(
-            "Gemini did not return a diet plan. Please try again."
-        )
-
-    parts = candidates[0].get("content", {}).get("parts", [])
-    diet_plan = "\n".join(
-        part["text"]
-        for part in parts
-        if isinstance(part, dict) and part.get("text")
-    ).strip()
+    except LLMError as exc:
+        raise RuntimeError(str(exc)) from exc
 
     if not diet_plan:
         raise RuntimeError("The generated diet plan was empty.")

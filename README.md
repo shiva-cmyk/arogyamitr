@@ -12,7 +12,7 @@ A connected healthcare platform that brings patients, doctors, hospitals and amb
 ## Architecture
 
 ```
-frontend/    React 19 + Vite    Web app (patient tracking today; role dashboards next)
+frontend/    React 19 + Vite + React Router + React Query   Web app for patients, doctors, hospitals, admins
 backend/     Node 20 + Express 5 + MongoDB (Mongoose 9) + Socket.IO
 ai-service/  Python 3.11 + FastAPI   Report analysis, reference ranges, diet plans
 ```
@@ -24,6 +24,24 @@ ai-service/  Python 3.11 + FastAPI   Report analysis, reference ranges, diet pla
   - Each hospital also joins `hospital:<hospitalId>`, which carries incoming SOS requests.
   - Joining `emergency:<id>` is authorised per emergency.
 - **State changes are race-safe.** Every multi-step transition (SOS accept, ambulance assignment, appointment status, slot booking) is a conditional update guarded on the state it expects.
+
+## Try it in 2 minutes (demo mode)
+
+```bash
+cd backend && npm install && npm run demo      # API on :5000, in-memory database with demo data
+cd frontend && npm install && npm run dev      # web app on :5173
+```
+
+Sign in with any demo account; the password for all of them is `Demo@12345`.
+
+| Account | What to try |
+|---|---|
+| `patient@demo.arogya` | My health (vitals, lab trends), book a doctor, upload a report, Privacy & sharing, SOS |
+| `doctor@demo.arogya` | Today, a consented patient's record with vitals and trends, the vital alert worklist, write a prescription |
+| `hospital@demo.arogya` | Emergency console (raise an SOS as the patient in another browser), ambulances, doctor verification |
+| `admin@demo.arogya` | Hospital and doctor verification queues |
+
+Demo data lives in memory and resets every time the demo restarts. It never touches your real database.
 
 ## Running locally
 
@@ -90,6 +108,8 @@ All endpoints are under `/api`.
 | Ambulances | `POST /ambulances`, `PUT /ambulances/:id/assign`, `/dispatch`, `/location`, `/status` |
 | Verification | admins: `GET /admin/hospitals?status=PENDING`, `PUT /admin/hospitals/:id/verification`; hospitals: `GET /hospitals/doctors`, `PUT /hospitals/doctors/:id/verification` |
 | Notifications | `GET /notifications?unread=true`, `PUT /notifications/:id/read`, `PUT /notifications/read-all` |
+| AI report reading | `PUT /patients/ai-consent`, `POST /reports/:id/analyze`, `PUT /reports/:id/lab-results/confirm`, `GET /reports/trends` |
+| Vitals | `POST /vitals/batch`, `GET /vitals/summary?days=`, `GET /vitals/alerts`; doctors: `GET /doctors/vital-alerts`, `PUT /doctors/vital-alerts/:id/acknowledge`, `GET/PUT /doctors/patients/:id/vital-rules`, `GET /doctors/patients/:id/vitals/summary` |
 
 ## Medical safety
 

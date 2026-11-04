@@ -1,7 +1,8 @@
-
+import hmac
+import os
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.services.report_analyzer import build_patient_context
@@ -9,16 +10,54 @@ from app.services.feature_extractor import extract_numeric_features
 from app.services.comparison_engine import compare_medical_features
 from app.services.reference_range_validator import validate_test_results
 from app.models.random_forest_model import random_forest_model
-from app.services.feature_extractor import extract_numeric_features
-from app.models.random_forest_model import random_forest_model
-from fastapi import HTTPException
 from app.services.diet_service import generate_personalized_diet
+from app.services.document_extractor import DocumentError, analyze_document
+from app.services.llm import LLMError
+
+
+def require_internal_token(x_internal_token: str | None = Header(default=None)):
+    """
+    The AI service is only for the Arogya Mitra backend. When
+    AI_SERVICE_TOKEN is set, every request must present it.
+    """
+    expected = os.getenv("AI_SERVICE_TOKEN")
+
+    if expected and not hmac.compare_digest(x_internal_token or "", expected):
+        raise HTTPException(status_code=401, detail="Invalid internal token")
+
 
 app = FastAPI(
     title="Arogya Mitra AI Service",
     description="AI service for medical report analysis and personalized healthcare assistance",
-    version="1.0.0",
+    version="1.1.0",
 )
+
+
+class ExtractLabResultsRequest(BaseModel):
+    document_base64: str = Field(..., min_length=1)
+    mime_type: str
+    # The patient's name, phone etc., removed from text before it is sent
+    # to the model.
+    redact_terms: list[str] = Field(default_factory=list)
+    # Scans/photos can't be redacted; only send them with explicit consent.
+    allow_vision: bool = False
+    explain: bool = True
+
+
+@app.post("/extract-lab-results", dependencies=[Depends(require_internal_token)])
+def extract_lab_results(request: ExtractLabResultsRequest):
+    try:
+        return analyze_document(
+            request.document_base64,
+            request.mime_type,
+            redact_terms=request.redact_terms,
+            allow_vision=request.allow_vision,
+            explain=request.explain,
+        )
+    except DocumentError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 class LabTestResult(BaseModel):
@@ -85,7 +124,7 @@ def health_check():
     }
 
 
-@app.post("/analyze-report")
+@app.post("/analyze-report", dependencies=[Depends(require_internal_token)])
 def analyze_report(request: AnalyzeReportRequest):
 
     # 1. Build patient context.
@@ -165,7 +204,7 @@ def analyze_report(request: AnalyzeReportRequest):
 
 
 
-@app.post("/generate-diet")
+@app.post("/generate-diet", dependencies=[Depends(require_internal_token)])
 def generate_diet(request: GenerateDietRequest):
     try:
         return generate_personalized_diet(
@@ -203,7 +242,7 @@ class AnalyzeAndGenerateDietRequest(BaseModel):
     allergies: list[str] = Field(default_factory=list)
 
 
-@app.post("/analyze-and-generate-diet")
+@app.post("/analyze-and-generate-diet", dependencies=[Depends(require_internal_token)])
 def analyze_and_generate_diet(
     request: AnalyzeAndGenerateDietRequest,
 ):

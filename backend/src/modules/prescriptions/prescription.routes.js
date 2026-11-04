@@ -15,6 +15,11 @@ const {
     authorizeRoles,
 } = require("../../middleware/roleMiddleware");
 
+const {
+    getDoctorPrescriptions,
+} = require("./prescription.service");
+const { respondWith } = require("../../utils/respondWith");
+
 const router = express.Router();
 
 // Doctor creates prescription
@@ -23,6 +28,14 @@ router.post(
     authenticate,
     authorizeRoles("DOCTOR"),
     create
+);
+
+// Doctor views prescriptions they wrote
+router.get(
+    "/doctor",
+    authenticate,
+    authorizeRoles("DOCTOR"),
+    respondWith((req) => getDoctorPrescriptions(req.user.userId))
 );
 
 // Patient views all prescriptions

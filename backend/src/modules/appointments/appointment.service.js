@@ -162,7 +162,11 @@ const getPatientAppointments = async (patientUserId) => {
     const appointments = await Appointment.find({
         patientId: patient._id,
     })
-        .populate("doctorId", "userId specialization qualification")
+        .populate({
+            path: "doctorId",
+            select: "userId specialization qualification",
+            populate: { path: "userId", select: "name" },
+        })
         .populate("hospitalId", "hospitalName hospitalType")
         .sort({ appointmentDate: 1 });
 
@@ -183,7 +187,11 @@ const getDoctorAppointments = async (doctorUserId) => {
     const appointments = await Appointment.find({
         doctorId: doctor._id,
     })
-        .populate("patientId", "userId dateOfBirth gender bloodGroup")
+        .populate({
+            path: "patientId",
+            select: "userId dateOfBirth gender bloodGroup",
+            populate: { path: "userId", select: "name" },
+        })
         .populate("hospitalId", "hospitalName hospitalType")
         .sort({ appointmentDate: 1 });
 
@@ -348,10 +356,11 @@ const updateAppointmentStatus = async (
 
     if (status === "CANCELLED") {
         changes.cancelledBy = role;
+    }
 
-        if (cancellationReason) {
-            changes.cancellationReason = cancellationReason.trim();
-        }
+    // The reason is kept for rejections too, so the patient learns why.
+    if (["CANCELLED", "REJECTED"].includes(status) && cancellationReason) {
+        changes.cancellationReason = cancellationReason.trim();
     }
 
     // A cancelled or rejected appointment frees its slot for others.
@@ -384,7 +393,32 @@ const updateAppointmentStatus = async (
     return updated;
 };
 
+// Hospital front desk: every appointment at this hospital.
+const getHospitalAppointments = async (hospitalUserId) => {
+    const hospital = await Hospital.findOne({ userId: hospitalUserId });
+
+    if (!hospital) {
+        const error = new Error("Hospital profile not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    return Appointment.find({ hospitalId: hospital._id })
+        .populate({
+            path: "patientId",
+            select: "userId gender",
+            populate: { path: "userId", select: "name" },
+        })
+        .populate({
+            path: "doctorId",
+            select: "userId specialization",
+            populate: { path: "userId", select: "name" },
+        })
+        .sort({ appointmentDate: 1 });
+};
+
 module.exports = {
+    getHospitalAppointments,
     createAppointment,
     getPatientAppointments,
     getDoctorAppointments,

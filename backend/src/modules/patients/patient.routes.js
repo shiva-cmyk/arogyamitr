@@ -9,6 +9,9 @@ const {
 const { authenticate } = require("../../middleware/authMiddleware");
 const { authorizeRoles } = require("../../middleware/roleMiddleware");
 
+const { setAiConsent } = require("../reports/report.analysis");
+const { respondWith } = require("../../utils/respondWith");
+
 const router = express.Router();
 
 // Create patient profile
@@ -33,6 +36,14 @@ router.put(
     authenticate,
     authorizeRoles("PATIENT"),
     updateProfile
+);
+
+// AI processing consent: { text: boolean, images: boolean }
+router.put(
+    "/ai-consent",
+    authenticate,
+    authorizeRoles("PATIENT"),
+    respondWith((req) => setAiConsent(req.user.userId, req.body))
 );
 
 module.exports = router;

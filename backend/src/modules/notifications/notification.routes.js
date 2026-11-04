@@ -7,7 +7,7 @@ const {
 } = require("./notification.service");
 
 const { authenticate } = require("../../middleware/authMiddleware");
-const { respondWith } = require("../discovery/discovery.routes");
+const { respondWith } = require("../../utils/respondWith");
 
 const router = express.Router();
 

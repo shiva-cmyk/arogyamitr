@@ -86,14 +86,26 @@ const reportSchema = new mongoose.Schema(
                 type: String,
                 maxlength: 50000,
             },
+            source: {
+                type: String,
+                enum: ["TEXT", "VISION"],
+            },
             labResults: [
                 {
                     _id: false,
                     name: String,
+                    // Canonical test code (e.g. "hba1c") for trends.
+                    code: String,
+                    displayName: String,
                     value: Number,
+                    valueText: String,
                     unit: String,
                     referenceMin: Number,
                     referenceMax: Number,
+                    referenceText: String,
+                    // False when the value couldn't be found in the
+                    // document text; such values are never flagged.
+                    verifiedInSource: { type: Boolean, default: true },
                     flag: {
                         type: String,
                         enum: ["LOW", "HIGH", "WITHIN_RANGE", "NOT_EVALUATED"],
@@ -106,6 +118,12 @@ const reportSchema = new mongoose.Schema(
                 type: String,
                 maxlength: 10000,
             },
+            explanation: {
+                type: String,
+                maxlength: 10000,
+            },
+            warnings: [String],
+            requestedAt: Date,
             errorMessage: {
                 type: String,
                 maxlength: 1000,

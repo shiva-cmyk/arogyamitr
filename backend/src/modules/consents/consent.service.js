@@ -6,6 +6,7 @@ const Doctor = require("../doctors/doctor.model");
 const Appointment = require("../appointments/appointment.model");
 const Prescription = require("../prescriptions/prescription.model");
 const Report = require("../reports/report.model");
+const { getTrendsForPatientId } = require("../reports/report.analysis");
 const { recordsShared } = require("../notifications/notification.triggers");
 
 const DEFAULT_DURATION_DAYS = 30;
@@ -325,7 +326,10 @@ const getPatientRecordForDoctor = async (doctorUserId, patientId, meta = {}) => 
             : null,
     ]);
 
-    if (reports) record.reports = reports;
+    if (reports) {
+        record.reports = reports;
+        record.trends = await getTrendsForPatientId(patientId);
+    }
     if (prescriptions) record.prescriptions = prescriptions;
     if (appointments) record.appointments = appointments;
 

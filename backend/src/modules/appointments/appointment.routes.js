@@ -10,6 +10,11 @@ const {
 const { authenticate } = require("../../middleware/authMiddleware");
 const { authorizeRoles } = require("../../middleware/roleMiddleware");
 
+const {
+    getHospitalAppointments,
+} = require("./appointment.service");
+const { respondWith } = require("../../utils/respondWith");
+
 const router = express.Router();
 
 // Patient creates an appointment.
@@ -34,6 +39,14 @@ router.get(
     authenticate,
     authorizeRoles("DOCTOR"),
     getDoctorAppointmentsList
+);
+
+// Hospital views all appointments at the hospital.
+router.get(
+    "/hospital",
+    authenticate,
+    authorizeRoles("HOSPITAL"),
+    respondWith((req) => getHospitalAppointments(req.user.userId))
 );
 
 // Patient / Doctor / Hospital can update an appointment,
