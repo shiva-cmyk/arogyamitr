@@ -1,4 +1,3 @@
-@"
 # Dependencies
 node_modules/
 venv/
@@ -44,4 +43,6 @@ uploads/
 # Temporary
 tmp/
 temp/
-"@ | Set-Content .gitignore
+
+# Python virtualenv inside ai-service
+ai-service/new_argoya_mitra/

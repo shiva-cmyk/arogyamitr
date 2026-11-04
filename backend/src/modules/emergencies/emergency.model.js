@@ -59,10 +59,33 @@ const emergencySchema = new mongoose.Schema(
             index: true,
         },
 
+        // While REQUESTED: the hospital the SOS is currently offered to.
+        // After acceptance: the hospital handling the emergency.
         hospitalId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Hospital",
             default: null,
+            index: true,
+        },
+
+        // Hospitals that declined. A rejection moves the SOS on to the next
+        // nearest hospital; it never cancels the emergency.
+        rejectedHospitalIds: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Hospital",
+            },
+        ],
+
+        routingStatus: {
+            type: String,
+            enum: [
+                "UNROUTED",
+                "AWAITING_HOSPITAL",
+                "NO_HOSPITAL_AVAILABLE",
+                "ACCEPTED",
+            ],
+            default: "UNROUTED",
         },
 
         ambulanceId: {
@@ -71,12 +94,33 @@ const emergencySchema = new mongoose.Schema(
             default: null,
         },
 
+
         hospitalAcceptedAt: {
             type: Date,
             default: null,
         },
 
         ambulanceAssignedAt: {
+            type: Date,
+            default: null,
+        },
+
+        ambulanceDispatchedAt: {
+            type: Date,
+            default: null,
+        },
+
+        arrivingAt: {
+            type: Date,
+            default: null,
+        },
+
+        patientPickedUpAt: {
+            type: Date,
+            default: null,
+        },
+
+        hospitalArrivedAt: {
             type: Date,
             default: null,
         },

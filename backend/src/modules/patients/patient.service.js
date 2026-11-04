@@ -1,4 +1,18 @@
 const Patient = require("./patient.model");
+const { pickFields } = require("../../utils/pickFields");
+
+// Fields a patient may set on their own profile.
+const EDITABLE_FIELDS = [
+    "dateOfBirth",
+    "gender",
+    "bloodGroup",
+    "height",
+    "weight",
+    "address",
+    "emergencyContact",
+    "allergies",
+    "medicalHistory",
+];
 
 const createPatientProfile = async (userId, data) => {
     const existingPatient = await Patient.findOne({ userId });
@@ -10,8 +24,8 @@ const createPatientProfile = async (userId, data) => {
     }
 
     const patient = await Patient.create({
+        ...pickFields(data, EDITABLE_FIELDS),
         userId,
-        ...data,
     });
 
     return patient;
@@ -32,7 +46,7 @@ const getPatientProfile = async (userId) => {
 const updatePatientProfile = async (userId, data) => {
     const patient = await Patient.findOneAndUpdate(
         { userId },
-        { $set: data },
+        { $set: pickFields(data, EDITABLE_FIELDS) },
         {
             new: true,
             runValidators: true,

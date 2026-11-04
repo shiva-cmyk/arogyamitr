@@ -1,3 +1,18 @@
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const isValidTimeZone = (timeZone) => {
+    if (typeof timeZone !== "string") {
+        return false;
+    }
+
+    try {
+        new Intl.DateTimeFormat("en-US", { timeZone });
+        return true;
+    } catch {
+        return false;
+    }
+};
+
 const validateDoctorProfile = (data, isUpdate = false) => {
     const errors = {};
 
@@ -85,9 +100,33 @@ const validateDoctorProfile = (data, isUpdate = false) => {
                 if (!timing.startTime || !timing.endTime) {
                     errors[`consultationTimings.${index}.time`] =
                         "Start time and end time are required";
+                } else if (
+                    !TIME_PATTERN.test(timing.startTime) ||
+                    !TIME_PATTERN.test(timing.endTime)
+                ) {
+                    errors[`consultationTimings.${index}.time`] =
+                        "Times must be in 24-hour HH:MM format";
+                } else if (timing.startTime >= timing.endTime) {
+                    errors[`consultationTimings.${index}.time`] =
+                        "Start time must be before end time";
                 }
             });
         }
+    }
+
+    if (data.slotDurationMinutes !== undefined) {
+        if (
+            !Number.isInteger(data.slotDurationMinutes) ||
+            data.slotDurationMinutes < 5 ||
+            data.slotDurationMinutes > 240
+        ) {
+            errors.slotDurationMinutes =
+                "Slot duration must be a whole number of minutes between 5 and 240";
+        }
+    }
+
+    if (data.timeZone !== undefined && !isValidTimeZone(data.timeZone)) {
+        errors.timeZone = "Invalid IANA time zone, e.g. Asia/Kolkata";
     }
 
     return {

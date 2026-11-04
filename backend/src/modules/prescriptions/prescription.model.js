@@ -49,6 +49,14 @@ const medicineSchema = new mongoose.Schema(
 
 const prescriptionSchema = new mongoose.Schema(
     {
+        appointmentId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Appointment",
+            required: true,
+            unique: true,
+            index: true,
+        },
+
         patientId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Patient",
@@ -87,7 +95,8 @@ const prescriptionSchema = new mongoose.Schema(
             type: [medicineSchema],
             required: true,
             validate: {
-                validator: (medicines) => medicines.length > 0,
+                validator: (medicines) =>
+                    Array.isArray(medicines) && medicines.length > 0,
                 message: "At least one medicine is required",
             },
         },

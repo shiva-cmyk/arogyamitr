@@ -1,5 +1,6 @@
 const {
     validateCreatePrescription,
+    validatePrescriptionStatusUpdate,
 } = require("./prescription.validation");
 
 const {
@@ -11,7 +12,9 @@ const {
 
 const create = async (req, res, next) => {
     try {
-        const validation = validateCreatePrescription(req.body);
+        const validation = validateCreatePrescription(
+            req.body
+        );
 
         if (!validation.isValid) {
             return res.status(400).json({
@@ -38,13 +41,15 @@ const create = async (req, res, next) => {
 
 const getMyPrescriptions = async (req, res, next) => {
     try {
-        const prescriptions = await getPatientPrescriptions(
-            req.user.userId
-        );
+        const prescriptions =
+            await getPatientPrescriptions(
+                req.user.userId
+            );
 
         return res.status(200).json({
             success: true,
-            message: "Patient prescriptions fetched successfully",
+            message:
+                "Patient prescriptions fetched successfully",
             data: prescriptions,
         });
     } catch (error) {
@@ -54,10 +59,11 @@ const getMyPrescriptions = async (req, res, next) => {
 
 const getById = async (req, res, next) => {
     try {
-        const prescription = await getPrescriptionById(
-            req.params.id,
-            req.user.userId
-        );
+        const prescription =
+            await getPrescriptionById(
+                req.params.id,
+                req.user.userId
+            );
 
         return res.status(200).json({
             success: true,
@@ -71,24 +77,30 @@ const getById = async (req, res, next) => {
 
 const updateStatus = async (req, res, next) => {
     try {
-        const { status } = req.body;
+        const validation =
+            validatePrescriptionStatusUpdate(
+                req.body
+            );
 
-        if (!status) {
+        if (!validation.isValid) {
             return res.status(400).json({
                 success: false,
-                message: "Status is required",
+                message: "Validation failed",
+                errors: validation.errors,
             });
         }
 
-        const prescription = await updatePrescriptionStatus(
-            req.params.id,
-            req.user.userId,
-            status
-        );
+        const prescription =
+            await updatePrescriptionStatus(
+                req.params.id,
+                req.user.userId,
+                req.body.status
+            );
 
         return res.status(200).json({
             success: true,
-            message: "Prescription status updated successfully",
+            message:
+                "Prescription status updated successfully",
             data: prescription,
         });
     } catch (error) {

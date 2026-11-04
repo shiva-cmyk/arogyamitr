@@ -1,0 +1,96 @@
+# Arogya Mitra
+
+A connected healthcare platform that brings patients, doctors, hospitals and ambulance services together. It offers consent-based record sharing, appointment booking, AI-assisted report understanding and a safety-first SOS and ambulance workflow.
+
+| Document | What it covers |
+|---|---|
+| [docs/AUDIT_AND_ROADMAP.md](docs/AUDIT_AND_ROADMAP.md) | Audit findings, product vision, phased roadmap |
+| [docs/PROJECT_TRACKER.md](docs/PROJECT_TRACKER.md) | Status of every feature, with test evidence |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture and product decisions, and why |
+| [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md) | Market research and constraints |
+
+## Architecture
+
+```
+frontend/    React 19 + Vite    Web app (patient tracking today; role dashboards next)
+backend/     Node 20 + Express 5 + MongoDB (Mongoose 9) + Socket.IO
+ai-service/  Python 3.11 + FastAPI   Report analysis, reference ranges, diet plans
+```
+
+- **Backend modules** live in `backend/src/modules/<name>/`, each split into `routes → controller → validation → service → model`. Services hold the business rules and throw errors that carry a `statusCode`; one error handler formats every response as `{ success, message, data | errors }`.
+- **Realtime.**
+  - Socket.IO requires a JWT (`auth: { token }`).
+  - Each user automatically joins `user:<userId>`, which carries notifications.
+  - Each hospital also joins `hospital:<hospitalId>`, which carries incoming SOS requests.
+  - Joining `emergency:<id>` is authorised per emergency.
+- **State changes are race-safe.** Every multi-step transition (SOS accept, ambulance assignment, appointment status, slot booking) is a conditional update guarded on the state it expects.
+
+## Running locally
+
+Prerequisites: Node 20+, Python 3.11, and a MongoDB 6+ connection string (for example, Atlas).
+
+### Backend
+
+```bash
+cd backend
+cp .env.example .env        # set MONGO_URI and a JWT_SECRET of 32+ characters
+npm install
+npm run dev                 # http://localhost:5000/api/health
+```
+
+Create the first platform admin. Admins cannot self-register.
+
+```bash
+ADMIN_NAME="Ops Admin" ADMIN_EMAIL=ops@example.com ADMIN_PASSWORD='ChangeMe123' npm run create-admin
+```
+
+### AI service
+
+```bash
+cd ai-service
+python -m venv new_argoya_mitra
+new_argoya_mitra/Scripts/python -m pip install -r requirements-dev.txt
+new_argoya_mitra/Scripts/python -m uvicorn app.main:app --port 8000
+```
+
+The trained model file `app/models/RandomForest_model.pkl` is not in git and must be copied in separately.
+
+### Frontend
+
+```bash
+cd frontend
+cp .env.example .env        # VITE_API_URL, defaults to http://localhost:5000
+npm install
+npm run dev
+```
+
+## Tests
+
+```bash
+cd backend && npm test                                     # API + socket tests, in-memory MongoDB
+cd ai-service && new_argoya_mitra/Scripts/python -m pytest
+cd frontend && npm run lint && npm run build
+```
+
+The first backend run downloads a MongoDB 8 test binary (about 70 MB). Tests never touch your real database or `uploads/` folder.
+
+## Key API surface
+
+All endpoints are under `/api`.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Directory (public) | `GET /doctors`, `GET /doctors/:id`, `GET /doctors/:id/slots?date=YYYY-MM-DD`, `GET /hospitals?lng=&lat=&radiusKm=&emergency=true`, `GET /hospitals/:id` |
+| Appointments | `POST /appointments` (optional `shareRecords: true`), `GET /appointments/my`, `GET /appointments/doctor`, `PUT /appointments/:id/status` |
+| Consent | `POST /consents`, `GET /consents`, `PUT /consents/:id/revoke`, `GET /consents/access-log`; doctors: `GET /doctors/patients`, `GET /doctors/patients/:patientId` |
+| Reports | `POST /reports/upload` (multipart), `GET /reports/:id/file`, `GET /reports/my`, `DELETE /reports/:id` |
+| Prescriptions | `POST /prescriptions`, `GET /prescriptions/my`, `PUT /prescriptions/:id/status` |
+| Emergency | `POST /emergencies`, `GET /emergencies/hospital/inbox`, `PUT /emergencies/:id/respond`, `PUT /emergencies/:id/cancel`, … |
+| Ambulances | `POST /ambulances`, `PUT /ambulances/:id/assign`, `/dispatch`, `/location`, `/status` |
+| Verification | admins: `GET /admin/hospitals?status=PENDING`, `PUT /admin/hospitals/:id/verification`; hospitals: `GET /hospitals/doctors`, `PUT /hospitals/doctors/:id/verification` |
+| Notifications | `GET /notifications?unread=true`, `PUT /notifications/:id/read`, `PUT /notifications/read-all` |
+
+## Medical safety
+
+AI output in Arogya Mitra is informational and supports clinicians; it never diagnoses or prescribes. Only verified doctors can prescribe. An SOS is never silently cancelled: if no hospital can take it, the patient is told to call **108 / 112** and the request stays open.

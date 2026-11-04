@@ -2,6 +2,13 @@ const validateCreatePrescription = (data) => {
     const errors = {};
 
     if (
+        !data.appointmentId ||
+        typeof data.appointmentId !== "string"
+    ) {
+        errors.appointmentId = "Appointment ID is required";
+    }
+
+    if (
         !data.patientId ||
         typeof data.patientId !== "string"
     ) {
@@ -23,11 +30,16 @@ const validateCreatePrescription = (data) => {
         errors.diagnosis = "Diagnosis is required";
     }
 
-    if (!Array.isArray(data.medicines) || data.medicines.length === 0) {
-        errors.medicines = "At least one medicine is required";
+    if (
+        !Array.isArray(data.medicines) ||
+        data.medicines.length === 0
+    ) {
+        errors.medicines =
+            "At least one medicine is required";
     } else {
         data.medicines.forEach((medicine, index) => {
             if (
+                !medicine ||
                 !medicine.name ||
                 typeof medicine.name !== "string" ||
                 medicine.name.trim().length < 2
@@ -99,11 +111,35 @@ const validateCreatePrescription = (data) => {
     }
 
     if (data.prescriptionDate !== undefined) {
-        const prescriptionDate = new Date(data.prescriptionDate);
+        const prescriptionDate = new Date(
+            data.prescriptionDate
+        );
 
         if (Number.isNaN(prescriptionDate.getTime())) {
-            errors.prescriptionDate = "Invalid prescription date";
+            errors.prescriptionDate =
+                "Invalid prescription date";
         }
+    }
+
+    return {
+        isValid: Object.keys(errors).length === 0,
+        errors,
+    };
+};
+
+const validatePrescriptionStatusUpdate = (data) => {
+    const errors = {};
+
+    const allowedStatuses = [
+        "COMPLETED",
+        "CANCELLED",
+    ];
+
+    if (!data.status) {
+        errors.status = "Status is required";
+    } else if (!allowedStatuses.includes(data.status)) {
+        errors.status =
+            "Invalid prescription status";
     }
 
     return {
@@ -114,4 +150,5 @@ const validateCreatePrescription = (data) => {
 
 module.exports = {
     validateCreatePrescription,
+    validatePrescriptionStatusUpdate,
 };

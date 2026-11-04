@@ -1,6 +1,27 @@
 const Hospital = require("./hospital.model");
+const { pickFields } = require("../../utils/pickFields");
 
-const createHospitalProfile = async (userId, data) => {
+// Fields a hospital may set on its own profile. Verification status is
+// server-owned and can never come from the request body.
+const EDITABLE_FIELDS = [
+    "hospitalName",
+    "registrationNumber",
+    "hospitalType",
+    "description",
+    "phone",
+    "email",
+    "website",
+    "address",
+    "location",
+    "specializations",
+    "facilities",
+    "emergencyAvailable",
+    "operatingHours",
+];
+
+const createHospitalProfile = async (userId, input) => {
+    const data = pickFields(input, EDITABLE_FIELDS);
+
     const existingHospital = await Hospital.findOne({ userId });
 
     if (existingHospital) {
@@ -22,8 +43,8 @@ const createHospitalProfile = async (userId, data) => {
     }
 
     const hospital = await Hospital.create({
-        userId,
         ...data,
+        userId,
         registrationNumber: data.registrationNumber.trim(),
     });
 
@@ -42,7 +63,9 @@ const getHospitalProfile = async (userId) => {
     return hospital;
 };
 
-const updateHospitalProfile = async (userId, data) => {
+const updateHospitalProfile = async (userId, input) => {
+    const data = pickFields(input, EDITABLE_FIELDS);
+
     if (data.registrationNumber) {
         const existingRegistration = await Hospital.findOne({
             registrationNumber: data.registrationNumber.trim(),
@@ -60,9 +83,34 @@ const updateHospitalProfile = async (userId, data) => {
         data.registrationNumber = data.registrationNumber.trim();
     }
 
+    const current = await Hospital.findOne({ userId });
+
+    if (!current) {
+        const error = new Error("Hospital profile not found");
+        error.statusCode = 404;
+        throw error;
+    }
+
+    const update = { ...data };
+
+    // A different registration number is a different legal entity.
+    if (
+        data.registrationNumber !== undefined &&
+        data.registrationNumber !== current.registrationNumber
+    ) {
+        Object.assign(update, {
+            isVerified: false,
+            verificationStatus: "PENDING",
+            verifiedAt: null,
+            verifiedBy: null,
+            verificationNote:
+                "Re-verification required after registration change",
+        });
+    }
+
     const hospital = await Hospital.findOneAndUpdate(
         { userId },
-        { $set: data },
+        { $set: update },
         {
             new: true,
             runValidators: true,

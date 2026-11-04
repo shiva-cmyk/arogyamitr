@@ -2,8 +2,11 @@ const {
     createAmbulance,
     getHospitalAmbulances,
     getAmbulanceById,
+    assignAmbulanceToEmergency,
+    dispatchAmbulance,
+    updateAmbulanceLocation,
+    updateEmergencyStatus,
 } = require("./ambulance.service");
-
 const create = async (req, res, next) => {
     try {
         const ambulance = await createAmbulance(
@@ -52,8 +55,87 @@ const getOne = async (req, res, next) => {
     }
 };
 
+
+const assign = async (req, res, next) => {
+    try {
+        const result = await assignAmbulanceToEmergency(
+            req.user.userId,
+            req.params.id,
+            req.body.emergencyId
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Ambulance assigned to emergency successfully",
+            data: result,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const dispatch = async (req, res, next) => {
+    try {
+        const result = await dispatchAmbulance(
+            req.user.userId,
+            req.params.id
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Ambulance dispatched successfully",
+            data: result,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const updateLocation = async (req, res, next) => {
+    try {
+        const ambulance = await updateAmbulanceLocation(
+            req.user.userId,
+            req.params.id,
+            req.body.coordinates
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Ambulance location updated successfully",
+            data: {
+                ambulanceId: ambulance._id,
+                currentLocation: ambulance.currentLocation,
+                updatedAt: ambulance.updatedAt,
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+const updateStatus = async (req, res, next) => {
+    try {
+        const result = await updateEmergencyStatus(
+            req.user.userId,
+            req.params.id,
+            req.body.status
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Emergency status updated successfully",
+            data: result,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     create,
     getMine,
     getOne,
+    assign,
+    dispatch,
+    updateLocation,
+    updateStatus,
 };

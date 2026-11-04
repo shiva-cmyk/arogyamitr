@@ -9,7 +9,12 @@ const doctorSchema = new mongoose.Schema(
             unique: true,
             index: true,
         },
-
+        hospitalId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Hospital",
+            required: true,
+            index: true,
+        },
         specialization: {
             type: String,
             required: true,
@@ -105,9 +110,49 @@ const doctorSchema = new mongoose.Schema(
             },
         ],
 
+        // Server-owned. Set by the doctor's hospital or a platform admin,
+        // and reset when the licence number or hospital changes.
         isVerified: {
             type: Boolean,
             default: false,
+            index: true,
+        },
+
+        verificationStatus: {
+            type: String,
+            enum: ["PENDING", "VERIFIED", "REJECTED"],
+            default: "PENDING",
+        },
+
+        verifiedAt: {
+            type: Date,
+            default: null,
+        },
+
+        verifiedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+
+        verificationNote: {
+            type: String,
+            trim: true,
+            maxlength: 500,
+        },
+
+        // Length of one bookable appointment slot.
+        slotDurationMinutes: {
+            type: Number,
+            min: 5,
+            max: 240,
+            default: 15,
+        },
+
+        // IANA time zone that consultationTimings are written in.
+        timeZone: {
+            type: String,
+            default: "Asia/Kolkata",
         },
     },
     {

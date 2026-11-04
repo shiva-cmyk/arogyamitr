@@ -1,14 +1,18 @@
 const mongoose = require("mongoose");
 
 const Prescription = require("./prescription.model");
+const { prescriptionIssued } = require("../notifications/notification.triggers");
 const Patient = require("../patients/patient.model");
 const Doctor = require("../doctors/doctor.model");
 const Hospital = require("../hospitals/hospital.model");
+const Appointment = require("../appointments/appointment.model");
 
 // Create prescription
 const createPrescription = async (doctorUserId, data) => {
-    // Find doctor profile using logged-in doctor's User ID
-    const doctor = await Doctor.findOne({ userId: doctorUserId });
+    // Find logged-in doctor
+    const doctor = await Doctor.findOne({
+        userId: doctorUserId,
+    });
 
     if (!doctor) {
         const error = new Error("Doctor profile not found");
@@ -16,8 +20,69 @@ const createPrescription = async (doctorUserId, data) => {
         throw error;
     }
 
-    // Validate patientId before MongoDB query
-    if (!mongoose.Types.ObjectId.isValid(data.patientId)) {
+    // Only a verified registered practitioner may prescribe
+    // (Telemedicine Practice Guidelines 2020).
+    if (!doctor.isVerified) {
+        const error = new Error(
+            "Your profile must be verified before you can write prescriptions"
+        );
+        error.statusCode = 403;
+        throw error;
+    }
+
+    // Validate appointment ID
+    if (
+        !data.appointmentId ||
+        !mongoose.Types.ObjectId.isValid(data.appointmentId)
+    ) {
+        const error = new Error(
+            "Invalid appointmentId. Expected MongoDB ObjectId."
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Find appointment assigned to this doctor
+    const appointment = await Appointment.findOne({
+        _id: data.appointmentId,
+        doctorId: doctor._id,
+    });
+
+    if (!appointment) {
+        const error = new Error(
+            "Appointment not found or not assigned to this doctor"
+        );
+        error.statusCode = 404;
+        throw error;
+    }
+
+    // Prescription is allowed only after consultation is completed
+    if (appointment.status !== "COMPLETED") {
+        const error = new Error(
+            "Prescription can only be created after the appointment is completed"
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Prevent multiple prescriptions for one appointment
+    const existingPrescription = await Prescription.findOne({
+        appointmentId: appointment._id,
+    });
+
+    if (existingPrescription) {
+        const error = new Error(
+            "A prescription already exists for this appointment"
+        );
+        error.statusCode = 409;
+        throw error;
+    }
+
+    // Validate patient ID
+    if (
+        !data.patientId ||
+        !mongoose.Types.ObjectId.isValid(data.patientId)
+    ) {
         const error = new Error(
             "Invalid patientId. Expected MongoDB ObjectId."
         );
@@ -25,8 +90,11 @@ const createPrescription = async (doctorUserId, data) => {
         throw error;
     }
 
-    // Validate hospitalId before MongoDB query
-    if (!mongoose.Types.ObjectId.isValid(data.hospitalId)) {
+    // Validate hospital ID
+    if (
+        !data.hospitalId ||
+        !mongoose.Types.ObjectId.isValid(data.hospitalId)
+    ) {
         const error = new Error(
             "Invalid hospitalId. Expected MongoDB ObjectId."
         );
@@ -43,6 +111,18 @@ const createPrescription = async (doctorUserId, data) => {
         throw error;
     }
 
+    // Patient must match appointment
+    if (
+        appointment.patientId.toString() !==
+        patient._id.toString()
+    ) {
+        const error = new Error(
+            "Appointment does not belong to the selected patient"
+        );
+        error.statusCode = 403;
+        throw error;
+    }
+
     // Find hospital
     const hospital = await Hospital.findById(data.hospitalId);
 
@@ -52,8 +132,33 @@ const createPrescription = async (doctorUserId, data) => {
         throw error;
     }
 
+    // Hospital must match appointment
+    if (
+        appointment.hospitalId.toString() !==
+        hospital._id.toString()
+    ) {
+        const error = new Error(
+            "Appointment does not belong to the selected hospital"
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    // Doctor must belong to appointment hospital
+    if (
+        doctor.hospitalId.toString() !==
+        hospital._id.toString()
+    ) {
+        const error = new Error(
+            "Doctor does not belong to the selected hospital"
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
     // Create prescription
     const prescription = await Prescription.create({
+        appointmentId: appointment._id,
         patientId: patient._id,
         doctorId: doctor._id,
         hospitalId: hospital._id,
@@ -66,12 +171,16 @@ const createPrescription = async (doctorUserId, data) => {
             : new Date(),
     });
 
+    await prescriptionIssued(prescription);
+
     return prescription;
 };
 
 // Get all prescriptions for logged-in patient
 const getPatientPrescriptions = async (patientUserId) => {
-    const patient = await Patient.findOne({ userId: patientUserId });
+    const patient = await Patient.findOne({
+        userId: patientUserId,
+    });
 
     if (!patient) {
         const error = new Error("Patient profile not found");
@@ -83,18 +192,32 @@ const getPatientPrescriptions = async (patientUserId) => {
         patientId: patient._id,
     })
         .populate(
+            "appointmentId",
+            "appointmentDate reason status"
+        )
+        .populate(
             "doctorId",
             "userId specialization qualification experience"
         )
-        .populate("hospitalId", "hospitalName hospitalType")
-        .sort({ prescriptionDate: -1 });
+        .populate(
+            "hospitalId",
+            "hospitalName hospitalType"
+        )
+        .sort({
+            prescriptionDate: -1,
+        });
 
     return prescriptions;
 };
 
-// Get a single prescription for logged-in patient
-const getPrescriptionById = async (prescriptionId, patientUserId) => {
-    const patient = await Patient.findOne({ userId: patientUserId });
+// Get one prescription for logged-in patient
+const getPrescriptionById = async (
+    prescriptionId,
+    patientUserId
+) => {
+    const patient = await Patient.findOne({
+        userId: patientUserId,
+    });
 
     if (!patient) {
         const error = new Error("Patient profile not found");
@@ -102,7 +225,6 @@ const getPrescriptionById = async (prescriptionId, patientUserId) => {
         throw error;
     }
 
-    // Validate prescription ID before MongoDB query
     if (!mongoose.Types.ObjectId.isValid(prescriptionId)) {
         const error = new Error(
             "Invalid prescriptionId. Expected MongoDB ObjectId."
@@ -116,10 +238,17 @@ const getPrescriptionById = async (prescriptionId, patientUserId) => {
         patientId: patient._id,
     })
         .populate(
+            "appointmentId",
+            "appointmentDate reason status"
+        )
+        .populate(
             "doctorId",
             "userId specialization qualification experience"
         )
-        .populate("hospitalId", "hospitalName hospitalType");
+        .populate(
+            "hospitalId",
+            "hospitalName hospitalType"
+        );
 
     if (!prescription) {
         const error = new Error("Prescription not found");
@@ -136,7 +265,9 @@ const updatePrescriptionStatus = async (
     doctorUserId,
     status
 ) => {
-    const doctor = await Doctor.findOne({ userId: doctorUserId });
+    const doctor = await Doctor.findOne({
+        userId: doctorUserId,
+    });
 
     if (!doctor) {
         const error = new Error("Doctor profile not found");
@@ -144,7 +275,6 @@ const updatePrescriptionStatus = async (
         throw error;
     }
 
-    // Validate prescription ID
     if (!mongoose.Types.ObjectId.isValid(prescriptionId)) {
         const error = new Error(
             "Invalid prescriptionId. Expected MongoDB ObjectId."
@@ -153,39 +283,37 @@ const updatePrescriptionStatus = async (
         throw error;
     }
 
-    const allowedStatuses = [
-        "ACTIVE",
-        "COMPLETED",
-        "CANCELLED",
-    ];
-
-    if (!allowedStatuses.includes(status)) {
-        const error = new Error(
-            "Invalid status. Allowed values: ACTIVE, COMPLETED, CANCELLED"
-        );
-        error.statusCode = 400;
-        throw error;
-    }
-
-    const prescription = await Prescription.findOneAndUpdate(
-        {
-            _id: prescriptionId,
-            doctorId: doctor._id,
-        },
-        {
-            status,
-        },
-        {
-            new: true,
-            runValidators: true,
-        }
-    );
+    const prescription = await Prescription.findOne({
+        _id: prescriptionId,
+        doctorId: doctor._id,
+    });
 
     if (!prescription) {
         const error = new Error("Prescription not found");
         error.statusCode = 404;
         throw error;
     }
+
+    const allowedTransitions = {
+        ACTIVE: ["COMPLETED", "CANCELLED"],
+        COMPLETED: [],
+        CANCELLED: [],
+    };
+
+    const allowedStatuses =
+        allowedTransitions[prescription.status] || [];
+
+    if (!allowedStatuses.includes(status)) {
+        const error = new Error(
+            `Cannot change prescription from ${prescription.status} to ${status}`
+        );
+        error.statusCode = 400;
+        throw error;
+    }
+
+    prescription.status = status;
+
+    await prescription.save();
 
     return prescription;
 };

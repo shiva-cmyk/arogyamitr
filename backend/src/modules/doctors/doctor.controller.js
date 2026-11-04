@@ -10,7 +10,7 @@ const {
 
 const createProfile = async (req, res, next) => {
     try {
-        const validation = validateDoctorProfile(req.body, true);
+        const validation = validateDoctorProfile(req.body);
         if (!validation.isValid) {
             return res.status(400).json({
                 success: false,

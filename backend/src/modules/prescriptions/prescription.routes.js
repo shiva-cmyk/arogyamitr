@@ -17,7 +17,7 @@ const {
 
 const router = express.Router();
 
-// Doctor creates a prescription
+// Doctor creates prescription
 router.post(
     "/",
     authenticate,
@@ -25,7 +25,7 @@ router.post(
     create
 );
 
-// Patient views their prescriptions
+// Patient views all prescriptions
 router.get(
     "/my",
     authenticate,
@@ -33,7 +33,7 @@ router.get(
     getMyPrescriptions
 );
 
-// Patient views a specific prescription
+// Patient views one prescription
 router.get(
     "/:id",
     authenticate,

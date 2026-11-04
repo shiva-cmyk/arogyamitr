@@ -12,9 +12,22 @@ const reportRoutes = require("./modules/reports/report.routes");
 const prescriptionRoutes = require("./modules/prescriptions/prescription.routes");
 const ambulanceRoutes = require("./modules/ambulances/ambulance.routes");
 const appointmentRoutes = require("./modules/appointments/appointment.routes");
-
+const medicalReportRoutes = require("./modules/medicalReports/medicalReport.routes");
 const emergencyRoutes = require("./modules/emergencies/emergency.routes");
 const healthRoutes = require("./routes/health.routes");
+const {
+    adminRouter,
+    hospitalStaffRouter,
+} = require("./modules/verification/verification.routes");
+const {
+    doctorDirectoryRouter,
+    hospitalDirectoryRouter,
+} = require("./modules/discovery/discovery.routes");
+const {
+    consentRouter,
+    doctorPatientsRouter,
+} = require("./modules/consents/consent.routes");
+const notificationRoutes = require("./modules/notifications/notification.routes");
 const { errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -42,15 +55,36 @@ if (process.env.NODE_ENV !== "test") {
     app.use(morgan("dev"));
 }
 
-// Basic rate limiting
-const apiLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 100,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-});
+// Rate limiting. Limits are per IP per 15 minutes and can be tuned via env.
+// Disabled in automated tests, which make many requests from one address.
+const createLimiter = (limit, message, skip = () => false) =>
+    rateLimit({
+        windowMs: 15 * 60 * 1000,
+        limit,
+        standardHeaders: "draft-8",
+        legacyHeaders: false,
+        skip: (req) => process.env.NODE_ENV === "test" || skip(req),
+        message: { success: false, message },
+    });
+
+// Raising an SOS must never be refused by the general limit.
+const isSosRequest = (req) =>
+    req.method === "POST" && req.originalUrl.split("?")[0] === "/api/emergencies";
+
+const apiLimiter = createLimiter(
+    Number(process.env.API_RATE_LIMIT) || 300,
+    "Too many requests. Please try again later.",
+    isSosRequest
+);
+
+// Stricter limit on credential endpoints to slow down password guessing.
+const authLimiter = createLimiter(
+    Number(process.env.AUTH_RATE_LIMIT) || 10,
+    "Too many login attempts. Please try again in 15 minutes."
+);
 
 app.use("/api", apiLimiter);
+app.use(["/api/auth/login", "/api/auth/register"], authLimiter);
 
 /// Health check
 app.use("/api/health", healthRoutes);
@@ -58,16 +92,42 @@ app.use("/api/health", healthRoutes);
 // Authentication
 app.use("/api/auth", authRoutes);
 app.use("/api/patients", patientRoutes);
+// Profile and staff routes first, so "/profile" and "/doctors" are not
+// mistaken for an id by the public directory's "/:id".
 app.use("/api/doctors", doctorRoutes);
+app.use("/api/doctors", doctorPatientsRouter);
+app.use("/api/doctors", doctorDirectoryRouter);
+app.use("/api/hospitals", hospitalStaffRouter);
 app.use("/api/hospitals", hospitalRoutes);
+app.use("/api/hospitals", hospitalDirectoryRouter);
+app.use("/api/admin", adminRouter);
+app.use("/api/consents", consentRouter);
+app.use("/api/notifications", notificationRoutes);
 
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
+
 app.use("/api/emergencies", emergencyRoutes);
 
 
 app.use("/api/ambulances", ambulanceRoutes);
+
+
+// Deprecated in favour of /api/reports (DECISIONS D3). Still served so
+// existing clients keep working until the owner approves removal.
+app.use(
+    "/api/medical-reports",
+    (req, res, next) => {
+        res.setHeader("Deprecation", "true");
+        res.setHeader("Link", '</api/reports>; rel="successor-version"');
+        next();
+    },
+    medicalReportRoutes
+);
+
+
+
 // 404 handler
 app.use((req, res) => {
     res.status(404).json({

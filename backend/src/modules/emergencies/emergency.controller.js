@@ -4,8 +4,45 @@ const {
     getEmergencyById,
     cancelEmergency,
     findNearbyHospitals,
+    selectHospital,
+    sendToNearbyHospital,
     respondToEmergency,
+    getHospitalEmergencies,
 } = require("./emergency.service");
+const sendToNearbyHospitalController = async (req, res, next) => {
+    try {
+        const result = await sendToNearbyHospital(
+            req.user.userId,
+            req.params.id
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Emergency sent to nearby hospital successfully",
+            data: result,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+const selectHospitalController = async (req, res, next) => {
+    try {
+        const emergency = await selectHospital(
+            req.user.userId,
+            req.params.id,
+            req.body.hospitalId
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Hospital selected successfully",
+            data: emergency,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 const create = async (req, res, next) => {
     try {
         const emergency = await createEmergency(req.user.userId, req.body);
@@ -106,11 +143,29 @@ const respond = async (req, res, next) => {
         next(error);
     }
 };
+
+const getHospitalInbox = async (req, res, next) => {
+    try {
+        const inbox = await getHospitalEmergencies(req.user.userId);
+
+        res.status(200).json({
+            success: true,
+            message: "Hospital emergencies fetched successfully",
+            data: inbox,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     create,
     getMine,
     getOne,
     cancel,
     getNearbyHospitals,
+    selectHospital: selectHospitalController,
+    sendToNearbyHospital: sendToNearbyHospitalController,
     respond,
+    getHospitalInbox,
 };

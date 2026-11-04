@@ -24,6 +24,12 @@ const validateRegisterInput = (data) => {
         errors.password = "Password is required";
     } else if (password.length < 8) {
         errors.password = "Password must be at least 8 characters";
+    } else if (password.length > 72) {
+        // bcrypt ignores everything after 72 bytes.
+        errors.password = "Password must be at most 72 characters";
+    } else if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+        errors.password =
+            "Password must contain at least one letter and one number";
     }
 
     // Role

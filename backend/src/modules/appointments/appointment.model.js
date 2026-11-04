@@ -71,9 +71,37 @@ const appointmentSchema = new mongoose.Schema(
             trim: true,
             maxlength: 1000,
         },
+
+        // True while the appointment occupies its slot (PENDING/CONFIRMED/
+        // COMPLETED). Cancelling or rejecting frees the slot for rebooking.
+        isSlotHeld: {
+            type: Boolean,
+            default: true,
+        },
+
+        reminder24hSentAt: {
+            type: Date,
+            default: null,
+        },
+
+        reminder1hSentAt: {
+            type: Date,
+            default: null,
+        },
     },
     {
         timestamps: true,
+    }
+);
+
+// The database itself refuses a second booking of the same slot, even when
+// two patients submit at the same instant.
+appointmentSchema.index(
+    { doctorId: 1, appointmentDate: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { isSlotHeld: true },
+        name: "unique_held_slot",
     }
 );
 

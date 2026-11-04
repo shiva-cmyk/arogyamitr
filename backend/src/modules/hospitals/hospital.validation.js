@@ -90,6 +90,29 @@ const validateHospitalProfile = (data, isUpdate = false) => {
         }
     }
 
+    // Emergency routing finds hospitals by location, so an emergency-enabled
+    // hospital without coordinates would never receive an SOS.
+    if (data.location !== undefined) {
+        const coordinates = data.location?.coordinates;
+
+        if (
+            !Array.isArray(coordinates) ||
+            coordinates.length !== 2 ||
+            typeof coordinates[0] !== "number" ||
+            typeof coordinates[1] !== "number" ||
+            coordinates[0] < -180 ||
+            coordinates[0] > 180 ||
+            coordinates[1] < -90 ||
+            coordinates[1] > 90
+        ) {
+            errors.location =
+                "Location coordinates must be [longitude, latitude]";
+        }
+    } else if (!isUpdate && data.emergencyAvailable === true) {
+        errors.location =
+            "Location is required for emergency-enabled hospitals";
+    }
+
     if (data.operatingHours !== undefined) {
         if (!Array.isArray(data.operatingHours)) {
             errors.operatingHours =

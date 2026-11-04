@@ -138,9 +138,35 @@ const hospitalSchema = new mongoose.Schema(
             },
         ],
 
+        // Server-owned. Set by a platform admin and reset when the
+        // registration number changes.
         isVerified: {
             type: Boolean,
             default: false,
+            index: true,
+        },
+
+        verificationStatus: {
+            type: String,
+            enum: ["PENDING", "VERIFIED", "REJECTED"],
+            default: "PENDING",
+        },
+
+        verifiedAt: {
+            type: Date,
+            default: null,
+        },
+
+        verifiedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+
+        verificationNote: {
+            type: String,
+            trim: true,
+            maxlength: 500,
         },
     },
     {

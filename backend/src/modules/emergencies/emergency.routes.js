@@ -5,9 +5,11 @@ const {
     getOne,
     cancel,
     getNearbyHospitals,
+    selectHospital,
+    sendToNearbyHospital,
     respond,
+    getHospitalInbox,
 } = require("./emergency.controller");
-
 
 const { authenticate } = require("../../middleware/authMiddleware");
 const { authorizeRoles } = require("../../middleware/roleMiddleware");
@@ -29,6 +31,15 @@ router.get(
     getMine
 );
 
+// Hospital views SOS requests offered to it and the ones it is handling.
+// Declared before "/:id" so "hospital" is not treated as an emergency id.
+router.get(
+    "/hospital/inbox",
+    authenticate,
+    authorizeRoles("HOSPITAL"),
+    getHospitalInbox
+);
+
 router.get(
     "/:id/nearby-hospitals",
     authenticate,
@@ -36,6 +47,19 @@ router.get(
     getNearbyHospitals
 );
 
+// Patient selects a hospital for the emergency
+router.put(
+    "/:id/select-hospital",
+    authenticate,
+    authorizeRoles("PATIENT"),
+    selectHospital
+);
+router.post(
+    "/:id/send-nearby",
+    authenticate,
+    authorizeRoles("PATIENT"),
+    sendToNearbyHospital
+);
 
 router.put(
     "/:id/respond",

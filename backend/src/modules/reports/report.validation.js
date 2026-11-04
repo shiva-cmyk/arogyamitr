@@ -1,4 +1,6 @@
-const validateCreateReport = (data) => {
+// Uploaded reports get their file details from the server, so they don't
+// need a client-supplied fileUrl.
+const validateCreateReport = (data, { requireFileUrl = true } = {}) => {
     const errors = {};
 
     const allowedReportTypes = [
@@ -39,9 +41,10 @@ const validateCreateReport = (data) => {
     }
 
     if (
-        !data.fileUrl ||
-        typeof data.fileUrl !== "string" ||
-        data.fileUrl.trim().length === 0
+        requireFileUrl &&
+        (!data.fileUrl ||
+            typeof data.fileUrl !== "string" ||
+            data.fileUrl.trim().length === 0)
     ) {
         errors.fileUrl = "File URL is required";
     }

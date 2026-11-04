@@ -1,0 +1,11 @@
+fastapi==0.142.4
+uvicorn==0.54.0
+pydantic==2.13.5
+python-dotenv==1.2.4
+requests==2.34.2
+
+# RandomForest model (must match the version used to pickle the model)
+scikit-learn==1.6.1
+numpy==2.4.6
+scipy==1.17.1
+joblib==1.6.0
