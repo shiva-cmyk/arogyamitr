@@ -42,6 +42,7 @@ const notify = async (userId, { type, title, body, data = {}, priority }) => {
         });
 
         emitToRoom(`user:${userId}`, "notification", notification);
+        require("../../services/push").pushNotification(userId, notification); // Mobile push to registered phones (modules/devices); fire-and-forget, never throws.
 
         return notification;
     } catch (error) {

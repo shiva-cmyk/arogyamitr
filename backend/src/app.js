@@ -149,6 +149,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/vitals", vitalsRouter);
 app.use("/api/medications", medicationsRouter);
 app.use("/api/caregivers", caregiverRoutes);
+app.use("/api/devices", require("./modules/devices/device.routes")); // Mobile push tokens
 
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/appointments", messageRoutes);
