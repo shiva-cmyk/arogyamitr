@@ -1,3 +1,5 @@
+const { normalizeHfrId } = require("../../utils/abdmIdentifiers");
+
 const validateHospitalProfile = (data, isUpdate = false) => {
     const errors = {};
 
@@ -140,6 +142,16 @@ const validateHospitalProfile = (data, isUpdate = false) => {
                 }
             });
         }
+    }
+
+    // Optional ABDM Health Facility Registry id; "" or null clears it.
+    if (
+        data.hfrId !== undefined &&
+        data.hfrId !== null &&
+        data.hfrId !== "" &&
+        !normalizeHfrId(data.hfrId)
+    ) {
+        errors.hfrId = "HFR ID must be IN followed by 10 digits, e.g. IN2910000123";
     }
 
     return {

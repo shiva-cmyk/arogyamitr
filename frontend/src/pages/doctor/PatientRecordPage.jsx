@@ -21,6 +21,7 @@ import { ProfileGate } from "./shared";
 import { ExpiryBadge } from "./PatientsPage";
 import { SCOPE_LABELS, keys, patientFacts } from "./doctorData";
 import { LabTrends, PatientVitals } from "./PatientMonitoring";
+import { FhirExportButton } from "./FhirExportButton";
 
 const NotShared = ({ what }) => (
     <EmptyState
@@ -292,7 +293,10 @@ const RecordContent = ({ patientId }) => {
                         <span className="muted">{patientFacts(patient).join(" · ")}</span>
                     )}
                 </div>
-                <ExpiryBadge expiresAt={grant.expiresAt} />
+                <div className="stack-sm" style={{ alignItems: "flex-end" }}>
+                    <ExpiryBadge expiresAt={grant.expiresAt} />
+                    <FhirExportButton patientId={patientId} />
+                </div>
             </div>
 
             <Alert tone="info" icon={ShieldCheck} title="Shared with you by the patient">

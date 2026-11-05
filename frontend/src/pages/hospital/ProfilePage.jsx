@@ -29,6 +29,7 @@ const toForm = (hospital) => {
     return {
         hospitalName: hospital?.hospitalName || "",
         registrationNumber: hospital?.registrationNumber || "",
+        hfrId: hospital?.hfrId || "",
         hospitalType: hospital?.hospitalType || "PRIVATE",
         description: hospital?.description || "",
         phone: hospital?.phone || "",
@@ -53,6 +54,7 @@ const validate = (form) => {
     const errors = {};
     if (form.hospitalName.trim().length < 2) errors.hospitalName = "Hospital name is required";
     if (form.registrationNumber.trim().length < 2) errors.registrationNumber = "Registration number is required";
+    if (form.hfrId.trim() && !/^IN\d{10}$/i.test(form.hfrId.trim())) errors.hfrId = "HFR ID is IN followed by 10 digits, e.g. IN2910000123";
 
     const hasLat = form.latitude.trim() !== "";
     const hasLng = form.longitude.trim() !== "";
@@ -78,6 +80,7 @@ const toBody = (form) => {
     const body = {
         hospitalName: form.hospitalName.trim(),
         registrationNumber: form.registrationNumber.trim(),
+        hfrId: form.hfrId.trim(),
         hospitalType: form.hospitalType,
         description: form.description.trim(),
         phone: form.phone.trim(),
@@ -263,6 +266,15 @@ const ProfileForm = ({ hospital }) => {
                                     : "As issued by the state health authority."
                             }
                             required
+                        />
+                        <TextField
+                            label="HFR ID (optional)"
+                            value={form.hfrId}
+                            onChange={set("hfrId")}
+                            error={errors.hfrId}
+                            placeholder="IN2910000123"
+                            hint="Your ABDM Health Facility Registry ID."
+                            autoComplete="off"
                         />
                         <Select label="Type" options={HOSPITAL_TYPES} value={form.hospitalType} onChange={set("hospitalType")} error={errors.hospitalType} />
                         <TextField label="Phone" type="tel" value={form.phone} onChange={set("phone")} error={errors.phone} />

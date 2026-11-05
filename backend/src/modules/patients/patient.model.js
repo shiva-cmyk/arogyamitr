@@ -114,9 +114,39 @@ const patientSchema = new mongoose.Schema(
             images: { type: Boolean, default: false },
             updatedAt: { type: Date, default: null },
         },
+
+        // ABHA (Ayushman Bharat Health Account). Server-owned: changed only
+        // through /api/abdm. `verified` is true only after the ABDM OTP flow
+        // and the patient's confirmation; manual entries stay unverified and
+        // are never exported or shared as the patient's health ID.
+        abha: {
+            // 14 digits, stored as XX-XXXX-XXXX-XXXX.
+            number: { type: String, trim: true },
+            // e.g. name@abdm (production) or name@sbx (sandbox).
+            address: { type: String, trim: true, lowercase: true },
+            verified: { type: Boolean, default: false },
+            verifiedAt: { type: Date, default: null },
+            linkedVia: {
+                type: String,
+                enum: ["ABDM_OTP_AADHAAR", "ABDM_OTP_MOBILE", "MANUAL"],
+            },
+        },
     },
     {
         timestamps: true,
+    }
+);
+
+// One verified ABHA number belongs to one patient account.
+patientSchema.index(
+    { "abha.number": 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            "abha.verified": true,
+            "abha.number": { $type: "string" },
+        },
+        name: "unique_verified_abha_number",
     }
 );
 

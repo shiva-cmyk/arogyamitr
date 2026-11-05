@@ -138,6 +138,14 @@ const hospitalSchema = new mongoose.Schema(
             },
         ],
 
+        // ABDM Health Facility Registry id. Self-declared; used as the
+        // Organization identifier in FHIR exports.
+        hfrId: {
+            type: String,
+            trim: true,
+            default: null,
+        },
+
         // Server-owned. Set by a platform admin and reset when the
         // registration number changes.
         isVerified: {
