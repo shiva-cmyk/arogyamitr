@@ -120,6 +120,7 @@ app.use("/api/admin", adminRouter);
 app.use("/api/consents", consentRouter);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/vitals", vitalsRouter);
+app.use("/api/devices", require("./modules/devices/device.routes")); // Mobile push tokens
 
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/reports", reportRoutes);
