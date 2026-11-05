@@ -111,3 +111,81 @@ _Made 5 Nov 2026 while building ABDM readiness (P5-4). See [ABDM_INTEGRATION.md]
 - Stable ids let receivers update records instead of duplicating them.
 
 **What would change it:** a new NRCeS IG version, or NHA guidance on demographic matching.
+
+## D10. SOS escalation runs as a database sweep, not in-process timers
+
+**Decision:**
+- An unanswered SOS offer moves to the next hospital after `EMERGENCY_OFFER_TIMEOUT_SECONDS` (default 60).
+- The search widens 10 → 25 → 50 km once nearer hospitals are used up.
+- CARDIAC, BREATHING and UNCONSCIOUS cases prefer the nearest hospital with a free ICU bed, but never one in a farther radius step.
+- A timeout is recorded separately from a rejection. A late accept still wins if the sweep hasn't moved the SOS yet.
+
+**Why:**
+- A sweep survives restarts and works across several servers.
+- Each move is a single write guarded on the exact offer it replaces, so two moves can't both win.
+- The cost is up to about 10 seconds of extra delay per hop.
+
+## D11. Ambulance drivers are created by their hospital, one login per ambulance
+
+**Decision:**
+- Drivers can't self-register.
+- A driver's access comes only from `ambulance.driverUserId`, so unlinking revokes it immediately.
+- The hospital dispatches. The driver moves the trip from Arriving through to Complete and shares GPS.
+
+**Why:** it keeps the same strict trip steps and clear accountability, with no open sign-up for drivers.
+
+## D12. SMS goes through one adapter; ETA is a labelled straight-line estimate
+
+**Decision:**
+- **SMS:**
+  - Providers: `console` (default), `msg91` (needs a DLT-approved template) or `twilio`.
+  - Sending is fire-and-forget, so a slow provider never delays an SOS.
+  - Messages to emergency contacts contain no medical details.
+- **ETA:** straight-line distance at 30 km/h, minimum 1 minute, always labelled as an estimate.
+
+**What would change it:** a routing API key (Google, Mapbox or OSRM) for road-based ETAs.
+
+## D13. Medicines: schedules come from prescriptions; adherence counts only due doses
+
+**Decision:**
+- **Schedules:** issuing a prescription creates dose schedules by parsing its frequency and duration. Anything that can't be read gets a safe default and a "please check" flag.
+- **Due doses:** a dose counts once it is taken or skipped, or once its 2-hour grace window has passed. Doses not seen within 24 hours, for example during an outage, are never back-filled as missed.
+- **Reminders:** sent once each, claimed atomically, so this is safe on several servers.
+
+## D14. Caregivers and dependants
+
+**Decision:**
+- **Caregivers** follow the same rules as doctor consent (D7):
+  - access to named scopes, with an optional expiry;
+  - revocable by either side;
+  - every read logged in the patient's access log.
+  Invitations are addressed to an email, so inviting never reveals whether an account exists.
+- **Dependants** (an elderly parent, a child):
+  - each is a patient record managed by a guardian, with an inactive user account that can't sign in;
+  - the guardian acts for them through an `X-Acting-For` header, which is accepted only on a named list of patient routes and checked in one middleware;
+  - the dependant's notifications go to the guardian.
+
+## D15. Video consultations are peer-to-peer and never recorded
+
+**Decision:**
+- **Media:** WebRTC goes directly between doctor and patient, with signalling over the existing authenticated sockets. Only timings and checkpoints are stored, never audio or video.
+- **Relay:** a TURN server is optional and configured by env; credentials are time-limited HMAC.
+- **Telemedicine Practice Guidelines** are enforced on the server for video appointments:
+  - the patient must consent before joining;
+  - the doctor confirms the patient's identity before completing;
+  - List A needs a consultation that actually happened (both sides present);
+  - List B also needs it to be a follow-up;
+  - prohibited drugs are always refused.
+- **Messaging:** per appointment, no edit or delete, open until 7 days after completion, rate-limited, and notification text never includes the message.
+
+## D16. Mobile app: Expo with Health Connect and HealthKit; steps sync for completed days only
+
+**Decision:**
+- **Libraries:** `react-native-health-connect` on Android and `@kingstinct/react-native-healthkit` on iOS (actively maintained, typed, has its own config plugin).
+- **Sync data:**
+  - only after the patient connects a health app;
+  - readings are de-duplicated by platform record id;
+  - steps are sent as one total per completed local day, so a mid-day total is never stored;
+  - HRV is SDNN on iOS and RMSSD on Android, both stored as `HRV`.
+- **Background sync** runs about every 15 minutes, within platform limits.
+- **Urgent push:** iOS urgent alerts use `time-sensitive`, because true critical alerts need an Apple entitlement.
