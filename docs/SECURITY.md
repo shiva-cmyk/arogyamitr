@@ -67,6 +67,8 @@ If the web app and API are ever on different *sites* (not just subdomains), set 
 | reports | `analysis.extractedText` |
 | prescriptions | `clinicalNotes` |
 | appointments | `notes`, `doctorNotes` |
+| consultations | `doctorNotes` |
+| messages | `body` |
 
 - **Format:** `enc:<keyId>:<iv>:<tag>:<ciphertext>` (AES-256-GCM, 96-bit random IV, base64url). Each value is bound to its field via GCM additional data, so ciphertext copied to another field won't decrypt.
 - **Transparent:** Mongoose setters encrypt on save and on update queries, getters decrypt on read, and lean queries are decrypted in hooks. API responses are unchanged.

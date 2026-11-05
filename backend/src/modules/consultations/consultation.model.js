@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 
+const { encryptFields } = require("../../security/fieldEncryption");
+
 // One record per VIDEO appointment: who joined when, the guideline
 // checkpoints (patient consent, identity confirmation) and the doctor's
 // notes. Part of the medical record; never deleted.
@@ -81,5 +83,8 @@ const consultationSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+// Free-text clinical content, encrypted at rest (see docs/SECURITY.md).
+encryptFields(consultationSchema, "consultation", ["doctorNotes"]);
 
 module.exports = mongoose.model("Consultation", consultationSchema);
