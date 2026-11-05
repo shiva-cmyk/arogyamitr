@@ -21,6 +21,7 @@ import { ProfileGate } from "./shared";
 import { ExpiryBadge } from "./PatientsPage";
 import { SCOPE_LABELS, keys, patientFacts } from "./doctorData";
 import { LabTrends, PatientVitals } from "./PatientMonitoring";
+import { PatientAdherence } from "./PatientAdherence";
 
 const NotShared = ({ what }) => (
     <EmptyState
@@ -281,6 +282,7 @@ const RecordContent = ({ patientId }) => {
         { value: "appointments", label: `Appointments${count(appointments)}` },
         { value: "trends", label: "Lab trends" },
         { value: "vitals", label: "Vitals" },
+        { value: "medicines", label: "Medicines" },
     ];
 
     return (
@@ -324,6 +326,8 @@ const RecordContent = ({ patientId }) => {
                             (prescriptions ? <Prescriptions prescriptions={prescriptions} /> : <NotShared what="Prescriptions" />)}
                         {tab === "trends" && (reports ? <LabTrends trends={trends} /> : <NotShared what="Reports" />)}
                         {tab === "vitals" && (has("VITALS") ? <PatientVitals patientId={patientId} /> : <NotShared what="Vitals" />)}
+                        {tab === "medicines" &&
+                            (has("PRESCRIPTIONS") ? <PatientAdherence patientId={patientId} /> : <NotShared what="Prescriptions" />)}
                         {tab === "appointments" &&
                             (appointments ? <Appointments appointments={appointments} /> : <NotShared what="Appointments" />)}
                     </div>

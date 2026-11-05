@@ -33,9 +33,13 @@ const canAccessEmergency = async (user, emergencyId) => {
 
     if (user.role === "PATIENT") {
         const Patient = require("../modules/patients/patient.model");
-        const patient = await Patient.findOne({ userId: user.userId });
+        // The patient, or the guardian who manages that dependant.
+        const patient = await Patient.findOne({
+            _id: emergency.patientId,
+            $or: [{ userId: user.userId }, { managedBy: user.userId }],
+        }).select("_id");
 
-        return Boolean(patient && emergency.patientId.equals(patient._id));
+        return Boolean(patient);
     }
 
     if (user.role === "HOSPITAL") {

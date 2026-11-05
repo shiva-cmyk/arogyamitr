@@ -6,6 +6,10 @@ const Patient = require("../patients/patient.model");
 const Doctor = require("../doctors/doctor.model");
 const Hospital = require("../hospitals/hospital.model");
 const Appointment = require("../appointments/appointment.model");
+const {
+    createSchedulesFromPrescription,
+    deactivateSchedulesForPrescription,
+} = require("../medications/medication.service");
 
 // Create prescription
 const createPrescription = async (doctorUserId, data) => {
@@ -173,6 +177,9 @@ const createPrescription = async (doctorUserId, data) => {
 
     await prescriptionIssued(prescription);
 
+    // Dose reminders for the patient (never fails the prescription).
+    await createSchedulesFromPrescription(prescription);
+
     return prescription;
 };
 
@@ -316,6 +323,12 @@ const updatePrescriptionStatus = async (
     prescription.status = status;
 
     await prescription.save();
+
+    // A cancelled or completed course stops its dose reminders.
+    await deactivateSchedulesForPrescription(
+        prescription._id,
+        `PRESCRIPTION_${status}`
+    );
 
     return prescription;
 };

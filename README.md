@@ -36,8 +36,9 @@ Sign in with any demo account; the password for all of them is `Demo@12345`.
 
 | Account | What to try |
 |---|---|
-| `patient@demo.arogya` | My health (vitals, lab trends), book a doctor, upload a report, Privacy & sharing, SOS |
-| `doctor@demo.arogya` | Today, a consented patient's record with vitals and trends, the vital alert worklist, write a prescription |
+| `patient@demo.arogya` | My health (vitals, lab trends), Medicines (today's doses, adherence), book a doctor, upload a report, Privacy & sharing, SOS. In Family, "Act for Lakshmi" to manage her mother's care (book, vitals, medicines, SOS on her behalf) |
+| `caregiver@demo.arogya` | Ravi, Asha's husband: Family shows Asha and Lakshmi with vitals, alerts, today's doses and any active SOS |
+| `doctor@demo.arogya` | Today, a consented patient's record with vitals, trends and medicine adherence, the vital alert worklist, write a prescription (creates the patient's dose reminders) |
 | `hospital@demo.arogya` | Emergency console (raise an SOS as the patient in another browser), ambulances, doctor verification |
 | `admin@demo.arogya` | Hospital and doctor verification queues |
 
@@ -119,6 +120,24 @@ All endpoints are under `/api`.
 | Notifications | `GET /notifications?unread=true`, `PUT /notifications/:id/read`, `PUT /notifications/read-all` |
 | AI report reading | `PUT /patients/ai-consent`, `POST /reports/:id/analyze`, `PUT /reports/:id/lab-results/confirm`, `GET /reports/trends` |
 | Vitals | `POST /vitals/batch`, `GET /vitals/summary?days=`, `GET /vitals/alerts`; doctors: `GET /doctors/vital-alerts`, `PUT /doctors/vital-alerts/:id/acknowledge`, `GET/PUT /doctors/patients/:id/vital-rules`, `GET /doctors/patients/:id/vitals/summary` |
+| Medicines | `GET /medications` (schedules + today's doses), `POST /medications`, `PUT /medications/:id`, `DELETE /medications/:id`, `POST /medications/doses`, `GET /medications/adherence?days=30`; doctors (PRESCRIPTIONS consent): `GET /doctors/patients/:id/adherence` |
+| Family / caregivers | `GET /caregivers`, `POST /caregivers/invitations`, `GET /caregivers/invitations`, `PUT /caregivers/invitations/:id/accept\|decline`, `PUT /caregivers/links/:id/revoke`, `GET /caregivers/people`, `GET /caregivers/people/:patientId[/vitals\|alerts\|medications\|appointments\|emergencies]`, `GET/POST /caregivers/dependants`, `PUT /caregivers/dependants/:patientId` |
+
+### Medication reminders
+
+Issuing a prescription creates a dose schedule per medicine by reading its frequency (`OD`, `BD`/`1-0-1`, `TDS`/`1-1-1`, `QID`, `HS`, `every 8 hours`; `SOS`/as needed gets no schedule) and duration (`5 days`, `2 weeks`, `1 month`). Anything unreadable gets a safe default (09:00, 30 days) and is flagged for the patient to check. A sweep every minute sends each due dose's reminder once (atomically, safe across instances) and marks doses not answered within 2 hours as missed. Adherence is the share of due doses (taken + skipped + missed) that were taken. Cancelling or completing a prescription stops its schedules.
+
+### Family, caregivers and dependants
+
+A patient invites a caregiver by email with named scopes (`VIEW_VITALS`, `VIEW_ALERTS`, `VIEW_MEDICATIONS`, `VIEW_APPOINTMENTS`, `RECEIVE_SOS`) and an optional expiry; the invitee accepts in Family. Every caregiver read is written to the patient's access log (`actorRole: "CAREGIVER"`). Caregivers are notified of vital alerts (`VIEW_ALERTS`), of SOS raised / accepted / completed / cancelled (`RECEIVE_SOS`), and once a day when 2+ doses are missed (`VIEW_MEDICATIONS`).
+
+A guardian can add a **dependant** (an elderly parent or child without a phone): a Patient record with `managedBy` set, whose own User is inactive and cannot sign in. Notifications for a dependant go to the guardian, prefixed with the dependant's name. The guardian acts for them by sending `X-Acting-For: <dependant patientId>`; it is accepted only from the PATIENT who manages that dependant (anyone else gets 403) and is honoured **only** on these routes:
+
+| Supports `X-Acting-For` | Always the signed-in user |
+|---|---|
+| `/api/patients/*` (profile, AI consent), `/api/appointments/*` (book, list, cancel), `/api/reports/*` (upload, list, files, analysis), `/api/prescriptions/*`, `/api/vitals/*`, `/api/medications/*`, `/api/emergencies/*` (raise, list, track, cancel), `/api/consents/*` | `/api/caregivers/*`, `/api/notifications/*`, `/api/auth/*`, and everything else |
+
+An SOS raised for a dependant records `raisedBy` (the guardian), uses the guardian's device location, and the hospital console shows "Raised by <guardian> for <dependant>".
 
 ## Medical safety
 

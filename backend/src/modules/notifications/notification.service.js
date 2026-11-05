@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 
 const Notification = require("./notification.model");
+const Patient = require("../patients/patient.model");
 const { emitToRoom } = require("../../config/socket");
 
 const httpError = (message, statusCode) => {
@@ -18,6 +19,19 @@ const notify = async (userId, { type, title, body, data = {}, priority }) => {
     }
 
     try {
+        // A dependant cannot sign in, so their notifications go to the
+        // guardian who manages their profile, labelled with their name.
+        const dependant = await Patient.findOne({ userId, managedBy: { $ne: null } })
+            .select("managedBy userId")
+            .populate("userId", "name")
+            .lean();
+
+        if (dependant) {
+            userId = dependant.managedBy;
+            title = `${dependant.userId?.name || "Family member"}: ${title}`.slice(0, 200);
+            data = { ...data, actingForPatientId: dependant._id };
+        }
+
         const notification = await Notification.create({
             userId,
             type,

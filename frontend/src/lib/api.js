@@ -1,5 +1,6 @@
 import { API_URL } from "../config";
 import { getToken } from "../auth";
+import { actingForHeader } from "./actingFor";
 
 // Error carrying the API's status, message and field errors.
 export class ApiError extends Error {
@@ -26,6 +27,12 @@ export const api = async (path, { method = "GET", body, formData, signal } = {})
 
     if (token) {
         headers.Authorization = `Bearer ${token}`;
+    }
+
+    // A guardian acting for a dependant (only some endpoints honour it).
+    const actingFor = actingForHeader();
+    if (actingFor) {
+        headers["X-Acting-For"] = actingFor;
     }
 
     if (body !== undefined) {
@@ -74,8 +81,12 @@ export const api = async (path, { method = "GET", body, formData, signal } = {})
 
 // Fetches an authenticated file (e.g. a report) and opens it in a new tab.
 export const openProtectedFile = async (path) => {
+    const actingFor = actingForHeader();
     const response = await fetch(`${API_URL}${path}`, {
-        headers: { Authorization: `Bearer ${getToken()}` },
+        headers: {
+            Authorization: `Bearer ${getToken()}`,
+            ...(actingFor && { "X-Acting-For": actingFor }),
+        },
     });
 
     if (!response.ok) {

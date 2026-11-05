@@ -1,0 +1,101 @@
+/* Medicines and family care (patient area). Uses the tokens in index.css. */
+
+.acting-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--warning-50);
+  border: 2px solid var(--warning-600);
+  color: var(--text);
+}
+
+.acting-banner svg { color: var(--warning-600); flex-shrink: 0; }
+.acting-hint { color: var(--text-muted); font-size: 0.9rem; }
+.acting-select { width: auto; min-width: 140px; }
+
+/* ---------- Doses ---------- */
+
+.dose-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+
+.dose {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.dose-time { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dose-due { border-left-color: var(--info-600); background: var(--info-50); }
+.dose-taken { border-left-color: var(--success-600); }
+.dose-skipped { border-left-color: var(--warning-600); }
+.dose-missed { border-left-color: var(--danger-600); }
+
+.dose-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-2); }
+.dose-actions .btn { min-height: 52px; font-size: 1.05rem; }
+
+@media (max-width: 480px) {
+  .dose { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Adherence bars ---------- */
+
+.bar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.bar-label { display: flex; justify-content: space-between; gap: var(--space-2); font-size: 0.95rem; }
+
+.bar-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.bar-fill { height: 100%; border-radius: 999px; background: var(--success-600); }
+.bar-fill.bar-mid { background: var(--warning-600); }
+.bar-fill.bar-low { background: var(--danger-600); }
+
+.big-percent { font-size: 2.2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* ---------- Family ---------- */
+
+.person-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+.person-card { display: grid; gap: var(--space-3); }
+.person-card h3 { margin: 0; font-size: 1.1rem; }
+
+.fact-list { display: grid; gap: var(--space-2); margin: 0; }
+.fact-list > div { display: flex; justify-content: space-between; gap: var(--space-2); }
+.fact-list dt { color: var(--text-muted); }
+.fact-list dd { margin: 0; font-weight: 600; text-align: right; }
+
+.scope-options { display: grid; gap: var(--space-2); }
+.scope-option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.scope-option input { margin-top: 4px; width: 18px; height: 18px; }
+
+.time-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.time-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  font-variant-numeric: tabular-nums;
+}
