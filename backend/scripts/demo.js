@@ -8,6 +8,7 @@
 //   patient@demo.arogya   Patient (Asha Reddy)
 //   doctor@demo.arogya    Doctor  (Dr. Vikram Rao, Cardiology)
 //   hospital@demo.arogya  Hospital (Banjara Heart & Multispeciality)
+//   driver@demo.arogya    Ambulance driver (TS09EA1000, Banjara Heart)
 //   admin@demo.arogya     Platform admin
 const bcrypt = require("bcryptjs");
 const { MongoMemoryServer } = require("mongodb-memory-server");
@@ -144,9 +145,9 @@ const seed = async () => {
     const admin = await user("Platform Admin", "admin@demo.arogya", "ADMIN");
 
     const hospitalSpecs = [
-        { email: "hospital@demo.arogya", name: "Banjara Heart & Multispeciality", coords: [78.4483, 17.4126], specs: ["Cardiology", "Neurology", "Emergency Medicine"] },
-        { email: "kims@demo.arogya", name: "Secunderabad General Hospital", coords: [78.4983, 17.4399], specs: ["General Medicine", "Orthopaedics"] },
-        { email: "gachibowli@demo.arogya", name: "Gachibowli Care Hospital", coords: [78.3489, 17.4401], specs: ["Paediatrics", "Endocrinology"] },
+        { email: "hospital@demo.arogya", name: "Banjara Heart & Multispeciality", coords: [78.4483, 17.4126], specs: ["Cardiology", "Neurology", "Emergency Medicine"], er: 6, icu: 2 },
+        { email: "kims@demo.arogya", name: "Secunderabad General Hospital", coords: [78.4983, 17.4399], specs: ["General Medicine", "Orthopaedics"], er: 4, icu: 0 },
+        { email: "gachibowli@demo.arogya", name: "Gachibowli Care Hospital", coords: [78.3489, 17.4401], specs: ["Paediatrics", "Endocrinology"], er: 3, icu: 1 },
     ];
 
     const hospitals = [];
@@ -165,6 +166,12 @@ const seed = async () => {
                 specializations: spec.specs,
                 facilities: ["24x7 ER", "ICU", "Pharmacy"],
                 emergencyAvailable: true,
+                emergencyCapacity: {
+                    erBedsAvailable: spec.er,
+                    icuBedsAvailable: spec.icu,
+                    acceptingEmergencies: true,
+                    updatedAt: new Date(),
+                },
                 ...verified,
             })
         );
@@ -272,6 +279,10 @@ const seed = async () => {
 
     await seedHealthData({ patient, patientAccount });
 
+    // The first hospital's first ambulance has a driver login for the
+    // driver app (/driver).
+    const driverAccount = await user("Ravi Kumar", "driver@demo.arogya", "DRIVER", "9000000010");
+
     for (const [index, hospital] of hospitals.entries()) {
         await Ambulance.create({
             hospitalId: hospital._id,
@@ -279,6 +290,7 @@ const seed = async () => {
             driverName: ["Ravi Kumar", "Suresh", "Imran"][index],
             driverPhone: `90000000${10 + index}`,
             currentLocation: hospital.location,
+            driverUserId: index === 0 ? driverAccount._id : null,
         });
         await Ambulance.create({
             hospitalId: hospital._id,

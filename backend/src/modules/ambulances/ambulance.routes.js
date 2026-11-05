@@ -7,12 +7,30 @@ const {
     dispatch,
     updateLocation,
     updateStatus,
+    createDriver,
+    removeDriver,
 } = require("./ambulance.controller");
 
 const { authenticate } = require("../../middleware/authMiddleware");
 const { authorizeRoles } = require("../../middleware/roleMiddleware");
 
 const router = express.Router();
+
+// A hospital creates (or removes) the driver login for one of its own
+// ambulances. Drivers can't self-register.
+router.post(
+    "/:id/driver",
+    authenticate,
+    authorizeRoles("HOSPITAL"),
+    createDriver
+);
+
+router.delete(
+    "/:id/driver",
+    authenticate,
+    authorizeRoles("HOSPITAL"),
+    removeDriver
+);
 
 router.post(
     "/",

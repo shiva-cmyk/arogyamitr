@@ -28,6 +28,8 @@ const toStatusPayload = (emergency) => {
         hospitalId: idOf(emergency.hospitalId),
         ambulanceId: idOf(emergency.ambulanceId),
         cancellationReason: emergency.cancellationReason,
+        offeredAt: emergency.offeredAt ?? null,
+        offerExpiresAt: emergency.offerExpiresAt ?? null,
         updatedAt: emergency.updatedAt,
     };
 
@@ -60,6 +62,8 @@ const notifyHospitalOfIncoming = (hospitalId, emergency) => {
         description: emergency.description,
         patientLocation: emergency.patientLocation,
         createdAt: emergency.createdAt,
+        offeredAt: emergency.offeredAt ?? null,
+        offerExpiresAt: emergency.offerExpiresAt ?? null,
     });
 
     return emergencyIncoming(hospitalId, emergency);

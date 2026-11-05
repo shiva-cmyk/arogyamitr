@@ -15,8 +15,9 @@ const getUserFromToken = (token) => {
     }
 };
 
-// Only the patient who raised the emergency and the hospital it is routed
-// to may receive its live location and status updates.
+// Only the patient who raised the emergency, the hospital it is routed to
+// and the driver of the ambulance assigned to it may receive its live
+// location and status updates.
 const canAccessEmergency = async (user, emergencyId) => {
     if (!mongoose.Types.ObjectId.isValid(emergencyId)) {
         return false;
@@ -24,7 +25,7 @@ const canAccessEmergency = async (user, emergencyId) => {
 
     const Emergency = require("../modules/emergencies/emergency.model");
     const emergency = await Emergency.findById(emergencyId).select(
-        "patientId hospitalId"
+        "patientId hospitalId ambulanceId"
     );
 
     if (!emergency) {
@@ -46,6 +47,21 @@ const canAccessEmergency = async (user, emergencyId) => {
             hospital &&
             emergency.hospitalId &&
             emergency.hospitalId.equals(hospital._id)
+        );
+    }
+
+    if (user.role === "DRIVER") {
+        if (!emergency.ambulanceId) {
+            return false;
+        }
+
+        const Ambulance = require("../modules/ambulances/ambulance.model");
+
+        return Boolean(
+            await Ambulance.exists({
+                _id: emergency.ambulanceId,
+                driverUserId: user.userId,
+            })
         );
     }
 
@@ -98,6 +114,23 @@ const initSocket = (server, options = {}) => {
                 }
             } catch (error) {
                 console.error("Failed to join hospital room:", error.message);
+            }
+        }
+
+        // Drivers follow their ambulance's current emergency automatically.
+        // New assignments are joined server-side (see addUserToRoom).
+        if (user.role === "DRIVER") {
+            try {
+                const Ambulance = require("../modules/ambulances/ambulance.model");
+                const ambulance = await Ambulance.findOne({
+                    driverUserId: user.userId,
+                }).select("assignedEmergencyId");
+
+                if (ambulance?.assignedEmergencyId) {
+                    socket.join(`emergency:${ambulance.assignedEmergencyId}`);
+                }
+            } catch (error) {
+                console.error("Failed to join driver's emergency:", error.message);
             }
         }
 
@@ -155,9 +188,24 @@ const emitToRoom = (room, event, payload) => {
     }
 };
 
+// Adds every connected socket of a user to a room (e.g. a driver to the
+// emergency their ambulance was just assigned to). Best-effort, like emits.
+const addUserToRoom = (userId, room) => {
+    if (!io || !userId) {
+        return;
+    }
+
+    try {
+        io.in(`user:${userId}`).socketsJoin(room);
+    } catch (error) {
+        console.error(`Joining user to ${room} failed:`, error.message);
+    }
+};
+
 module.exports = {
     initSocket,
     getIO,
     emitToRoom,
+    addUserToRoom,
     canAccessEmergency,
 };

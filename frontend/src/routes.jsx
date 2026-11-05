@@ -5,6 +5,7 @@ import * as patient from "./pages/patient";
 import * as doctor from "./pages/doctor";
 import * as hospital from "./pages/hospital";
 import * as admin from "./pages/admin";
+import * as driver from "./pages/driver";
 
 // Each role area's index exports `nav` ({ path, label, icon }) and `routes`
 // ({ path, element }); paths are relative to the area's base. Page
@@ -14,6 +15,7 @@ const AREAS = [
     { role: "DOCTOR", base: "/doctor", module: doctor },
     { role: "HOSPITAL", base: "/hospital", module: hospital },
     { role: "ADMIN", base: "/admin", module: admin },
+    { role: "DRIVER", base: "/driver", module: driver },
 ];
 
 export const routes = [

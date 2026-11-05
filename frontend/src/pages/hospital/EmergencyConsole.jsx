@@ -9,6 +9,7 @@ import { useSocketEvent } from "../../lib/useSocketEvent";
 import socket from "../../socket";
 import { Alert, Badge, Button, EmptyState, ErrorState, PageHeader, Spinner } from "../../components/ui";
 import { ActiveCard, IncomingCard } from "./EmergencyCards";
+import { CapacityPanel } from "./CapacityPanel";
 import { INBOX_KEY, realCoordinates, useHospitalProfile } from "./hospitalApi";
 
 const POLL_MS = 15000;
@@ -150,6 +151,10 @@ export const EmergencyConsole = () => {
     const incoming = inbox.data?.incoming || [];
     const active = inbox.data?.active || [];
     const hospitalCoordinates = realCoordinates(profile.data?.location?.coordinates);
+    // Server minus browser clock, so offer countdowns match the server.
+    const clockSkewMs = inbox.data?.serverTime
+        ? new Date(inbox.data.serverTime).getTime() - inbox.dataUpdatedAt
+        : 0;
 
     const notify = useCallback((tone, text) => {
         noticeSeq += 1;
@@ -197,6 +202,34 @@ export const EmergencyConsole = () => {
                 payload?.reason ? `: ${payload.reason}` : "."
             }`
         );
+    });
+
+    // Live ambulance position and ETA for accepted emergencies.
+    useSocketEvent("ambulance:location", (payload) => {
+        queryClient.setQueryData(INBOX_KEY, (data) => {
+            if (!data?.active) return data;
+
+            return {
+                ...data,
+                active: data.active.map((emergency) => {
+                    const ambulance = emergency.ambulanceId;
+                    if (String(emergency._id) !== String(payload?.emergencyId) || !ambulance || typeof ambulance !== "object") {
+                        return emergency;
+                    }
+
+                    return {
+                        ...emergency,
+                        etaMinutes: payload.etaMinutes ?? null,
+                        etaTarget: payload.etaTarget ?? null,
+                        ambulanceId: {
+                            ...ambulance,
+                            currentLocation: { type: "Point", coordinates: payload.coordinates },
+                            updatedAt: payload.updatedAt,
+                        },
+                    };
+                }),
+            };
+        });
     });
 
     useSocketEvent("connect", () => {
@@ -248,6 +281,8 @@ export const EmergencyConsole = () => {
 
             <StatusBanners profile={profile} inboxError={inbox.error} />
 
+            {profile.data && <CapacityPanel hospital={profile.data} />}
+
             <div aria-live="assertive" aria-atomic="true">
                 {incoming.length > 0 && (
                     <div className="sos-banner">
@@ -297,6 +332,7 @@ export const EmergencyConsole = () => {
                                     key={emergency._id}
                                     emergency={emergency}
                                     hospitalCoordinates={hospitalCoordinates}
+                                    clockSkewMs={clockSkewMs}
                                     notify={notify}
                                 />
                             ))

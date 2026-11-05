@@ -187,6 +187,39 @@ const createAmbulance = async (hospital) => {
     return response.body.data;
 };
 
+// The hospital creates a DRIVER login for its ambulance; returns the
+// driver's token and the API response.
+const createDriverLogin = async (hospital, ambulance) => {
+    const email = `${unique("driver")}@example.com`;
+
+    const response = await request(app)
+        .post(`/api/ambulances/${ambulance._id}/driver`)
+        .set(auth(hospital.token))
+        .send({
+            name: "Ravi Driver",
+            email,
+            phone: "9000011111",
+            password: PASSWORD,
+        });
+
+    if (response.status !== 201) {
+        throw new Error(
+            `Driver login failed: ${JSON.stringify(response.body)}`
+        );
+    }
+
+    const login = await request(app)
+        .post("/api/auth/login")
+        .send({ email, password: PASSWORD });
+
+    return {
+        token: login.body.data.token,
+        userId: login.body.data.user.id,
+        email,
+        ambulanceId: ambulance._id,
+    };
+};
+
 // Offsets a [lng, lat] point by roughly `km` kilometres to the east.
 const kmEastOf = ([longitude, latitude], km) => [
     longitude + km / (111.32 * Math.cos((latitude * Math.PI) / 180)),
@@ -205,5 +238,6 @@ module.exports = {
     createHospital,
     createDoctor,
     createAmbulance,
+    createDriverLogin,
     kmEastOf,
 };

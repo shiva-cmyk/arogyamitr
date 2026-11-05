@@ -27,7 +27,9 @@ const userSchema = new mongoose.Schema(
         role: {
             type: String,
             // ADMIN accounts cannot self-register; see scripts/createAdmin.js.
-            enum: ["PATIENT", "DOCTOR", "HOSPITAL", "ADMIN"],
+            // DRIVER accounts are created by a hospital for one of its
+            // ambulances (POST /ambulances/:id/driver), never self-registered.
+            enum: ["PATIENT", "DOCTOR", "HOSPITAL", "ADMIN", "DRIVER"],
             default: "PATIENT",
         },
 

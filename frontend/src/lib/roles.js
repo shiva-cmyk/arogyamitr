@@ -4,6 +4,7 @@ const ROLE_HOME = {
     DOCTOR: "/doctor",
     HOSPITAL: "/hospital",
     ADMIN: "/admin",
+    DRIVER: "/driver",
 };
 
 export const homePathFor = (role) => ROLE_HOME[role] || "/login";

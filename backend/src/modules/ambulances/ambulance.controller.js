@@ -6,7 +6,10 @@ const {
     dispatchAmbulance,
     updateAmbulanceLocation,
     updateEmergencyStatus,
+    createDriverLogin,
+    removeDriverLogin,
 } = require("./ambulance.service");
+const { respondWith } = require("../../utils/respondWith");
 const create = async (req, res, next) => {
     try {
         const ambulance = await createAmbulance(
@@ -93,7 +96,7 @@ const dispatch = async (req, res, next) => {
 
 const updateLocation = async (req, res, next) => {
     try {
-        const ambulance = await updateAmbulanceLocation(
+        const { ambulance, location } = await updateAmbulanceLocation(
             req.user.userId,
             req.params.id,
             req.body.coordinates
@@ -106,6 +109,8 @@ const updateLocation = async (req, res, next) => {
                 ambulanceId: ambulance._id,
                 currentLocation: ambulance.currentLocation,
                 updatedAt: ambulance.updatedAt,
+                etaMinutes: location.etaMinutes,
+                etaTarget: location.etaTarget,
             },
         });
     } catch (error) {
@@ -130,7 +135,31 @@ const updateStatus = async (req, res, next) => {
     }
 };
 
+const createDriver = async (req, res, next) => {
+    try {
+        const result = await createDriverLogin(
+            req.user.userId,
+            req.params.id,
+            req.body
+        );
+
+        res.status(201).json({
+            success: true,
+            message: "Driver login created",
+            data: result,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const removeDriver = respondWith((req) =>
+    removeDriverLogin(req.user.userId, req.params.id)
+);
+
 module.exports = {
+    createDriver,
+    removeDriver,
     create,
     getMine,
     getOne,

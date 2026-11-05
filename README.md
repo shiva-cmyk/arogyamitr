@@ -21,7 +21,8 @@ ai-service/  Python 3.11 + FastAPI   Report analysis, reference ranges, diet pla
 - **Realtime.**
   - Socket.IO requires a JWT (`auth: { token }`).
   - Each user automatically joins `user:<userId>`, which carries notifications.
-  - Each hospital also joins `hospital:<hospitalId>`, which carries incoming SOS requests.
+  - Each hospital also joins `hospital:<hospitalId>`, which carries incoming SOS requests and its ambulances' live positions.
+  - Each ambulance driver is joined to the `emergency:<id>` room of the job their ambulance is assigned to.
   - Joining `emergency:<id>` is authorised per emergency.
 - **State changes are race-safe.** Every multi-step transition (SOS accept, ambulance assignment, appointment status, slot booking) is a conditional update guarded on the state it expects.
 
@@ -38,8 +39,11 @@ Sign in with any demo account; the password for all of them is `Demo@12345`.
 |---|---|
 | `patient@demo.arogya` | My health (vitals, lab trends), book a doctor, upload a report, Privacy & sharing, SOS |
 | `doctor@demo.arogya` | Today, a consented patient's record with vitals and trends, the vital alert worklist, write a prescription |
-| `hospital@demo.arogya` | Emergency console (raise an SOS as the patient in another browser), ambulances, doctor verification |
+| `hospital@demo.arogya` | Emergency console (raise an SOS as the patient in another browser): answer countdown, live ER/ICU capacity, ETA; ambulances and driver logins; doctor verification |
+| `driver@demo.arogya` | Driver app on a phone (`/driver`): the job assigned to ambulance TS09EA1000, big status buttons, Navigate, automatic GPS sharing |
 | `admin@demo.arogya` | Hospital and doctor verification queues |
+
+To watch an unanswered SOS escalate to the next hospital quickly, start the demo with `EMERGENCY_OFFER_TIMEOUT_SECONDS=15 npm run demo`. Text messages to the emergency contact are printed in the API log (`SMS_PROVIDER=console`).
 
 Demo data lives in memory and resets every time the demo restarts. It never touches your real database.
 
@@ -114,7 +118,9 @@ All endpoints are under `/api`.
 | Reports | `POST /reports/upload` (multipart), `GET /reports/:id/file`, `GET /reports/my`, `DELETE /reports/:id` |
 | Prescriptions | `POST /prescriptions`, `GET /prescriptions/my`, `PUT /prescriptions/:id/status` |
 | Emergency | `POST /emergencies`, `GET /emergencies/hospital/inbox`, `PUT /emergencies/:id/respond`, `PUT /emergencies/:id/cancel`, … |
-| Ambulances | `POST /ambulances`, `PUT /ambulances/:id/assign`, `/dispatch`, `/location`, `/status` |
+| Ambulances | `POST /ambulances`, `PUT /ambulances/:id/assign`, `/dispatch`, `/location`, `/status`; driver logins: `POST /ambulances/:id/driver`, `DELETE /ambulances/:id/driver` |
+| Driver app | `GET /driver/assignment`, `PUT /driver/location`, `PUT /driver/status` |
+| Hospital capacity | `PUT /hospitals/capacity` (`erBedsAvailable`, `icuBedsAvailable`, `acceptingEmergencies`) |
 | Verification | admins: `GET /admin/hospitals?status=PENDING`, `PUT /admin/hospitals/:id/verification`; hospitals: `GET /hospitals/doctors`, `PUT /hospitals/doctors/:id/verification` |
 | Notifications | `GET /notifications?unread=true`, `PUT /notifications/:id/read`, `PUT /notifications/read-all` |
 | AI report reading | `PUT /patients/ai-consent`, `POST /reports/:id/analyze`, `PUT /reports/:id/lab-results/confirm`, `GET /reports/trends` |
@@ -123,3 +129,9 @@ All endpoints are under `/api`.
 ## Medical safety
 
 AI output in Arogya Mitra is informational and supports clinicians; it never diagnoses or prescribes. Only verified doctors can prescribe. An SOS is never silently cancelled: if no hospital can take it, the patient is told to call **108 / 112** and the request stays open.
+
+How an SOS is routed:
+- It goes to the nearest verified hospital that is accepting emergencies. Cardiac, breathing and unconscious cases go to the nearest one with a free ICU bed, within the same radius step.
+- If the hospital doesn't answer within `EMERGENCY_OFFER_TIMEOUT_SECONDS` (default 60), a sweep job passes the SOS to the next hospital. The radius widens from 10 to 25 to 50 km once nearer hospitals have been tried.
+- When none is left, the patient is told to call 108 / 112 and their emergency contact gets an SMS. The sweep keeps checking for a hospital that comes back online.
+- Ambulance ETAs are estimates: straight-line distance at an assumed 30 km/h. They are labelled as estimates everywhere they appear.

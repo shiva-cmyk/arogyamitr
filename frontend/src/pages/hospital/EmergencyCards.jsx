@@ -51,6 +51,49 @@ const Elapsed = ({ since, label }) => {
     );
 };
 
+// Time left to answer before the SOS escalates to the next hospital.
+// `skewMs` is server minus browser clock, so it matches the server's sweep.
+const OfferCountdown = ({ expiresAt, skewMs = 0 }) => {
+    const now = useNow(1000);
+    const expires = new Date(expiresAt).getTime();
+
+    if (!expiresAt || Number.isNaN(expires)) return null;
+
+    const left = Math.ceil((expires - (now + skewMs)) / 1000);
+
+    if (left <= 0) {
+        return (
+            <p className="offer-countdown offer-countdown-over" role="status">
+                Time&apos;s up: passing to the next hospital unless you accept now.
+            </p>
+        );
+    }
+
+    const urgent = left <= 15;
+
+    return (
+        <p className={`offer-countdown ${urgent ? "offer-countdown-urgent" : ""}`}>
+            <span aria-hidden>Answer within </span>
+            <span className="mono" aria-hidden>
+                {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+            </span>
+            {/* Announced once a minute and in the final 15 s, not every tick. */}
+            <span className="visually-hidden" aria-live="polite">
+                {urgent || left % 60 === 0 ? `${left} seconds left to answer before this SOS goes to the next hospital` : ""}
+            </span>
+        </p>
+    );
+};
+
+// Estimated arrival, always labelled as an estimate.
+const EtaLine = ({ emergency }) =>
+    emergency.etaMinutes ? (
+        <p style={{ fontWeight: 700 }}>
+            ETA about {emergency.etaMinutes} min to the {emergency.etaTarget === "HOSPITAL" ? "hospital" : "patient"}{" "}
+            <span className="subtle" style={{ fontWeight: 400 }}>(estimate: straight line at 30 km/h)</span>
+        </p>
+    ) : null;
+
 // What an emergency team needs before the patient arrives.
 const PatientSummary = ({ patient }) => {
     const user = patient?.userId || {};
@@ -145,7 +188,7 @@ const LocationBlock = ({ emergency, hospitalCoordinates, ambulanceCoordinates })
 
 // ---------- Incoming ----------
 
-export const IncomingCard = ({ emergency, hospitalCoordinates, notify }) => {
+export const IncomingCard = ({ emergency, hospitalCoordinates, clockSkewMs, notify }) => {
     const queryClient = useQueryClient();
     const [confirmReject, setConfirmReject] = useState(false);
     const name = patientName(emergency);
@@ -192,6 +235,8 @@ export const IncomingCard = ({ emergency, hospitalCoordinates, notify }) => {
                 </div>
                 <Elapsed since={emergency.createdAt} label="waiting" />
             </div>
+
+            <OfferCountdown expiresAt={emergency.offerExpiresAt} skewMs={clockSkewMs} />
 
             {emergency.description && (
                 <p style={{ fontSize: "1.05rem" }}>
@@ -421,6 +466,8 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
             </div>
 
             <StepTrail emergency={emergency} />
+
+            <EtaLine emergency={emergency} />
 
             {next && (
                 <div className="stack-sm">
