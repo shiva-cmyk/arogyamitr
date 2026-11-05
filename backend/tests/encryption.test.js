@@ -295,6 +295,60 @@ describe("Encrypted fields in MongoDB", () => {
     });
 });
 
+describe("Encrypted fields in newer features", () => {
+    it("FHIR export carries decrypted clinical notes", async () => {
+        const hospital = await createHospital();
+        const doctor = await createDoctor(hospital);
+        const patient = await createPatient(PROFILE);
+
+        const appointment = await Appointment.create({
+            ...appointmentFields(patient, doctor, hospital),
+            appointmentDate: new Date(Date.now() - 86400000),
+            status: "COMPLETED",
+            doctorNotes: "BP well controlled on amlodipine",
+        });
+        await Prescription.create({
+            appointmentId: appointment._id,
+            patientId: patient.profile._id,
+            doctorId: doctor.profile._id,
+            hospitalId: hospital.profile._id,
+            diagnosis: "Hypertension",
+            clinicalNotes: "Recheck in 4 weeks",
+            medicines: [{ name: "Amlodipine", dosage: "5 mg", frequency: "Once daily", duration: "30 days" }],
+        });
+
+        const response = await request(app)
+            .get("/api/fhir/patients/me/bundle?type=all")
+            .set(auth(patient.token))
+            .buffer(true)
+            .parse((res, done) => {
+                let text = "";
+                res.on("data", (chunk) => (text += chunk));
+                res.on("end", () => done(null, text));
+            });
+
+        assert.equal(response.status, 200);
+        assert.equal(response.body.includes("enc:v1:"), false, "no ciphertext in FHIR");
+        assert.ok(response.body.includes("BP well controlled on amlodipine"));
+    });
+
+    it("a guardian's dependant list (lean query) shows plaintext allergies", async () => {
+        const guardian = await createPatient();
+
+        const created = await request(app)
+            .post("/api/caregivers/dependants")
+            .set(auth(guardian.token))
+            .send({ name: "Lakshmi", relationship: "Mother", allergies: ["Sulfa drugs"] });
+        assert.equal(created.status, 201, JSON.stringify(created.body));
+
+        const stored = await Patient.collection.findOne({ managedBy: new mongoose.Types.ObjectId(guardian.userId) });
+        assert.match(stored.allergies[0], ENC);
+
+        const list = await request(app).get("/api/caregivers/dependants").set(auth(guardian.token)).expect(200);
+        assert.deepEqual(list.body.data[0].allergies, ["Sulfa drugs"]);
+    });
+});
+
 describe("Backfill and key rotation", () => {
     afterEach(() => useKeys({ FIELD_ENCRYPTION_KEY: KEY_V1 }));
 

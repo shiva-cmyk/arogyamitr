@@ -59,6 +59,16 @@ const ambulanceSchema = new mongoose.Schema(
             ref: "Emergency",
             default: null,
         },
+
+        // The DRIVER account that crews this ambulance (created by the
+        // hospital). Its holder can see and advance only this ambulance's
+        // current emergency, and post its GPS.
+        driverUserId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+            index: true,
+        },
     },
     {
         timestamps: true,

@@ -19,6 +19,12 @@ const Notification = require("../notifications/notification.model");
 const { notify } = require("../notifications/notification.service");
 const { AccessGrant, AccessLog } = require("../consents/consent.model");
 const { Vital, AlertRule, VitalAlert } = require("../vitals/vital.model");
+const { MedicationSchedule, DoseLog } = require("../medications/medication.model");
+const { CaregiverLink, CaregiverAlert } = require("../caregivers/caregiver.model");
+const Consultation = require("../consultations/consultation.model");
+const Message = require("../messages/message.model");
+const Device = require("../devices/device.model");
+const AbhaLinkSession = require("../abdm/abhaLinkSession.model");
 const { storage } = require("../../services/storage");
 const { sendEmail, appUrl } = require("../../services/email");
 const { erasureCoolingOffDays, PRIVACY_NOTICE_VERSION } = require("../../config/privacy");
@@ -98,6 +104,42 @@ const exportUserData = async (userId) => {
         PrivacyRequest.find({ userId }).sort({ createdAt: -1 }).lean(),
     ]);
 
+    const [
+        medications,
+        doseLogs,
+        consultations,
+        messages,
+        caregiversOfMe,
+        peopleICareFor,
+        dependants,
+        devices,
+    ] = await Promise.all([
+        patientId ? MedicationSchedule.find({ patientId }).sort({ createdAt: -1 }).lean() : [],
+        patientId ? DoseLog.find({ patientId }).sort({ scheduledFor: -1 }).lean() : [],
+        patientId ? Consultation.find({ patientId }).sort({ createdAt: -1 }).lean() : [],
+        Message.find({ $or: [{ senderUserId: userId }, { recipientUserId: userId }] })
+            .sort({ createdAt: 1 })
+            .lean(),
+        patientId
+            ? CaregiverLink.find({ patientId })
+                .populate("caregiverUserId", "name")
+                .sort({ createdAt: -1 })
+                .lean()
+            : [],
+        CaregiverLink.find({ caregiverUserId: userId })
+            .select("patientId relationship scopes status expiresAt acceptedAt createdAt")
+            .sort({ createdAt: -1 })
+            .lean(),
+        // Profiles this account manages; each dependant's own record is
+        // exported by acting for them.
+        Patient.find({ managedBy: userId })
+            .select("relationshipToGuardian createdAt userId")
+            .populate("userId", "name")
+            .lean(),
+        // Push tokens are credentials for the phone, not shown.
+        Device.find({ userId }).select("platform lastSeenAt createdAt").lean(),
+    ]);
+
     await PrivacyRequest.create({
         userId,
         type: "EXPORT",
@@ -131,6 +173,23 @@ const exportUserData = async (userId) => {
             accessLog,
         },
         emergencies,
+        medications: {
+            schedules: medications,
+            doseLogs,
+        },
+        consultations,
+        messages,
+        family: {
+            caregivers: caregiversOfMe,
+            caringFor: peopleICareFor,
+            dependants: dependants.map((d) => ({
+                _id: d._id,
+                name: d.userId?.name,
+                relationship: d.relationshipToGuardian,
+                createdAt: d.createdAt,
+            })),
+        },
+        devices,
         notifications,
         sessions,
         privacyRequests: requests,
@@ -163,6 +222,14 @@ const requestErasure = async (userId, { reason } = {}) => {
 
     if (open) {
         throw httpError("You already have a deletion request in progress", 409);
+    }
+
+    // Family members' profiles are only reachable through this account.
+    if (await Patient.exists({ managedBy: userId })) {
+        throw httpError(
+            "You manage family members' profiles. Remove them, or ask them to take over their own records, before deleting your account.",
+            409
+        );
     }
 
     const scheduledFor = new Date(Date.now() + erasureCoolingOffDays() * 86400000);
@@ -307,6 +374,28 @@ const eraseAccount = async (userId) => {
         }
         summary.emergenciesRetained = emergencies.length;
 
+        // Medication schedules and dose history are part of the clinical
+        // record: kept de-identified, without the patient's own notes, and
+        // switched off so no more reminders are sent.
+        summary.medicationSchedulesRetained = (
+            await MedicationSchedule.updateMany(
+                { patientId },
+                { $set: { active: false, inactiveReason: "ACCOUNT_ERASED" } }
+            )
+        ).matchedCount;
+        summary.doseLogsRetained = (
+            await DoseLog.updateMany({ patientId }, { $unset: { note: 1 } })
+        ).matchedCount;
+
+        // Video consultation records (times, consent, doctor's notes) are
+        // clinical: retained against the anonymous stub.
+        summary.consultationsRetained = await Consultation.countDocuments({ patientId });
+
+        // Family access to this record ends with the account.
+        summary.caregiverLinksDeleted = (await CaregiverLink.deleteMany({ patientId })).deletedCount;
+        await CaregiverAlert.deleteMany({ patientId });
+        await AbhaLinkSession.deleteMany({ patientId });
+
         await Patient.updateOne(
             { _id: patientId },
             {
@@ -320,6 +409,8 @@ const eraseAccount = async (userId) => {
                     emergencyContact: 1,
                     allergies: 1,
                     medicalHistory: 1,
+                    abha: 1,
+                    relationshipToGuardian: 1,
                 },
                 $set: {
                     aiConsent: { text: false, images: false, updatedAt: new Date() },
@@ -330,6 +421,36 @@ const eraseAccount = async (userId) => {
     }
 
     summary.notificationsDeleted = (await Notification.deleteMany({ userId })).deletedCount;
+
+    // Consultation messages are clinical correspondence the doctor keeps;
+    // they stay, attributed to the now-anonymous account.
+    summary.messagesRetained = await Message.countDocuments({
+        $or: [{ senderUserId: userId }, { recipientUserId: userId }],
+    });
+
+    // Links where this person was someone else's caregiver, and invitations
+    // sent to their email.
+    summary.caregiverLinksDeleted =
+        (summary.caregiverLinksDeleted || 0) +
+        (
+            await CaregiverLink.deleteMany({
+                $or: [
+                    { caregiverUserId: userId },
+                    ...(originalEmail ? [{ inviteeEmail: originalEmail }] : []),
+                ],
+            })
+        ).deletedCount;
+
+    summary.devicesDeleted = (await Device.deleteMany({ userId })).deletedCount;
+
+    // Family profiles added during the cooling-off period (the request is
+    // refused while any exist) are only reachable through this account.
+    const dependants = await Patient.find({ managedBy: userId }).select("userId").lean();
+    for (const dependant of dependants) {
+        await eraseAccount(dependant.userId);
+        await Patient.updateOne({ _id: dependant._id }, { $unset: { managedBy: 1 } });
+    }
+    summary.dependantsErased = dependants.length;
 
     // Sign out everywhere, then drop the session records (device, IP).
     summary.sessionsRevoked = await revokeAllSessions(userId, "ACCOUNT_ERASED");
@@ -359,7 +480,8 @@ const eraseAccount = async (userId) => {
         patient ? { patientId: patient._id } : { _id: null }
     );
 
-    if (originalEmail) {
+    // Managed family profiles have placeholder (.invalid) addresses.
+    if (originalEmail && !originalEmail.endsWith(".invalid")) {
         sendEmail({
             to: originalEmail,
             tag: "erasure-completed",

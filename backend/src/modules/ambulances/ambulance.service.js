@@ -1,11 +1,16 @@
 const Ambulance = require("./ambulance.model");
 const Hospital = require("../hospitals/hospital.model");
 const Emergency = require("../emergencies/emergency.model");
+const User = require("../auth/auth.model");
 
-const { emitToRoom } = require("../../config/socket");
+const { emitToRoom, addUserToRoom } = require("../../config/socket");
 const {
     publishEmergencyUpdate,
 } = require("../emergencies/emergency.events");
+const sms = require("../emergencies/emergency.sms");
+const { registerUser } = require("../auth/auth.service");
+const { validateRegisterInput } = require("../auth/auth.validation");
+const { estimateEta, URBAN_SPEED_KMH } = require("../../utils/geo");
 
 const {
     validateCoordinates,
@@ -114,7 +119,9 @@ const getHospitalAmbulances = async (userId) => {
 
     return Ambulance.find({
         hospitalId: hospital._id,
-    }).sort({ createdAt: -1 });
+    })
+        .populate("driverUserId", "name email phone isActive")
+        .sort({ createdAt: -1 });
 };
 
 const getAmbulanceById = async (userId, ambulanceId) => {
@@ -137,13 +144,108 @@ const getAmbulanceById = async (userId, ambulanceId) => {
     const ambulance = await Ambulance.findOne({
         _id: ambulanceId,
         hospitalId: hospital._id,
-    });
+    }).populate("driverUserId", "name email phone isActive");
 
     if (!ambulance) {
         const error = new Error("Ambulance not found");
         error.statusCode = 404;
         throw error;
     }
+
+    return ambulance;
+};
+
+// A hospital creates the login for the driver of one of its own
+// ambulances. Drivers can never self-register, and a hospital can only
+// attach a driver to an ambulance it owns, so it can't create staff for
+// another hospital.
+const createDriverLogin = async (userId, ambulanceId, data = {}) => {
+    assertValidAmbulanceId(ambulanceId);
+
+    const input = {
+        name: data.name,
+        email: data.email,
+        password: data.password,
+        phone: data.phone,
+    };
+    const { errors } = validateRegisterInput(input);
+
+    if (!input.phone || typeof input.phone !== "string" || !input.phone.trim()) {
+        errors.phone = "Driver phone is required";
+    }
+
+    if (Object.keys(errors).length > 0) {
+        const error = httpError("Validation failed", 400);
+        error.details = errors;
+        throw error;
+    }
+
+    const hospital = await getHospitalOrThrow(userId);
+    const existing = await getHospitalAmbulanceOrThrow(hospital, ambulanceId);
+
+    if (existing.driverUserId) {
+        throw httpError(
+            "This ambulance already has a driver login. Remove it first.",
+            409
+        );
+    }
+
+    const driver = await registerUser({ ...input, role: "DRIVER" });
+
+    // Guarded so two concurrent requests can't both attach a driver.
+    const ambulance = await Ambulance.findOneAndUpdate(
+        { _id: existing._id, hospitalId: hospital._id, driverUserId: null },
+        {
+            $set: {
+                driverUserId: driver.id,
+                driverName: driver.name,
+                driverPhone: driver.phone,
+            },
+        },
+        { returnDocument: "after" }
+    );
+
+    if (!ambulance) {
+        await User.deleteOne({ _id: driver.id });
+        throw httpError(
+            "This ambulance already has a driver login. Remove it first.",
+            409
+        );
+    }
+
+    return { ambulance, driver };
+};
+
+// Unlinks the driver login and deactivates it. Every driver endpoint and
+// socket check goes through the ambulance link, so access ends at once.
+const removeDriverLogin = async (userId, ambulanceId) => {
+    assertValidAmbulanceId(ambulanceId);
+
+    const hospital = await getHospitalOrThrow(userId);
+    const existing = await getHospitalAmbulanceOrThrow(hospital, ambulanceId);
+
+    if (!existing.driverUserId) {
+        throw httpError("This ambulance has no driver login", 404);
+    }
+
+    const ambulance = await Ambulance.findOneAndUpdate(
+        {
+            _id: existing._id,
+            hospitalId: hospital._id,
+            driverUserId: existing.driverUserId,
+        },
+        { $set: { driverUserId: null } },
+        { returnDocument: "after" }
+    );
+
+    if (!ambulance) {
+        throw httpError("The driver login changed. Refresh and try again.", 409);
+    }
+
+    await User.updateOne(
+        { _id: existing.driverUserId, role: "DRIVER" },
+        { $set: { isActive: false } }
+    );
 
     return ambulance;
 };
@@ -238,6 +340,15 @@ const assignAmbulanceToEmergency = async (
         );
     }
 
+    // The crew's app follows the emergency from now on.
+    if (ambulance.driverUserId) {
+        addUserToRoom(ambulance.driverUserId, `emergency:${emergency._id}`);
+        emitToRoom(`user:${ambulance.driverUserId}`, "driver:assignment", {
+            ambulanceId: ambulance._id,
+            emergencyId: emergency._id,
+        });
+    }
+
     publishEmergencyUpdate(updatedEmergency);
 
     return {
@@ -320,11 +431,95 @@ const dispatchAmbulance = async (userId, ambulanceId) => {
     }
 
     publishEmergencyUpdate(updatedEmergency);
+    sms.ambulanceDispatched(updatedEmergency, ambulance);
 
     return {
         emergency: updatedEmergency,
         ambulance,
     };
+};
+
+// Broadcasts an ambulance's position with an estimated time of arrival
+// (straight-line distance at an assumed city speed) to everyone following
+// its emergency, and to its hospital's console.
+const publishAmbulanceLocation = async (ambulance) => {
+    const emergencyId = ambulance.assignedEmergencyId;
+    const emergency = emergencyId
+        ? await Emergency.findById(emergencyId).select(
+            "status patientLocation hospitalId"
+        )
+        : null;
+    const hospital = emergency?.hospitalId
+        ? await Hospital.findById(emergency.hospitalId).select("location")
+        : null;
+
+    const eta = estimateEta({
+        status: emergency?.status,
+        ambulanceLocation: ambulance.currentLocation,
+        patientLocation: emergency?.patientLocation,
+        hospitalLocation: hospital?.location,
+    });
+
+    const payload = {
+        emergencyId,
+        ambulanceId: ambulance._id,
+        coordinates: ambulance.currentLocation.coordinates,
+        updatedAt: ambulance.updatedAt,
+        etaMinutes: eta.etaMinutes,
+        etaTarget: eta.etaTarget,
+        distanceKm: eta.distanceKm,
+        etaIsEstimate: true,
+        etaAssumedSpeedKmh: URBAN_SPEED_KMH,
+    };
+
+    if (emergencyId) {
+        emitToRoom(`emergency:${emergencyId}`, "ambulance:location", payload);
+    }
+
+    if (emergency?.hospitalId) {
+        emitToRoom(
+            `hospital:${emergency.hospitalId}`,
+            "ambulance:location",
+            payload
+        );
+    }
+
+    return payload;
+};
+
+// Stores a GPS fix for the ambulance matching `filter` (a hospital's own
+// ambulance, or the one a driver crews). Only while it is ON_TRIP.
+const setAmbulanceLocation = async (filter, coordinates) => {
+    if (!validateCoordinates(coordinates)) {
+        throw httpError("Coordinates must be [longitude, latitude]", 400);
+    }
+
+    const ambulance = await Ambulance.findOneAndUpdate(
+        { ...filter, status: "ON_TRIP" },
+        {
+            $set: {
+                currentLocation: { type: "Point", coordinates },
+            },
+        },
+        { returnDocument: "after" }
+    );
+
+    if (!ambulance) {
+        const existing = await Ambulance.findOne(filter).select("status");
+
+        if (!existing) {
+            throw httpError("Ambulance not found", 404);
+        }
+
+        throw httpError(
+            `Location cannot be updated. Ambulance status: ${existing.status}`,
+            400
+        );
+    }
+
+    const location = await publishAmbulanceLocation(ambulance);
+
+    return { ambulance, location };
 };
 
 const updateAmbulanceLocation = async (
@@ -339,40 +534,12 @@ const updateAmbulanceLocation = async (
     }
 
     const hospital = await getHospitalOrThrow(userId);
-    const existing = await getHospitalAmbulanceOrThrow(
-        hospital,
-        ambulanceId
+    await getHospitalAmbulanceOrThrow(hospital, ambulanceId);
+
+    return setAmbulanceLocation(
+        { _id: ambulanceId, hospitalId: hospital._id },
+        coordinates
     );
-
-    const ambulance = await Ambulance.findOneAndUpdate(
-        { _id: existing._id, status: "ON_TRIP" },
-        {
-            $set: {
-                currentLocation: { type: "Point", coordinates },
-            },
-        },
-        { returnDocument: "after" }
-    );
-
-    if (!ambulance) {
-        throw httpError(
-            `Location cannot be updated. Ambulance status: ${existing.status}`,
-            400
-        );
-    }
-
-    emitToRoom(
-        `emergency:${ambulance.assignedEmergencyId}`,
-        "ambulance:location",
-        {
-            emergencyId: ambulance.assignedEmergencyId,
-            ambulanceId: ambulance._id,
-            coordinates: ambulance.currentLocation.coordinates,
-            updatedAt: ambulance.updatedAt,
-        }
-    );
-
-    return ambulance;
 };
 
 // The status each step must come from, and the timestamp it records.
@@ -386,11 +553,7 @@ const STATUS_STEPS = {
     COMPLETED: { from: "HOSPITAL_ARRIVED", timestamp: "completedAt" },
 };
 
-const updateEmergencyStatus = async (
-    userId,
-    ambulanceId,
-    status
-) => {
+const assertValidStatusStep = (status) => {
     const step = STATUS_STEPS[status];
 
     if (!step) {
@@ -400,13 +563,14 @@ const updateEmergencyStatus = async (
         );
     }
 
-    assertValidAmbulanceId(ambulanceId);
+    return step;
+};
 
-    const hospital = await getHospitalOrThrow(userId);
-    const ambulance = await getHospitalAmbulanceOrThrow(
-        hospital,
-        ambulanceId
-    );
+// Moves the ambulance's current emergency one step on. Shared by the
+// hospital console and the driver app: strictly one step at a time, and only
+// for an emergency the ambulance's own hospital accepted.
+const advanceEmergencyForAmbulance = async (ambulance, status) => {
+    const step = assertValidStatusStep(status);
 
     if (!ambulance.assignedEmergencyId) {
         throw httpError("Ambulance is not assigned to an emergency", 400);
@@ -422,7 +586,7 @@ const updateEmergencyStatus = async (
 
     if (
         !emergency.hospitalId ||
-        !emergency.hospitalId.equals(hospital._id)
+        !emergency.hospitalId.equals(ambulance.hospitalId)
     ) {
         throw httpError(
             "This emergency was not accepted by your hospital",
@@ -468,12 +632,33 @@ const updateEmergencyStatus = async (
     };
 };
 
+const updateEmergencyStatus = async (
+    userId,
+    ambulanceId,
+    status
+) => {
+    assertValidStatusStep(status);
+    assertValidAmbulanceId(ambulanceId);
+
+    const hospital = await getHospitalOrThrow(userId);
+    const ambulance = await getHospitalAmbulanceOrThrow(
+        hospital,
+        ambulanceId
+    );
+
+    return advanceEmergencyForAmbulance(ambulance, status);
+};
+
 module.exports = {
     createAmbulance,
     getHospitalAmbulances,
     getAmbulanceById,
+    createDriverLogin,
+    removeDriverLogin,
     assignAmbulanceToEmergency,
     dispatchAmbulance,
     updateAmbulanceLocation,
     updateEmergencyStatus,
+    setAmbulanceLocation,
+    advanceEmergencyForAmbulance,
 };

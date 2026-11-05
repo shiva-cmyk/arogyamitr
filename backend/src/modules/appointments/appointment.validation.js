@@ -32,6 +32,13 @@ const validateCreateAppointment = (data) => {
         errors.reason = "Appointment reason is required";
     }
 
+    if (
+        data.mode !== undefined &&
+        !["IN_PERSON", "VIDEO"].includes(data.mode)
+    ) {
+        errors.mode = "Mode must be IN_PERSON or VIDEO";
+    }
+
     if (data.notes !== undefined) {
         if (
             typeof data.notes !== "string" ||

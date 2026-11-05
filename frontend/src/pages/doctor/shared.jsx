@@ -4,6 +4,7 @@ import { AlertTriangle, CalendarX2, CheckCircle2, ClipboardPen, FileText, Shield
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useSocketEvent } from "../../lib/useSocketEvent";
+import { AppointmentConsultActions, ModeBadge } from "../../components/consult/AppointmentConsultActions";
 import { formatDate, formatTime } from "../../lib/format";
 import {
     Alert,
@@ -292,6 +293,7 @@ const AppointmentRow = ({
                     <div className="row" style={{ gap: "var(--space-2)" }}>
                         <PatientSummary patient={patient} />
                         <StatusBadge status={status} />
+                        <ModeBadge appointment={appointment} />
                     </div>
                     <span>
                         <span className="muted">Reason: </span>
@@ -313,6 +315,11 @@ const AppointmentRow = ({
             </div>
 
             <div className="dr-appt-actions">
+                <AppointmentConsultActions
+                    appointment={appointment}
+                    callPath={`/doctor/appointments/${appointment._id}/consult`}
+                    otherName={patientName(patient)}
+                />
                 {consented && patientIdValue && (
                     <Link to={`/doctor/patients/${patientIdValue}`} className="btn btn-ghost btn-sm">
                         <FileText size={16} aria-hidden /> Record

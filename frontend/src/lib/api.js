@@ -1,5 +1,6 @@
 import { API_URL } from "../config";
 import { getFreshToken, refreshSession } from "../auth";
+import { actingForHeader } from "./actingFor";
 
 // Error carrying the API's status, message and field errors.
 export class ApiError extends Error {
@@ -29,6 +30,12 @@ export const api = async (path, options = {}, retried = false) => {
 
     if (token) {
         headers.Authorization = `Bearer ${token}`;
+    }
+
+    // A guardian acting for a dependant (only some endpoints honour it).
+    const actingFor = actingForHeader();
+    if (actingFor) {
+        headers["X-Acting-For"] = actingFor;
     }
 
     if (body !== undefined) {
@@ -83,14 +90,20 @@ export const api = async (path, options = {}, retried = false) => {
 
 // Fetches an authenticated file (e.g. a report) and opens it in a new tab.
 export const openProtectedFile = async (path) => {
-    let response = await fetch(`${API_URL}${path}`, {
-        headers: { Authorization: `Bearer ${await getFreshToken()}` },
-    });
-
-    if (response.status === 401 && (await refreshSession().catch(() => null))) {
-        response = await fetch(`${API_URL}${path}`, {
-            headers: { Authorization: `Bearer ${await getFreshToken()}` },
+    const actingFor = actingForHeader();
+    const request = async () =>
+        fetch(`${API_URL}${path}`, {
+            headers: {
+                Authorization: `Bearer ${await getFreshToken()}`,
+                ...(actingFor && { "X-Acting-For": actingFor }),
+            },
         });
+
+    let response = await request();
+
+    // Expired access token: refresh once via the cookie and retry.
+    if (response.status === 401 && (await refreshSession().catch(() => null))) {
+        response = await request();
     }
 
     if (!response.ok) {

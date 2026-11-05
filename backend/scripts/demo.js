@@ -6,9 +6,16 @@
 //
 // Demo accounts (password for all: Demo@12345)
 //   patient@demo.arogya   Patient (Asha Reddy)
-//   doctor@demo.arogya    Doctor  (Dr. Vikram Rao, Cardiology)
+//   doctor@demo.arogya    Doctor  (Dr. Vikram Rao, Cardiology, offers video)
 //   hospital@demo.arogya  Hospital (Banjara Heart & Multispeciality)
+//   caregiver@demo.arogya Caregiver (Ravi Reddy, Asha's husband)
+//   Asha manages a dependant, Lakshmi Reddy (her mother), who has no login.
+//   driver@demo.arogya    Ambulance driver (TS09EA1000, Banjara Heart)
 //   admin@demo.arogya     Platform admin
+//
+// The patient has a confirmed VIDEO follow-up with Dr. Vikram Rao starting
+// about 10 minutes after the demo starts, so the call room is already open
+// (it opens 15 minutes before). Sign in as both in two browsers to try it.
 const bcrypt = require("bcryptjs");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 
@@ -126,6 +133,122 @@ const seedHealthData = async ({ patient, patientAccount }) => {
     ]);
 };
 
+// Medicine schedules with two weeks of dose history, a caregiver (Ravi)
+// linked to Asha, and Asha's mother as a dependant she manages.
+const seedCareData = async ({ patient, patientAccount, prescription, password }) => {
+    const User = require("../src/modules/auth/auth.model");
+    const Patient = require("../src/modules/patients/patient.model");
+    const { MedicationSchedule, DoseLog } = require("../src/modules/medications/medication.model");
+    const { CaregiverLink } = require("../src/modules/caregivers/caregiver.model");
+    const { createSchedulesFromPrescription, doseInstants } = require("../src/modules/medications/medication.service");
+    const { createDependant } = require("../src/modules/caregivers/caregiver.service");
+    const { localDateOf } = require("../src/utils/zonedTime");
+
+    const today = localDateOf(new Date(), "Asia/Kolkata");
+    const twoWeeksAgo = localDateOf(new Date(Date.now() - 14 * 86400000), "Asia/Kolkata");
+
+    // Aspirin + Atorvastatin from the prescription, plus Metformin (BD) and
+    // a vitamin Asha added herself.
+    const prescribed = prescription ? await createSchedulesFromPrescription(prescription) : [];
+    const metformin = await MedicationSchedule.create({
+        patientId: patient._id,
+        name: "Metformin",
+        dosage: "500 mg",
+        instructions: "With breakfast and dinner",
+        timesOfDay: ["09:00", "21:00"],
+        startDate: twoWeeksAgo,
+        source: { kind: "MANUAL" },
+        frequencyText: "BD",
+    });
+    await MedicationSchedule.create({
+        patientId: patient._id,
+        name: "Vitamin D3",
+        dosage: "1000 IU",
+        timesOfDay: ["13:00"],
+        startDate: today,
+        source: { kind: "MANUAL" },
+    });
+
+    // Past doses: mostly taken, a few skipped or missed, so adherence and
+    // the doctor's view have something real to show.
+    const logs = [];
+    let n = 0;
+    for (const schedule of [...prescribed, metformin]) {
+        const doses = doseInstants(schedule, new Date(Date.now() - 14 * 86400000), new Date(Date.now() - 3 * 3600000));
+        for (const dose of doses) {
+            n += 1;
+            const status = n % 11 === 0 ? "MISSED" : n % 17 === 0 ? "SKIPPED" : "TAKEN";
+            logs.push({
+                scheduleId: schedule._id,
+                patientId: patient._id,
+                scheduledFor: dose.at,
+                status,
+                takenAt: status === "TAKEN" ? new Date(dose.at.getTime() + 10 * 60000) : null,
+            });
+        }
+    }
+    await DoseLog.insertMany(logs);
+
+    // Count today's earlier doses too: the reminder sweep then reminds or
+    // marks missed the last few hours, so "Today" has something to act on.
+    await MedicationSchedule.updateMany(
+        { patientId: patient._id },
+        { $set: { effectiveFrom: new Date(Date.now() - 14 * 86400000) } }
+    );
+
+    // Ravi, Asha's husband, follows her alerts, medicines and SOS.
+    const caregiverAccount = await User.create({
+        name: "Ravi Reddy",
+        email: "caregiver@demo.arogya",
+        role: "PATIENT",
+        phone: "9876500000",
+        password,
+    });
+    await Patient.create({ userId: caregiverAccount._id, gender: "MALE", bloodGroup: "O+" });
+    await CaregiverLink.create({
+        patientId: patient._id,
+        patientUserId: patientAccount._id,
+        inviteeEmail: caregiverAccount.email,
+        caregiverUserId: caregiverAccount._id,
+        relationship: "Husband",
+        scopes: ["VIEW_VITALS", "VIEW_ALERTS", "VIEW_MEDICATIONS", "VIEW_APPOINTMENTS", "RECEIVE_SOS"],
+        status: "ACTIVE",
+        acceptedAt: new Date(),
+    });
+
+    // Asha's mother, who has no phone: Asha acts for her.
+    const lakshmi = await createDependant(patientAccount._id, {
+        name: "Lakshmi Reddy",
+        relationship: "Mother",
+        dateOfBirth: "1951-02-20",
+        gender: "FEMALE",
+        bloodGroup: "O+",
+        allergies: ["Sulfa drugs"],
+        medicalHistory: [{ condition: "Hypertension" }, { condition: "Osteoarthritis (knees)" }],
+    });
+    await MedicationSchedule.create({
+        patientId: lakshmi._id,
+        name: "Amlodipine",
+        dosage: "5 mg",
+        instructions: "After breakfast",
+        timesOfDay: ["09:00"],
+        startDate: twoWeeksAgo,
+        source: { kind: "MANUAL" },
+        effectiveFrom: new Date(Date.now() - 86400000),
+    });
+    // Ravi also gets Lakshmi's SOS alerts.
+    await CaregiverLink.create({
+        patientId: lakshmi._id,
+        patientUserId: patientAccount._id,
+        inviteeEmail: caregiverAccount.email,
+        caregiverUserId: caregiverAccount._id,
+        relationship: "Son-in-law",
+        scopes: ["VIEW_MEDICATIONS", "RECEIVE_SOS"],
+        status: "ACTIVE",
+        acceptedAt: new Date(),
+    });
+};
+
 const seed = async () => {
     const User = require("../src/modules/auth/auth.model");
     const Patient = require("../src/modules/patients/patient.model");
@@ -144,9 +267,9 @@ const seed = async () => {
     const admin = await user("Platform Admin", "admin@demo.arogya", "ADMIN");
 
     const hospitalSpecs = [
-        { email: "hospital@demo.arogya", name: "Banjara Heart & Multispeciality", coords: [78.4483, 17.4126], specs: ["Cardiology", "Neurology", "Emergency Medicine"] },
-        { email: "kims@demo.arogya", name: "Secunderabad General Hospital", coords: [78.4983, 17.4399], specs: ["General Medicine", "Orthopaedics"] },
-        { email: "gachibowli@demo.arogya", name: "Gachibowli Care Hospital", coords: [78.3489, 17.4401], specs: ["Paediatrics", "Endocrinology"] },
+        { email: "hospital@demo.arogya", name: "Banjara Heart & Multispeciality", coords: [78.4483, 17.4126], specs: ["Cardiology", "Neurology", "Emergency Medicine"], er: 6, icu: 2 },
+        { email: "kims@demo.arogya", name: "Secunderabad General Hospital", coords: [78.4983, 17.4399], specs: ["General Medicine", "Orthopaedics"], er: 4, icu: 0 },
+        { email: "gachibowli@demo.arogya", name: "Gachibowli Care Hospital", coords: [78.3489, 17.4401], specs: ["Paediatrics", "Endocrinology"], er: 3, icu: 1 },
     ];
 
     const hospitals = [];
@@ -165,6 +288,14 @@ const seed = async () => {
                 specializations: spec.specs,
                 facilities: ["24x7 ER", "ICU", "Pharmacy"],
                 emergencyAvailable: true,
+                // Sample ABDM Health Facility Registry id (format only).
+                hfrId: index === 0 ? "IN3610000001" : undefined,
+                emergencyCapacity: {
+                    erBedsAvailable: spec.er,
+                    icuBedsAvailable: spec.icu,
+                    acceptingEmergencies: true,
+                    updatedAt: new Date(),
+                },
                 ...verified,
             })
         );
@@ -206,6 +337,9 @@ const seed = async () => {
                 bio: `${spec.specialization} specialist with ${spec.experience} years of experience.`,
                 consultationTimings: timings,
                 slotDurationMinutes: 20,
+                // Sample ABDM Healthcare Professionals Registry id (format only).
+                hprId: index === 0 ? "71-0000-0000-0001" : undefined,
+                offersVideo: index === 0,
                 ...verified,
             })
         );
@@ -247,7 +381,7 @@ const seed = async () => {
         doctorNotes: "ECG normal. Advised lipid profile.",
     });
 
-    await Prescription.create({
+    const prescription = await Prescription.create({
         appointmentId: past._id,
         patientId: patient._id,
         doctorId: doctors[0]._id,
@@ -270,7 +404,25 @@ const seed = async () => {
         appointmentId: past._id,
     });
 
+    // A confirmed video follow-up whose call window is open right away.
+    const videoStart = new Date(Math.ceil((Date.now() + 10 * 60000) / 60000) * 60000);
+    await Appointment.create({
+        patientId: patient._id,
+        doctorId: doctors[0]._id,
+        hospitalId: hospitals[0]._id,
+        appointmentDate: videoStart,
+        reason: "Follow-up: review lipid profile",
+        status: "CONFIRMED",
+        mode: "VIDEO",
+        durationMinutes: 20,
+    });
+
     await seedHealthData({ patient, patientAccount });
+    await seedCareData({ patient, patientAccount, prescription, password });
+
+    // The first hospital's first ambulance has a driver login for the
+    // driver app (/driver).
+    const driverAccount = await user("Ravi Kumar", "driver@demo.arogya", "DRIVER", "9000000010");
 
     for (const [index, hospital] of hospitals.entries()) {
         await Ambulance.create({
@@ -279,6 +431,7 @@ const seed = async () => {
             driverName: ["Ravi Kumar", "Suresh", "Imran"][index],
             driverPhone: `90000000${10 + index}`,
             currentLocation: hospital.location,
+            driverUserId: index === 0 ? driverAccount._id : null,
         });
         await Ambulance.create({
             hospitalId: hospital._id,

@@ -8,8 +8,8 @@ import { geoErrorMessage } from "./hospitalApi";
 const SEND_EVERY_MS = 10000;
 const hasGeolocation = typeof navigator !== "undefined" && "geolocation" in navigator;
 
-// Until there is a driver app, staff can ride along with a phone and share
-// its GPS as the ambulance's position. Sends the latest fix every ~10s while
+// Fallback for crews without the driver app (/driver): staff can ride along
+// with a phone and share its GPS as the ambulance's position. Sends the latest fix every ~10s while
 // the ambulance is ON_TRIP; stops on unmount or when the server refuses.
 export const GpsShare = ({ ambulance }) => {
     const [sharing, setSharing] = useState(false);

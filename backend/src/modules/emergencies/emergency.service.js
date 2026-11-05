@@ -11,8 +11,32 @@ const {
     notifyHospitalOfIncoming,
     notifyHospitalOfWithdrawal,
 } = require("./emergency.events");
+const sms = require("./emergency.sms");
+const { estimateEta } = require("../../utils/geo");
 
-const SEARCH_RADIUS_METERS = 10000;
+// How long a hospital has to answer an SOS before it escalates to the next
+// one. Read per call so tests and demos can change it.
+const offerTimeoutMs = () => {
+    const seconds = Number(process.env.EMERGENCY_OFFER_TIMEOUT_SECONDS);
+    return (Number.isFinite(seconds) && seconds > 0 ? seconds : 60) * 1000;
+};
+
+// Search radius steps in km: nearer hospitals are always tried first, and
+// the radius only widens once every hospital in the smaller step is out.
+const radiusStepsKm = () => {
+    const steps = String(process.env.EMERGENCY_SEARCH_RADII_KM || "10,25,50")
+        .split(",")
+        .map(Number)
+        .filter((n) => Number.isFinite(n) && n > 0)
+        .sort((a, b) => a - b);
+
+    return steps.length ? steps : [10, 25, 50];
+};
+
+const maxRadiusMeters = () => radiusStepsKm().at(-1) * 1000;
+
+// Emergencies better served by a hospital with a free ICU bed.
+const ICU_PREFERRED_TYPES = ["CARDIAC", "BREATHING", "UNCONSCIOUS"];
 
 const NON_CANCELLABLE_STATUSES = [
     "COMPLETED",
@@ -86,15 +110,22 @@ const getPatientEmergencyOrThrow = async (patient, emergencyId) => {
     return emergency;
 };
 
-// Nearest verified, emergency-enabled hospitals that have not declined
-// this SOS. Unverified hospitals never receive patients' emergencies.
-const nearbyHospitalQuery = (emergency, maxDistance) => {
+// Hospitals that can take an SOS right now: verified, emergency service on,
+// and not switched to "not accepting" in their live capacity.
+const routableHospitalFilter = (excludedIds = []) => ({
+    emergencyAvailable: true,
+    isVerified: true,
+    "emergencyCapacity.acceptingEmergencies": { $ne: false },
+    _id: { $nin: excludedIds },
+});
+
+// Nearest routable hospitals that have not declined this SOS, for the
+// patient's own list. Unverified hospitals never receive emergencies.
+const nearbyHospitalQuery = (emergency, maxDistance = maxRadiusMeters()) => {
     const [longitude, latitude] = emergency.patientLocation.coordinates;
 
     return Hospital.find({
-        emergencyAvailable: true,
-        isVerified: true,
-        _id: { $nin: emergency.rejectedHospitalIds || [] },
+        ...routableHospitalFilter(emergency.rejectedHospitalIds || []),
         location: {
             $near: {
                 $geometry: {
@@ -107,22 +138,128 @@ const nearbyHospitalQuery = (emergency, maxDistance) => {
     });
 };
 
-// Offers a REQUESTED emergency to a hospital (or records that none is
-// available) and notifies everyone involved. The status guard makes this a
-// no-op if the emergency was accepted or cancelled in the meantime.
-const offerToHospital = async (emergency, hospital) => {
-    const previousHospitalId = emergency.hospitalId;
+// Picks the next hospital for automatic routing, or null if none is left.
+// Skips hospitals that declined or let an offer lapse (unless
+// includeTimedOut), plus any in `exclude`. Within the smallest radius step
+// that has a candidate, ICU-dependent emergencies go to the nearest hospital
+// reporting a free ICU bed, falling back to the nearest one overall.
+const findNextHospital = async (
+    emergency,
+    { exclude = [], includeTimedOut = false } = {}
+) => {
+    const excluded = [
+        ...(emergency.rejectedHospitalIds || []),
+        ...(includeTimedOut ? [] : emergency.timedOutHospitalIds || []),
+        ...exclude.filter(Boolean),
+    ];
+    const steps = radiusStepsKm();
 
-    const updated = await Emergency.findOneAndUpdate(
-        { _id: emergency._id, status: "REQUESTED" },
+    const candidates = await Hospital.aggregate([
         {
-            $set: {
-                hospitalId: hospital ? hospital._id : null,
-                routingStatus: hospital
-                    ? "AWAITING_HOSPITAL"
-                    : "NO_HOSPITAL_AVAILABLE",
+            $geoNear: {
+                near: {
+                    type: "Point",
+                    coordinates: emergency.patientLocation.coordinates,
+                },
+                distanceField: "distanceMeters",
+                maxDistance: steps.at(-1) * 1000,
+                spherical: true,
+                query: routableHospitalFilter(excluded),
             },
         },
+        { $limit: 100 },
+        {
+            $project: {
+                hospitalName: 1,
+                phone: 1,
+                emergencyCapacity: 1,
+                distanceMeters: 1,
+            },
+        },
+    ]);
+
+    const wantsIcu = ICU_PREFERRED_TYPES.includes(emergency.emergencyType);
+
+    for (const radiusKm of steps) {
+        const inStep = candidates.filter(
+            (c) => c.distanceMeters <= radiusKm * 1000
+        );
+
+        if (inStep.length === 0) {
+            continue;
+        }
+
+        const withIcu = wantsIcu
+            ? inStep.find((c) => c.emergencyCapacity?.icuBedsAvailable > 0)
+            : null;
+
+        return { hospital: withIcu || inStep[0], radiusKm };
+    }
+
+    return null;
+};
+
+const WITHDRAWAL_REASONS = {
+    TIMED_OUT: "No answer in time. The SOS was passed to the next hospital.",
+    WITHDRAWN: "Routed to another hospital",
+};
+
+// Moves a REQUESTED emergency from its current offer (if any) to
+// `candidate.hospital`, or records that no hospital is available, then tells
+// everyone involved. `outcome` records how the current offer ended.
+//
+// The write is guarded on the exact offer it replaces (hospital and
+// offeredAt), so of several concurrent attempts (a hospital answering, the
+// escalation sweep on two servers, the patient picking a hospital) exactly
+// one wins and the others get a 409 instead of double-routing.
+const offerToHospital = async (
+    emergency,
+    candidate,
+    { outcome = "WITHDRAWN", now = new Date() } = {}
+) => {
+    const hospital = candidate?.hospital || null;
+    const previousHospitalId = emergency.hospitalId || null;
+
+    const update = {
+        $set: {
+            hospitalId: hospital ? hospital._id : null,
+            routingStatus: hospital
+                ? "AWAITING_HOSPITAL"
+                : "NO_HOSPITAL_AVAILABLE",
+            offeredAt: hospital ? now : null,
+            offerExpiresAt: hospital
+                ? new Date(now.getTime() + offerTimeoutMs())
+                : null,
+            searchRadiusKm: candidate?.radiusKm ?? null,
+            lastRoutedAt: now,
+        },
+    };
+
+    if (previousHospitalId) {
+        update.$push = {
+            offers: {
+                hospitalId: previousHospitalId,
+                offeredAt: emergency.offeredAt || null,
+                resolvedAt: now,
+                outcome,
+            },
+        };
+
+        if (outcome === "REJECTED") {
+            update.$addToSet = { rejectedHospitalIds: previousHospitalId };
+        } else if (outcome === "TIMED_OUT") {
+            update.$addToSet = { timedOutHospitalIds: previousHospitalId };
+        }
+    }
+
+    const updated = await Emergency.findOneAndUpdate(
+        {
+            _id: emergency._id,
+            status: "REQUESTED",
+            hospitalId: previousHospitalId,
+            offeredAt: emergency.offeredAt || null,
+        },
+        update,
         { returnDocument: "after" }
     );
 
@@ -135,12 +272,13 @@ const offerToHospital = async (emergency, hospital) => {
 
     if (
         previousHospitalId &&
+        WITHDRAWAL_REASONS[outcome] &&
         (!hospital || !previousHospitalId.equals(hospital._id))
     ) {
         notifyHospitalOfWithdrawal(
             previousHospitalId,
             updated._id,
-            "Routed to another hospital"
+            WITHDRAWAL_REASONS[outcome]
         );
     }
 
@@ -150,19 +288,73 @@ const offerToHospital = async (emergency, hospital) => {
 
     await publishEmergencyUpdate(updated);
 
+    if (!hospital) {
+        // Not awaited: an SMS provider can be slow, the SOS must not be.
+        sms.noHospitalAvailable(updated);
+    }
+
     return updated;
 };
 
-const routeToNearestHospital = async (emergency) => {
-    const hospital = await nearbyHospitalQuery(
-        emergency,
-        SEARCH_RADIUS_METERS
-    ).findOne();
+// Passes the SOS on from its current offer to the next hospital.
+const routeToNearestHospital = async (emergency, options = {}) => {
+    const candidate = await findNextHospital(emergency, {
+        exclude: [emergency.hospitalId],
+    });
 
-    return offerToHospital(emergency, hospital);
+    return offerToHospital(emergency, candidate, options);
 };
 
-const createEmergency = async (userId, data) => {
+// A hospital that stops accepting emergencies hands back any SOS still
+// waiting for its answer, so the patient isn't left waiting for a timeout.
+const rerouteOffersFrom = async (hospitalId) => {
+    const waiting = await Emergency.find({
+        status: "REQUESTED",
+        hospitalId,
+    });
+
+    for (const emergency of waiting) {
+        try {
+            await routeToNearestHospital(emergency, { outcome: "WITHDRAWN" });
+        } catch (error) {
+            if (error.statusCode !== 409) {
+                console.error(
+                    `Re-routing emergency ${emergency._id} failed:`,
+                    error.message
+                );
+            }
+        }
+    }
+
+    return waiting.length;
+};
+
+// Adds the estimated ambulance arrival to an emergency for API responses.
+// The estimate is straight-line distance at an assumed city speed.
+const withEta = (emergency, hospitalLocation) => {
+    const json =
+        typeof emergency?.toJSON === "function" ? emergency.toJSON() : emergency;
+    const ambulance =
+        json.ambulanceId && json.ambulanceId.currentLocation
+            ? json.ambulanceId
+            : null;
+    const eta = estimateEta({
+        status: json.status,
+        ambulanceLocation: ambulance?.currentLocation,
+        patientLocation: json.patientLocation,
+        hospitalLocation: hospitalLocation || json.hospitalId?.location,
+    });
+
+    return {
+        ...json,
+        etaMinutes: eta.etaMinutes,
+        etaTarget: eta.etaTarget,
+        etaDistanceKm: eta.distanceKm,
+    };
+};
+
+// raisedByUserId: the guardian, when raised for a dependant (actingFor).
+const createEmergency = async (userId, data, { raisedByUserId = null } = {}) => {
     const errors = validateCreateEmergency(data);
 
     if (Object.keys(errors).length > 0) {
@@ -181,11 +373,16 @@ const createEmergency = async (userId, data) => {
         },
         emergencyType: data.emergencyType || "MEDICAL",
         description: data.description || undefined,
+        raisedBy: raisedByUserId,
     });
+
+    // Not awaited: the family is told, but never at the cost of a delay.
+    sms.sosRaised(emergency);
 
     // Route immediately so a hospital is alerted without further taps.
     // The SOS itself is already saved, so a routing failure must not lose
-    // it: the patient can still pick a hospital or retry.
+    // it: the escalation sweep retries UNROUTED requests, and the patient
+    // can still pick a hospital.
     try {
         return await routeToNearestHospital(emergency);
     } catch (error) {
@@ -201,12 +398,15 @@ const createEmergency = async (userId, data) => {
 const getMyEmergencies = async (userId) => {
     const patient = await getPatientOrThrow(userId);
 
-    return Emergency.find({
+    const emergencies = await Emergency.find({
         patientId: patient._id,
     })
         .populate("hospitalId", HOSPITAL_PUBLIC_FIELDS)
         .populate("ambulanceId", AMBULANCE_FIELDS)
+        .populate("raisedBy", "name")
         .sort({ createdAt: -1 });
+
+    return emergencies.map((emergency) => withEta(emergency));
 };
 
 const getEmergencyById = async (userId, emergencyId) => {
@@ -225,7 +425,7 @@ const getEmergencyById = async (userId, emergencyId) => {
         throw httpError("Emergency request not found", 404);
     }
 
-    return emergency;
+    return withEta(emergency);
 };
 
 const cancelEmergency = async (userId, emergencyId, reason) => {
@@ -244,6 +444,7 @@ const cancelEmergency = async (userId, emergencyId, reason) => {
                 status: "CANCELLED",
                 cancelledAt: new Date(),
                 cancellationReason: reason || "Cancelled by patient",
+                offerExpiresAt: null,
             },
         },
         { returnDocument: "after" }
@@ -285,7 +486,7 @@ const cancelEmergency = async (userId, emergencyId, reason) => {
 const findNearbyHospitals = async (
     userId,
     emergencyId,
-    maxDistance = SEARCH_RADIUS_METERS
+    maxDistance = maxRadiusMeters()
 ) => {
     assertValidEmergencyId(emergencyId);
 
@@ -297,11 +498,10 @@ const findNearbyHospitals = async (
         .limit(10);
 };
 
-const sendToNearbyHospital = async (
-    userId,
-    emergencyId,
-    maxDistance = SEARCH_RADIUS_METERS
-) => {
+// "Try again" from the patient: the nearest hospital not yet tried, or, once
+// all have been tried, the nearest one that let its offer lapse (it may be
+// staffed now). Hospitals that declined are never asked again.
+const sendToNearbyHospital = async (userId, emergencyId) => {
     assertValidEmergencyId(emergencyId);
 
     const patient = await getPatientOrThrow(userId);
@@ -314,20 +514,22 @@ const sendToNearbyHospital = async (
         );
     }
 
-    const hospital = await nearbyHospitalQuery(
-        emergency,
-        maxDistance
-    ).findOne();
+    const exclude = [emergency.hospitalId];
+    const candidate =
+        (await findNextHospital(emergency, { exclude })) ||
+        (await findNextHospital(emergency, { exclude, includeTimedOut: true }));
 
-    if (!hospital) {
+    if (!candidate) {
         throw httpError("No emergency-enabled hospital found nearby", 404);
     }
 
-    const updated = await offerToHospital(emergency, hospital);
+    const updated = await offerToHospital(emergency, candidate, {
+        outcome: "WITHDRAWN",
+    });
 
     return {
         emergency: updated,
-        hospital,
+        hospital: candidate.hospital,
     };
 };
 
@@ -375,10 +577,21 @@ const selectHospital = async (userId, emergencyId, hospitalId) => {
         );
     }
 
-    const nearbyHospital = await nearbyHospitalQuery(
-        emergency,
-        SEARCH_RADIUS_METERS
-    ).findOne({ _id: hospital._id });
+    if (hospital.emergencyCapacity?.acceptingEmergencies === false) {
+        throw httpError(
+            "This hospital is not accepting emergencies right now",
+            400
+        );
+    }
+
+    // Already waiting on this hospital: nothing to change.
+    if (emergency.hospitalId && emergency.hospitalId.equals(hospital._id)) {
+        return emergency;
+    }
+
+    const nearbyHospital = await nearbyHospitalQuery(emergency).findOne({
+        _id: hospital._id,
+    });
 
     if (!nearbyHospital) {
         throw httpError(
@@ -387,7 +600,11 @@ const selectHospital = async (userId, emergencyId, hospitalId) => {
         );
     }
 
-    return offerToHospital(emergency, hospital);
+    return offerToHospital(
+        emergency,
+        { hospital, radiusKm: null },
+        { outcome: "WITHDRAWN" }
+    );
 };
 
 const respondToEmergency = async (userId, emergencyId, action) => {
@@ -399,41 +616,24 @@ const respondToEmergency = async (userId, emergencyId, action) => {
 
     const hospital = await getHospitalOrThrow(userId);
 
-    // Only the hospital the SOS is currently offered to may answer it, and
-    // only while it is still waiting. Concurrent answers can't both win.
-    const offeredToThisHospital = {
-        _id: emergencyId,
-        status: "REQUESTED",
-        hospitalId: hospital._id,
-    };
-
-    const emergency =
-        action === "ACCEPT"
-            ? await Emergency.findOneAndUpdate(
-                offeredToThisHospital,
-                {
-                    $set: {
-                        status: "HOSPITAL_ACCEPTED",
-                        routingStatus: "ACCEPTED",
-                        hospitalAcceptedAt: new Date(),
-                    },
-                },
-                { returnDocument: "after" }
-            )
-            : await Emergency.findOneAndUpdate(
-                offeredToThisHospital,
-                {
-                    $addToSet: { rejectedHospitalIds: hospital._id },
-                    $set: { hospitalId: null },
-                },
-                { returnDocument: "after" }
-            );
-
-    if (!emergency) {
+    // Explains why this hospital can't answer the SOS (any more).
+    const refuse = async () => {
         const existing = await Emergency.findById(emergencyId);
 
         if (!existing) {
             throw httpError("Emergency request not found", 404);
+        }
+
+        if (
+            existing.status === "REQUESTED" &&
+            (existing.timedOutHospitalIds || []).some((id) =>
+                id.equals(hospital._id)
+            )
+        ) {
+            throw httpError(
+                "No answer was received in time, so this SOS was passed to another hospital",
+                409
+            );
         }
 
         if (
@@ -450,17 +650,74 @@ const respondToEmergency = async (userId, emergencyId, action) => {
             `Emergency cannot be responded to in ${existing.status} status`,
             409
         );
+    };
+
+    // Only the hospital the SOS is currently offered to may answer it, and
+    // only while it is still waiting.
+    const current = await Emergency.findOne({
+        _id: emergencyId,
+        status: "REQUESTED",
+        hospitalId: hospital._id,
+    });
+
+    if (!current) {
+        return refuse();
     }
 
-    if (action === "ACCEPT") {
-        publishEmergencyUpdate(emergency);
-        return emergency;
+    if (action === "REJECT") {
+        // A rejection passes the SOS to the next nearest hospital. If none
+        // is left, the emergency stays open and is flagged so the patient is
+        // told to use 108/112, rather than being silently cancelled.
+        try {
+            return await routeToNearestHospital(current, {
+                outcome: "REJECTED",
+            });
+        } catch (error) {
+            if (error.statusCode === 409) {
+                return refuse();
+            }
+            throw error;
+        }
     }
 
-    // A rejection passes the SOS to the next nearest hospital. If none is
-    // left, the emergency stays open and is flagged so the patient is told
-    // to use 108/112, rather than being silently cancelled.
-    return routeToNearestHospital(emergency);
+    // Guarded on this exact offer: concurrent answers, or the escalation
+    // sweep moving it on, can't both win. A late answer still counts as long
+    // as the SOS hasn't actually been passed on yet.
+    const now = new Date();
+    const emergency = await Emergency.findOneAndUpdate(
+        {
+            _id: current._id,
+            status: "REQUESTED",
+            hospitalId: hospital._id,
+            offeredAt: current.offeredAt || null,
+        },
+        {
+            $set: {
+                status: "HOSPITAL_ACCEPTED",
+                routingStatus: "ACCEPTED",
+                hospitalAcceptedAt: now,
+                offerExpiresAt: null,
+            },
+            $push: {
+                offers: {
+                    hospitalId: hospital._id,
+                    offeredAt: current.offeredAt || null,
+                    resolvedAt: now,
+                    outcome: "ACCEPTED",
+                },
+            },
+        },
+        { returnDocument: "after" }
+    );
+
+    if (!emergency) {
+        return refuse();
+    }
+
+    publishEmergencyUpdate(emergency);
+    sms.hospitalAccepted(emergency, hospital);
+
+    return emergency;
 };
 
 // Hospital inbox: SOS requests waiting for this hospital's answer, and the
@@ -482,19 +739,26 @@ const getHospitalEmergencies = async (userId) => {
             status: "REQUESTED",
         })
             .populate(patientFields)
+            .populate("raisedBy", "name phone")
             .sort({ createdAt: 1 }),
         Emergency.find({
             hospitalId: hospital._id,
             status: { $in: HOSPITAL_ACTIVE_STATUSES },
         })
             .populate(patientFields)
+            .populate("raisedBy", "name phone")
             .populate("ambulanceId", AMBULANCE_FIELDS)
             .sort({ createdAt: 1 }),
     ]);
 
     return {
         incoming,
-        active,
+        active: active.map((emergency) =>
+            withEta(emergency, hospital.location)
+        ),
+        // Lets the console correct for clock skew in offer countdowns.
+        serverTime: new Date(),
+        offerTimeoutSeconds: offerTimeoutMs() / 1000,
     };
 };
 
@@ -508,4 +772,11 @@ module.exports = {
     sendToNearbyHospital,
     respondToEmergency,
     getHospitalEmergencies,
+    // Routing internals shared with the escalation sweep and capacity.
+    findNextHospital,
+    offerToHospital,
+    routeToNearestHospital,
+    rerouteOffersFrom,
+    withEta,
+    offerTimeoutMs,
 };

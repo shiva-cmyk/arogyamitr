@@ -3,6 +3,7 @@ const {
     emergencyIncoming,
     emergencyUpdated,
 } = require("../notifications/notification.triggers");
+const { notifyCaregiversOfEmergency } = require("../caregivers/caregiver.notifications");
 
 const TIMESTAMP_FIELDS = [
     "createdAt",
@@ -28,6 +29,8 @@ const toStatusPayload = (emergency) => {
         hospitalId: idOf(emergency.hospitalId),
         ambulanceId: idOf(emergency.ambulanceId),
         cancellationReason: emergency.cancellationReason,
+        offeredAt: emergency.offeredAt ?? null,
+        offerExpiresAt: emergency.offerExpiresAt ?? null,
         updatedAt: emergency.updatedAt,
     };
 
@@ -49,8 +52,12 @@ const publishEmergencyUpdate = (emergency) => {
         emitToRoom(`hospital:${payload.hospitalId}`, "emergency:status", payload);
     }
 
-    // Stored notification for the patient (survives a closed app).
-    return emergencyUpdated(emergency);
+    // Stored notification for the patient (survives a closed app), and
+    // for family caregivers with RECEIVE_SOS. Neither ever throws.
+    return Promise.all([
+        emergencyUpdated(emergency),
+        notifyCaregiversOfEmergency(emergency),
+    ]);
 };
 
 const notifyHospitalOfIncoming = (hospitalId, emergency) => {
@@ -60,6 +67,8 @@ const notifyHospitalOfIncoming = (hospitalId, emergency) => {
         description: emergency.description,
         patientLocation: emergency.patientLocation,
         createdAt: emergency.createdAt,
+        offeredAt: emergency.offeredAt ?? null,
+        offerExpiresAt: emergency.offerExpiresAt ?? null,
     });
 
     return emergencyIncoming(hospitalId, emergency);

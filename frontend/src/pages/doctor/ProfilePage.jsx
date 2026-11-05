@@ -42,6 +42,7 @@ const toForm = (profile) => {
         qualification: profile?.qualification || "",
         experience: profile?.experience ?? "",
         licenseNumber: profile?.licenseNumber || "",
+        hprId: profile?.hprId || "",
         consultationFee: profile?.consultationFee ?? "",
         bio: profile?.bio || "",
         clinicName: profile?.clinic?.name || "",
@@ -51,6 +52,7 @@ const toForm = (profile) => {
         clinicPostalCode: address.postalCode || "",
         slotDurationMinutes: String(profile?.slotDurationMinutes || 15),
         timeZone: profile?.timeZone || "Asia/Kolkata",
+        offersVideo: Boolean(profile?.offersVideo),
         timings,
     };
 };
@@ -76,6 +78,7 @@ const toPayload = (form) => {
         qualification: form.qualification.trim(),
         experience: number(form.experience),
         licenseNumber: form.licenseNumber.trim(),
+        hprId: form.hprId.trim(),
         consultationFee: number(form.consultationFee),
         bio: form.bio.trim(),
         clinic: {
@@ -91,6 +94,7 @@ const toPayload = (form) => {
         consultationTimings: flattenTimings(form.timings).list,
         slotDurationMinutes: Number(form.slotDurationMinutes),
         timeZone: form.timeZone,
+        offersVideo: form.offersVideo,
     };
 };
 
@@ -100,6 +104,7 @@ const validate = (form) => {
     if (form.specialization.trim().length < 2) errors.specialization = "Specialization is required";
     if (form.qualification.trim().length < 2) errors.qualification = "Qualification is required";
     if (form.licenseNumber.trim().length < 2) errors.licenseNumber = "Registration number is required";
+    if (form.hprId.trim() && !/^\d{14}$/.test(form.hprId.replace(/[\s-]/g, ""))) errors.hprId = "HPR ID is 14 digits, e.g. 71-1234-5678-9012";
     if (form.experience !== "" && !(Number(form.experience) >= 0)) errors.experience = "Enter years as a positive number";
     if (form.consultationFee !== "" && !(Number(form.consultationFee) >= 0)) errors.consultationFee = "Enter a fee of 0 or more";
     if (form.bio.length > 1000) errors.bio = "Keep the bio under 1000 characters";
@@ -462,6 +467,17 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                             autoComplete="off"
                         />
                         <TextField
+                            label="HPR ID (optional)"
+                            hint="Your ABDM Healthcare Professionals Registry ID."
+                            placeholder="71-1234-5678-9012"
+                            inputMode="numeric"
+                            maxLength={20}
+                            value={form.hprId}
+                            onChange={set("hprId")}
+                            error={errors.hprId}
+                            autoComplete="off"
+                        />
+                        <TextField
                             label="Experience (years)"
                             type="number"
                             min={0}
@@ -518,6 +534,21 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                             options={timezoneOptions}
                         />
                     </div>
+                    <label className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap", cursor: "pointer" }}>
+                        <input
+                            type="checkbox"
+                            checked={form.offersVideo}
+                            onChange={(event) => update({ offersVideo: event.target.checked })}
+                            style={{ marginTop: 4, width: 18, height: 18, flexShrink: 0 }}
+                        />
+                        <span>
+                            Offer video consultations
+                            <span className="subtle" style={{ display: "block" }}>
+                                Patients can choose video when booking your slots. Teleconsultations follow the
+                                Telemedicine Practice Guidelines 2020 (consent, identity check, drug lists).
+                            </span>
+                        </span>
+                    </label>
                     <h3>Weekly hours</h3>
                     <TimingsEditor
                         timings={form.timings}

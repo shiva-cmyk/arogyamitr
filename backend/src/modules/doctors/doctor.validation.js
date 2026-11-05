@@ -1,3 +1,5 @@
+const { normalizeHprId } = require("../../utils/abdmIdentifiers");
+
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const isValidTimeZone = (timeZone) => {
@@ -123,6 +125,20 @@ const validateDoctorProfile = (data, isUpdate = false) => {
             errors.slotDurationMinutes =
                 "Slot duration must be a whole number of minutes between 5 and 240";
         }
+    }
+
+    // Optional ABDM Healthcare Professionals Registry id; "" or null clears it.
+    if (
+        data.hprId !== undefined &&
+        data.hprId !== null &&
+        data.hprId !== "" &&
+        !normalizeHprId(data.hprId)
+    ) {
+        errors.hprId = "HPR ID must be 14 digits, e.g. 71-1234-5678-9012";
+    }
+
+    if (data.offersVideo !== undefined && typeof data.offersVideo !== "boolean") {
+        errors.offersVideo = "offersVideo must be true or false";
     }
 
     if (data.timeZone !== undefined && !isValidTimeZone(data.timeZone)) {

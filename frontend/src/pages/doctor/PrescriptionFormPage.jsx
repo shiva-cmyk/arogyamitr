@@ -14,6 +14,7 @@ import {
     EmptyState,
     PageHeader,
     QueryState,
+    Select,
     TextArea,
     TextField,
 } from "../../components/ui";
@@ -54,7 +55,17 @@ const emptyMedicine = () => ({
     duration: "",
     route: "",
     instructions: "",
+    drugList: "O",
 });
+
+// Telemedicine Practice Guidelines 2020 drug lists. Enforced by the API
+// for video consultations.
+const DRUG_LISTS = [
+    { value: "O", label: "List O: safe, common (any teleconsult)" },
+    { value: "A", label: "List A: after a video consult" },
+    { value: "B", label: "List B: follow-up add-on only" },
+    { value: "PROHIBITED", label: "Prohibited: in person only" },
+];
 
 // Mirrors prescription.validation.js so most mistakes never reach the API.
 const validate = (form) => {
@@ -87,6 +98,7 @@ const toPayload = (form, appointment) => {
             duration: m.duration.trim(),
             route: optional(m.route),
             instructions: optional(m.instructions),
+            drugList: m.drugList || "O",
         })),
     };
 };
@@ -137,7 +149,7 @@ const AllergyCheck = ({ patientId }) => {
     );
 };
 
-const MedicineEditor = ({ medicine, index, count, errors, onChange, onRemove, nameRef }) => {
+const MedicineEditor = ({ medicine, index, count, errors, onChange, onRemove, nameRef, teleconsult }) => {
     const at = (field) => errors[`medicines[${index}].${field}`];
     const bind = (field) => ({
         value: medicine[field],
@@ -166,6 +178,9 @@ const MedicineEditor = ({ medicine, index, count, errors, onChange, onRemove, na
                 <TextField label="Frequency *" list="rx-frequencies" maxLength={100} {...bind("frequency")} />
                 <TextField label="Duration *" list="rx-durations" maxLength={100} {...bind("duration")} />
                 <TextField label="Route" list="rx-routes" maxLength={50} {...bind("route")} />
+                {teleconsult && (
+                    <Select label="Telemedicine drug list" options={DRUG_LISTS} {...bind("drugList")} />
+                )}
             </div>
             <TextField
                 label="Instructions"
@@ -209,6 +224,7 @@ export const PrescriptionView = ({ prescription, patient, doctorLine }) => (
                 <li key={m._id || m.key || index}>
                     <strong>{m.name}</strong> {m.dosage}
                     {m.route ? <span className="subtle"> ({m.route})</span> : null}
+                    {m.drugList && m.drugList !== "O" ? <span className="subtle"> · List {m.drugList}</span> : null}
                     <div>
                         {m.frequency} · {m.duration}
                         {m.instructions ? <span className="muted"> · {m.instructions}</span> : null}
@@ -235,7 +251,19 @@ const GuidelinesNote = () => (
     </p>
 );
 
+// What the drug lists mean, shown for video consultations.
+const DrugListHelp = () => (
+    <Alert tone="info" icon={Info} title="This was a video consultation">
+        Choose each medicine's list under the Telemedicine Practice Guidelines 2020. List O (e.g.
+        paracetamol, ORS) can be prescribed in any teleconsultation. List A needs a video
+        consultation that actually took place. List B is only for a follow-up of a patient you have
+        seen before, as an add-on. Prohibited drugs (e.g. Schedule X, NDPS) can't be prescribed by
+        teleconsultation; ask the patient to visit in person.
+    </Alert>
+);
+
 const PrescriptionForm = ({ appointment, profile }) => {
+    const teleconsult = appointment.mode === "VIDEO";
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [form, setForm] = useState({
@@ -366,6 +394,7 @@ const PrescriptionForm = ({ appointment, profile }) => {
                 }
             >
                 <div className="stack">
+                    {teleconsult && <DrugListHelp />}
                     {form.medicines.map((medicine, index) => (
                         <MedicineEditor
                             key={medicine.key}
@@ -374,6 +403,7 @@ const PrescriptionForm = ({ appointment, profile }) => {
                             count={form.medicines.length}
                             errors={errors}
                             nameRef={index === form.medicines.length - 1 ? lastNameRef : undefined}
+                            teleconsult={teleconsult}
                             onChange={(value) => updateMedicine(index, value)}
                             onRemove={() => removeMedicine(index)}
                         />

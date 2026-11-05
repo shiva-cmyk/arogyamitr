@@ -234,6 +234,8 @@ const getAccessLog = async (patientUserId, { page, limit } = {}) => {
             select: "specialization userId",
             populate: { path: "userId", select: "name" },
         })
+        // Caregivers have no doctor profile; show who they are.
+        .populate("actorUserId", "name")
         .select("-ip")
         .sort({ createdAt: -1 })
         .skip((pageNumber - 1) * pageSize)

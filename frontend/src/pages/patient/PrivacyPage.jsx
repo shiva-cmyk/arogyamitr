@@ -21,6 +21,7 @@ import { RequireProfile } from "./PatientComponents";
 import { doctorName, fieldErrors, keys, useDoctorSearch } from "./patientData";
 import { AiConsentCard } from "./AiConsentCard";
 import { DataRightsCard } from "./DataRightsCard";
+import { FhirExportCard } from "./FhirExportCard";
 
 const SCOPES = [
     { value: "PROFILE", label: "Health profile", help: "Age, blood group, allergies, conditions, emergency contact" },
@@ -48,6 +49,14 @@ const ACTION_TEXT = {
     VIEW_RECORD: "viewed your health record",
     DOWNLOAD_REPORT: "opened one of your reports",
     VIEW: "viewed your records",
+    EXPORT_FHIR: "downloaded your records (FHIR export)",
+    VIEW_ADHERENCE: "viewed your medicine adherence",
+    CAREGIVER_VIEW_SUMMARY: "(caregiver) checked your health summary",
+    CAREGIVER_VIEW_VITALS: "(caregiver) viewed your vitals",
+    CAREGIVER_VIEW_ALERTS: "(caregiver) viewed your health alerts",
+    CAREGIVER_VIEW_MEDICATIONS: "(caregiver) viewed your medicines",
+    CAREGIVER_VIEW_APPOINTMENTS: "(caregiver) viewed your appointments",
+    CAREGIVER_VIEW_EMERGENCIES: "(caregiver) viewed your SOS history",
 };
 
 const ScopeBadges = ({ scopes }) => (
@@ -341,7 +350,7 @@ const AccessLog = () => {
                             <li key={entry._id} className="list-item" style={{ flexWrap: "wrap" }}>
                                 <div className="stack-sm" style={{ gap: 2, flex: 1, minWidth: 200 }}>
                                     <span>
-                                        <strong>{entry.doctorId ? doctorName(entry.doctorId) : humanize(entry.actorRole)}</strong>{" "}
+                                        <strong>{entry.doctorId ? doctorName(entry.doctorId) : entry.actorUserId?.name || humanize(entry.actorRole)}</strong>{" "}
                                         {ACTION_TEXT[entry.action] || `accessed your records (${humanize(entry.action)})`}
                                     </span>
                                     <ScopeBadges scopes={entry.scopes} />
@@ -372,6 +381,7 @@ export const PrivacyPage = () => (
         <RequireProfile what="sharing controls">
             <Grants />
             <AiConsentCard />
+            <FhirExportCard />
             <AccessLog />
         </RequireProfile>
         <DataRightsCard />

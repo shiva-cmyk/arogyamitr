@@ -8,6 +8,10 @@ const { initSocket, closeSocketServer } = require("./config/socket");
 const connectDatabase = require("./config/database");
 const { startReminderScheduler } = require("./jobs/appointmentReminders");
 const { startErasureScheduler } = require("./jobs/privacyErasure");
+const { startMedicationScheduler } = require("./jobs/medicationReminders");
+const {
+    startEmergencyEscalationScheduler,
+} = require("./jobs/emergencyEscalation");
 const { recoverStuckAnalyses } = require("./modules/reports/report.analysis");
 const { assertEncryptionConfigured } = require("./security/fieldEncryption");
 const { assertEmailConfigured } = require("./services/email");
@@ -40,7 +44,14 @@ const startServer = async () => {
     const server = http.createServer(app);
 
     initSocket(server);
-    const timers = [startReminderScheduler(), startErasureScheduler()];
+    // Every scheduler's timer is cleared on graceful shutdown.
+    const timers = [
+        startReminderScheduler(),
+        startMedicationScheduler(),
+        // Moves unanswered SOS offers on to the next hospital.
+        startEmergencyEscalationScheduler(),
+        startErasureScheduler(),
+    ];
 
     recoverStuckAnalyses()
         .then((count) => count && logger.info("re-queued report analyses", { count }))

@@ -12,8 +12,11 @@ const reportRoutes = require("./modules/reports/report.routes");
 const prescriptionRoutes = require("./modules/prescriptions/prescription.routes");
 const ambulanceRoutes = require("./modules/ambulances/ambulance.routes");
 const appointmentRoutes = require("./modules/appointments/appointment.routes");
+const messageRoutes = require("./modules/messages/message.routes");
+const consultationRoutes = require("./modules/consultations/consultation.routes");
 const medicalReportRoutes = require("./modules/medicalReports/medicalReport.routes");
 const emergencyRoutes = require("./modules/emergencies/emergency.routes");
+const driverRoutes = require("./modules/drivers/driver.routes");
 const healthRoutes = require("./routes/health.routes");
 const metricsRoutes = require("./routes/metrics.routes");
 const privacyRoutes = require("./modules/privacy/privacy.routes");
@@ -36,6 +39,14 @@ const {
     vitalsRouter,
     doctorVitalsRouter,
 } = require("./modules/vitals/vital.routes");
+const fhirRoutes = require("./modules/fhir/fhir.routes");
+const abdmRoutes = require("./modules/abdm/abdm.routes");
+const {
+    medicationsRouter,
+    doctorAdherenceRouter,
+} = require("./modules/medications/medication.routes");
+const caregiverRoutes = require("./modules/caregivers/caregiver.routes");
+const { actingFor } = require("./middleware/actingFor");
 const { errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -161,6 +172,23 @@ app.use(
 );
 app.use("/api/auth/password-reset", resetLimiter);
 
+// A guardian may act for a dependant (X-Acting-For) on these patient
+// routes only; everywhere else the header is ignored. See
+// middleware/actingFor.js and the README.
+const ACTING_FOR_ROUTES = [
+    "/api/patients",
+    "/api/appointments",
+    "/api/reports",
+    "/api/prescriptions",
+    "/api/vitals",
+    "/api/medications",
+    "/api/emergencies",
+    "/api/consents",
+];
+app.use(ACTING_FOR_ROUTES, actingFor);
+
+// (Health and metrics are mounted above, before the rate limits.)
+
 // Authentication
 app.use("/api/auth", authRoutes);
 app.use("/api/privacy", privacyRoutes);
@@ -170,6 +198,7 @@ app.use("/api/patients", patientRoutes);
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/doctors", doctorPatientsRouter);
 app.use("/api/doctors", doctorVitalsRouter);
+app.use("/api/doctors", doctorAdherenceRouter);
 app.use("/api/doctors", doctorDirectoryRouter);
 app.use("/api/hospitals", hospitalStaffRouter);
 app.use("/api/hospitals", hospitalRoutes);
@@ -178,15 +207,25 @@ app.use("/api/admin", adminRouter);
 app.use("/api/consents", consentRouter);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/vitals", vitalsRouter);
+app.use("/api/medications", medicationsRouter);
+app.use("/api/caregivers", caregiverRoutes);
+app.use("/api/devices", require("./modules/devices/device.routes")); // Mobile push tokens
 
 app.use("/api/appointments", appointmentRoutes);
+app.use("/api/appointments", messageRoutes);
+app.use("/api/consultations", consultationRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
 
 app.use("/api/emergencies", emergencyRoutes);
 
+// Interoperability: FHIR R4 export and ABDM (ABHA) linking.
+app.use("/api/fhir", fhirRoutes);
+app.use("/api/abdm", abdmRoutes);
+
 
 app.use("/api/ambulances", ambulanceRoutes);
+app.use("/api/driver", driverRoutes);
 
 
 // Deprecated in favour of /api/reports (DECISIONS D3). Still served so

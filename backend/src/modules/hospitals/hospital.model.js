@@ -113,6 +113,17 @@ const hospitalSchema = new mongoose.Schema(
             default: false,
         },
 
+        // Live ER capacity, set by the hospital (PUT /hospitals/capacity).
+        // Bed counts are null until the hospital first reports them.
+        // acceptingEmergencies is a quick "we're full" switch: SOS routing
+        // skips the hospital while it is false.
+        emergencyCapacity: {
+            erBedsAvailable: { type: Number, min: 0, default: null },
+            icuBedsAvailable: { type: Number, min: 0, default: null },
+            acceptingEmergencies: { type: Boolean, default: true },
+            updatedAt: { type: Date, default: null },
+        },
+
         operatingHours: [
             {
                 day: {
@@ -137,6 +148,14 @@ const hospitalSchema = new mongoose.Schema(
                 },
             },
         ],
+
+        // ABDM Health Facility Registry id. Self-declared; used as the
+        // Organization identifier in FHIR exports.
+        hfrId: {
+            type: String,
+            trim: true,
+            default: null,
+        },
 
         // Server-owned. Set by a platform admin and reset when the
         // registration number changes.

@@ -458,6 +458,7 @@ a {
   color: var(--text);
 }
 
+.slot:has(> input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .slot[aria-pressed="true"] { background: var(--brand-600); border-color: var(--brand-600); color: #fff; }
 
 .sos-button {

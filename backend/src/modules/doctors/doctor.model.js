@@ -110,6 +110,14 @@ const doctorSchema = new mongoose.Schema(
             },
         ],
 
+        // ABDM Healthcare Professionals Registry id, XX-XXXX-XXXX-XXXX.
+        // Self-declared; used as the Practitioner identifier in FHIR exports.
+        hprId: {
+            type: String,
+            trim: true,
+            default: null,
+        },
+
         // Server-owned. Set by the doctor's hospital or a platform admin,
         // and reset when the licence number or hospital changes.
         isVerified: {
@@ -147,6 +155,13 @@ const doctorSchema = new mongoose.Schema(
             min: 5,
             max: 240,
             default: 15,
+        },
+
+        // The doctor also consults over video (Telemedicine Practice
+        // Guidelines 2020). Patients choose the mode when booking.
+        offersVideo: {
+            type: Boolean,
+            default: false,
         },
 
         // IANA time zone that consultationTimings are written in.

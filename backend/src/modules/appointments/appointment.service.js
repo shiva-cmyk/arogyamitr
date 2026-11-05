@@ -18,7 +18,15 @@ const Hospital = require("../hospitals/hospital.model");
 
 const createAppointment = async (
     patientUserId,
-    { doctorId, hospitalId, appointmentDate, reason, notes, shareRecords }
+    {
+        doctorId,
+        hospitalId,
+        appointmentDate,
+        reason,
+        notes,
+        shareRecords,
+        mode = "IN_PERSON",
+    }
 ) => {
     // Find the patient profile using the authenticated user's ID.
     const patient = await Patient.findOne({
@@ -65,6 +73,13 @@ const createAppointment = async (
         throw error;
     }
 
+    if (mode === "VIDEO" && !doctor.offersVideo) {
+        const error = new Error("This doctor does not offer video consultations");
+        error.statusCode = 400;
+        error.details = { mode: "This doctor only sees patients in person" };
+        throw error;
+    }
+
     const startAt = new Date(appointmentDate);
 
     // Only the doctor's published slots can be booked.
@@ -94,6 +109,8 @@ const createAppointment = async (
             appointmentDate: startAt,
             reason: reason.trim(),
             notes: notes?.trim(),
+            mode,
+            durationMinutes: doctor.slotDurationMinutes || 15,
         });
     } catch (error) {
         if (error.code === 11000) {
@@ -366,6 +383,10 @@ const updateAppointmentStatus = async (
     // A cancelled or rejected appointment frees its slot for others.
     if (["CANCELLED", "REJECTED"].includes(status)) {
         changes.isSlotHeld = false;
+    }
+
+    if (status === "COMPLETED") {
+        changes.completedAt = new Date();
     }
 
     if (doctorNotes && role === "DOCTOR") {

@@ -15,6 +15,8 @@ const {
     auth,
     createPatient,
     createHospital,
+    createAmbulance,
+    createDriverLogin,
     kmEastOf,
 } = require("./helpers/factory");
 
@@ -148,5 +150,80 @@ describe("Socket.IO security and realtime events", () => {
         const update = await statusUpdate;
         assert.equal(update.status, "HOSPITAL_ACCEPTED");
         assert.ok(update.hospitalAcceptedAt);
+    });
+});
+
+describe("Driver realtime", () => {
+    it("joins the driver to their own emergency only and streams location with an ETA", async () => {
+        // Far from the other tests' hospitals (this file shares one database).
+        const base = kmEastOf(CITY_CENTRE, 200);
+        const hospital = await createHospital({ coordinates: base });
+        const patient = await createPatient();
+        const ambulance = await createAmbulance(hospital);
+        const otherAmbulance = await createAmbulance(hospital);
+        const driver = await createDriverLogin(hospital, ambulance);
+        const otherDriver = await createDriverLogin(hospital, otherAmbulance);
+
+        const driverClient = openClient(driver.token);
+        const otherDriverClient = openClient(otherDriver.token);
+        const hospitalClient = openClient(hospital.token);
+        await Promise.all([
+            waitFor(driverClient, "connect"),
+            waitFor(otherDriverClient, "connect"),
+            waitFor(hospitalClient, "connect"),
+        ]);
+
+        const sos = (
+            await request(app)
+                .post("/api/emergencies")
+                .set(auth(patient.token))
+                .send({ patientLocation: { type: "Point", coordinates: base } })
+        ).body.data;
+        await request(app)
+            .put(`/api/emergencies/${sos._id}/respond`)
+            .set(auth(hospital.token))
+            .send({ action: "ACCEPT" })
+            .expect(200);
+
+        // Before assignment the driver has no business with this SOS.
+        assert.equal((await joinEmergency(driverClient, sos._id)).success, false);
+
+        const assigned = waitFor(driverClient, "driver:assignment");
+        await request(app)
+            .put(`/api/ambulances/${ambulance._id}/assign`)
+            .set(auth(hospital.token))
+            .send({ emergencyId: sos._id })
+            .expect(200);
+        assert.equal((await assigned).emergencyId, sos._id);
+
+        assert.equal((await joinEmergency(driverClient, sos._id)).success, true);
+        assert.equal((await joinEmergency(otherDriverClient, sos._id)).success, false);
+
+        // Server-side join: the driver hears status changes without asking.
+        const dispatched = waitFor(driverClient, "emergency:status");
+        await request(app)
+            .put(`/api/ambulances/${ambulance._id}/dispatch`)
+            .set(auth(hospital.token))
+            .expect(200);
+        assert.equal((await dispatched).status, "AMBULANCE_DISPATCHED");
+
+        const ownerClient = openClient(patient.token);
+        await waitFor(ownerClient, "connect");
+        await joinEmergency(ownerClient, sos._id);
+
+        const patientSees = waitFor(ownerClient, "ambulance:location");
+        const consoleSees = waitFor(hospitalClient, "ambulance:location");
+        await request(app)
+            .put("/api/driver/location")
+            .set(auth(driver.token))
+            .send({ coordinates: kmEastOf(base, 2.7) })
+            .expect(200);
+
+        const payload = await patientSees;
+        assert.equal(payload.emergencyId, sos._id);
+        assert.equal(payload.etaMinutes, 6);
+        assert.equal(payload.etaTarget, "PATIENT");
+        assert.equal(payload.etaIsEstimate, true);
+        assert.equal((await consoleSees).etaMinutes, 6);
     });
 });

@@ -8,6 +8,8 @@ const {
 
 const { authenticate } = require("../../middleware/authMiddleware");
 const { authorizeRoles } = require("../../middleware/roleMiddleware");
+const { respondWith } = require("../../utils/respondWith");
+const { updateEmergencyCapacity } = require("./hospital.service");
 
 const router = express.Router();
 
@@ -30,6 +32,14 @@ router.put(
     authenticate,
     authorizeRoles("HOSPITAL"),
     updateProfile
+);
+
+// Live ER / ICU beds and the "accepting emergencies" switch.
+router.put(
+    "/capacity",
+    authenticate,
+    authorizeRoles("HOSPITAL"),
+    respondWith((req) => updateEmergencyCapacity(req.user.userId, req.body))
 );
 
 module.exports = router;

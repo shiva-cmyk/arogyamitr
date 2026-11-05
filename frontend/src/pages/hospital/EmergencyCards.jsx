@@ -51,8 +51,51 @@ const Elapsed = ({ since, label }) => {
     );
 };
 
+// Time left to answer before the SOS escalates to the next hospital.
+// `skewMs` is server minus browser clock, so it matches the server's sweep.
+const OfferCountdown = ({ expiresAt, skewMs = 0 }) => {
+    const now = useNow(1000);
+    const expires = new Date(expiresAt).getTime();
+
+    if (!expiresAt || Number.isNaN(expires)) return null;
+
+    const left = Math.ceil((expires - (now + skewMs)) / 1000);
+
+    if (left <= 0) {
+        return (
+            <p className="offer-countdown offer-countdown-over" role="status">
+                Time&apos;s up: passing to the next hospital unless you accept now.
+            </p>
+        );
+    }
+
+    const urgent = left <= 15;
+
+    return (
+        <p className={`offer-countdown ${urgent ? "offer-countdown-urgent" : ""}`}>
+            <span aria-hidden>Answer within </span>
+            <span className="mono" aria-hidden>
+                {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+            </span>
+            {/* Announced once a minute and in the final 15 s, not every tick. */}
+            <span className="visually-hidden" aria-live="polite">
+                {urgent || left % 60 === 0 ? `${left} seconds left to answer before this SOS goes to the next hospital` : ""}
+            </span>
+        </p>
+    );
+};
+
+// Estimated arrival, always labelled as an estimate.
+const EtaLine = ({ emergency }) =>
+    emergency.etaMinutes ? (
+        <p style={{ fontWeight: 700 }}>
+            ETA about {emergency.etaMinutes} min to the {emergency.etaTarget === "HOSPITAL" ? "hospital" : "patient"}{" "}
+            <span className="subtle" style={{ fontWeight: 400 }}>(estimate: straight line at 30 km/h)</span>
+        </p>
+    ) : null;
+
 // What an emergency team needs before the patient arrives.
-const PatientSummary = ({ patient }) => {
+const PatientSummary = ({ patient, raisedBy }) => {
     const user = patient?.userId || {};
     const age = ageFrom(patient?.dateOfBirth);
     const allergies = (patient?.allergies || []).filter(Boolean);
@@ -69,6 +112,23 @@ const PatientSummary = ({ patient }) => {
                         .join(" · ") || "Age/gender not recorded"}
                 </span>
             </div>
+
+            {raisedBy?.name && (
+                <div className="alert alert-info" role="note">
+                    <span>
+                        Raised by <strong>{raisedBy.name}</strong> for {user.name || "this patient"}
+                        {raisedBy.phone && (
+                            <>
+                                {" · "}
+                                <a href={telLink(raisedBy.phone)}>
+                                    <Phone size={13} aria-hidden /> {raisedBy.phone}
+                                </a>
+                            </>
+                        )}
+                        . The location is the guardian's phone.
+                    </span>
+                </div>
+            )}
 
             {allergies.length > 0 ? (
                 <div className="allergy-box row" style={{ gap: "var(--space-2)" }}>
@@ -145,7 +205,7 @@ const LocationBlock = ({ emergency, hospitalCoordinates, ambulanceCoordinates })
 
 // ---------- Incoming ----------
 
-export const IncomingCard = ({ emergency, hospitalCoordinates, notify }) => {
+export const IncomingCard = ({ emergency, hospitalCoordinates, clockSkewMs, notify }) => {
     const queryClient = useQueryClient();
     const [confirmReject, setConfirmReject] = useState(false);
     const name = patientName(emergency);
@@ -193,13 +253,15 @@ export const IncomingCard = ({ emergency, hospitalCoordinates, notify }) => {
                 <Elapsed since={emergency.createdAt} label="waiting" />
             </div>
 
+            <OfferCountdown expiresAt={emergency.offerExpiresAt} skewMs={clockSkewMs} />
+
             {emergency.description && (
                 <p style={{ fontSize: "1.05rem" }}>
                     <strong>Reported:</strong> {emergency.description}
                 </p>
             )}
 
-            <PatientSummary patient={emergency.patientId} />
+            <PatientSummary patient={emergency.patientId} raisedBy={emergency.raisedBy} />
             <LocationBlock emergency={emergency} hospitalCoordinates={hospitalCoordinates} />
 
             {inlineError && (
@@ -422,6 +484,8 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
 
             <StepTrail emergency={emergency} />
 
+            <EtaLine emergency={emergency} />
+
             {next && (
                 <div className="stack-sm">
                     <Button
@@ -471,7 +535,7 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
                             <strong>Reported:</strong> {emergency.description}
                         </p>
                     )}
-                    <PatientSummary patient={emergency.patientId} />
+                    <PatientSummary patient={emergency.patientId} raisedBy={emergency.raisedBy} />
                     <LocationBlock
                         emergency={emergency}
                         hospitalCoordinates={hospitalCoordinates}

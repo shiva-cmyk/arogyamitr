@@ -11,6 +11,7 @@ const ROLE_LABEL = {
     DOCTOR: "Doctor",
     HOSPITAL: "Hospital",
     ADMIN: "Admin",
+    DRIVER: "Ambulance driver",
 };
 
 // Layout for signed-in users: sidebar (desktop) / bottom bar (mobile),

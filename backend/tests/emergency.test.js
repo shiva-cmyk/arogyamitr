@@ -59,7 +59,8 @@ describe("SOS routing", () => {
     });
 
     it("flags NO_HOSPITAL_AVAILABLE instead of failing when none is nearby", async () => {
-        await createHospital({ coordinates: kmEastOf(CITY_CENTRE, 50) });
+        // Beyond the widest search radius (50 km by default).
+        await createHospital({ coordinates: kmEastOf(CITY_CENTRE, 80) });
         const patient = await createPatient();
 
         const response = await raiseSos(patient);

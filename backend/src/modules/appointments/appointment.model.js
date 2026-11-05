@@ -31,6 +31,22 @@ const appointmentSchema = new mongoose.Schema(
             index: true,
         },
 
+        // How the consultation happens. VIDEO appointments get a
+        // consultation room (see modules/consultations).
+        mode: {
+            type: String,
+            enum: ["IN_PERSON", "VIDEO"],
+            default: "IN_PERSON",
+        },
+
+        // Slot length at booking time, so the video window stays stable if
+        // the doctor later changes their slot duration.
+        durationMinutes: {
+            type: Number,
+            min: 5,
+            max: 240,
+        },
+
         reason: {
             type: String,
             required: true,
@@ -72,6 +88,13 @@ const appointmentSchema = new mongoose.Schema(
             type: String,
             trim: true,
             maxlength: 1000,
+        },
+
+        // When the doctor marked it COMPLETED. Messaging stays open for
+        // seven days after this.
+        completedAt: {
+            type: Date,
+            default: null,
         },
 
         // True while the appointment occupies its slot (PENDING/CONFIRMED/

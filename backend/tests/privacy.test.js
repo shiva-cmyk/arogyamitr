@@ -17,6 +17,11 @@ const PrivacyRequest = require("../src/modules/privacy/privacy.model");
 const { AccessGrant, AccessLog } = require("../src/modules/consents/consent.model");
 const { Vital } = require("../src/modules/vitals/vital.model");
 const { processDueErasures } = require("../src/modules/privacy/privacy.service");
+const { MedicationSchedule, DoseLog } = require("../src/modules/medications/medication.model");
+const { CaregiverLink } = require("../src/modules/caregivers/caregiver.model");
+const Consultation = require("../src/modules/consultations/consultation.model");
+const Message = require("../src/modules/messages/message.model");
+const Device = require("../src/modules/devices/device.model");
 const { outbox, clearOutbox } = require("../src/services/email");
 const {
     connectTestDatabase,
@@ -145,7 +150,73 @@ const storedFilePath = async (reportId) => {
     return path.join(process.env.UPLOAD_DIR, report.storageKey);
 };
 
+// Medicines, video consultation, messages, a caregiver and a phone.
+const seedConnectedCare = async ({ patient, doctor, appointment }) => {
+    const caregiver = await createPatient();
+
+    const schedule = await MedicationSchedule.create({
+        patientId: patient.profile._id,
+        name: "Metformin",
+        dosage: "500 mg",
+        timesOfDay: ["08:00", "20:00"],
+        startDate: "2026-11-01",
+        source: { kind: "MANUAL" },
+    });
+    const dose = await DoseLog.create({
+        scheduleId: schedule._id,
+        patientId: patient.profile._id,
+        scheduledFor: new Date(Date.now() - 3600000),
+        status: "TAKEN",
+        note: "Felt dizzy after",
+    });
+    const consultation = await Consultation.create({
+        appointmentId: appointment._id,
+        patientId: patient.profile._id,
+        doctorId: doctor.profile._id,
+        doctorNotes: "Video consult, BP controlled",
+    });
+    const message = await Message.create({
+        appointmentId: appointment._id,
+        senderUserId: patient.userId,
+        senderRole: "PATIENT",
+        recipientUserId: doctor.userId,
+        body: "Should I continue the aspirin?",
+    });
+    const link = await CaregiverLink.create({
+        patientId: patient.profile._id,
+        patientUserId: patient.userId,
+        inviteeEmail: caregiver.email,
+        caregiverUserId: caregiver.userId,
+        scopes: ["VIEW_VITALS"],
+        status: "ACTIVE",
+    });
+    await Device.create({
+        userId: patient.userId,
+        platform: "android",
+        expoPushToken: `ExponentPushToken[${Date.now()}]`,
+    });
+
+    return { schedule, dose, consultation, message, link, caregiver };
+};
+
 describe("Data export (right to access)", () => {
+    it("includes medicines, consultations, messages, family links and devices", async () => {
+        const seeded = await seedPatient();
+        await seedConnectedCare(seeded);
+
+        const { data } = (
+            await request(app).get("/api/privacy/export").set(auth(seeded.patient.token)).expect(200)
+        ).body;
+
+        assert.equal(data.medications.schedules[0].name, "Metformin");
+        assert.equal(data.medications.doseLogs[0].note, "Felt dizzy after");
+        assert.equal(data.consultations.length, 1);
+        assert.equal(data.messages[0].body, "Should I continue the aspirin?");
+        assert.equal(data.family.caregivers.length, 1);
+        assert.equal(data.devices.length, 1);
+        assert.equal(data.devices[0].expoPushToken, undefined, "push token withheld");
+    });
+
     it("returns everything held about the patient as a JSON download", async () => {
         const { patient, report } = await seedPatient();
 
@@ -345,6 +416,43 @@ describe("Erasure (right to erasure)", () => {
 
         // Running the job again is harmless.
         assert.equal(await processDueErasures(new Date(Date.now() + 30 * DAY)), 0);
+    });
+
+    it("deletes family links and devices, keeps medicines, consultations and messages de-identified", async () => {
+        const seeded = await seedPatient();
+        const { schedule, dose, consultation, message, caregiver } = await seedConnectedCare(seeded);
+
+        await requestErasure(seeded.patient).expect(201);
+        assert.equal(await processDueErasures(new Date(Date.now() + 8 * DAY)), 1);
+
+        assert.equal(await CaregiverLink.countDocuments({ patientId: seeded.patient.profile._id }), 0);
+        assert.equal(await Device.countDocuments({ userId: seeded.patient.userId }), 0);
+
+        const keptSchedule = await MedicationSchedule.findById(schedule._id);
+        assert.equal(keptSchedule.active, false, "no more reminders");
+        const keptDose = await DoseLog.findById(dose._id);
+        assert.ok(keptDose, "dose history retained");
+        assert.equal(keptDose.note, undefined, "patient's own note removed");
+        assert.equal((await Consultation.findById(consultation._id)).doctorNotes, "Video consult, BP controlled");
+        assert.ok(await Message.findById(message._id), "clinical message retained");
+
+        // The caregiver's own account is untouched.
+        await request(app).get("/api/auth/me").set(auth(caregiver.token)).expect(200);
+    });
+
+    it("is refused while the account manages family members' profiles", async () => {
+        const guardian = await createPatient();
+        const dependantUser = await User.create({
+            name: "Lakshmi",
+            email: `dependant-${Date.now()}@managed.arogya.invalid`,
+            password: "x".repeat(60),
+            isActive: false,
+        });
+        await Patient.create({ userId: dependantUser._id, managedBy: guardian.userId });
+
+        const response = await requestErasure(guardian);
+        assert.equal(response.status, 409);
+        assert.match(response.body.message, /family members/);
     });
 
     it("doctors and hospitals see a deleted user, not the person", async () => {

@@ -36,6 +36,8 @@ How Arogya Mitra protects health data, what to do when something goes wrong, and
 | Absolute lifetime | 90 days (`SESSION_MAX_AGE`) |
 | Reuse grace | 10 s (`REFRESH_REUSE_GRACE`): a just-rotated token gets a new access token but no new refresh token, so two tabs refreshing at once don't sign the user out |
 
+A guardian acting for a family member (`X-Acting-For`) is applied after the session check, so `req.user` is the dependant while `req.user.sid` stays the guardian's session. In the web app the "acting for" choice is tied to the session id, not the rotating access token.
+
 Every authenticated request checks that the token's session is still live, so sign-out, revocation and password changes take effect at once (one indexed lookup per request). Sockets authenticate the same way at handshake, join `session:<sid>`, and are disconnected when the session is revoked.
 
 **Web:** `POST /api/auth/login` sets the refresh cookie (`httpOnly`, `SameSite=Strict`, `Path=/api/auth`, `Secure` and `__Secure-` prefix in production) and returns the access token as `data.token`. The app keeps the access token in memory. It refreshes silently before expiry, and on a 401 it refreshes once and retries. On reload it restores the session from the cookie.
@@ -110,6 +112,11 @@ The same command encrypts legacy plaintext the first time encryption is enabled 
 | Account, profile, reports, files, vitals, notifications | Until the account is erased | Service delivery; the person controls it |
 | Consultation records (appointments with doctor notes) and prescriptions | Retained after erasure, de-identified; delete after **3 years** from the last consultation (a purge job is still to do) | Indian Medical Council (Professional Conduct) Regulations 2002, reg. 1.3.1: doctors keep patient records for 3 years. DPDP s.8(7) allows retention required by law |
 | SOS records | As consultation records, location coarsened, description removed | Medico-legal record of the emergency response |
+| Video consultation records and consultation messages | As consultation records, attributed to the anonymised account | Part of the clinical record (Telemedicine Practice Guidelines 2020 require records of teleconsultations) |
+| Medication schedules and dose logs | As consultation records; schedules switched off, the patient's dose notes removed | Clinical record of treatment adherence |
+| Caregiver links and invitations, ABHA link sessions, the ABHA number on the profile | Deleted on erasure | Access relationships and identifiers, no clinical value |
+| Registered phones (push tokens) | Deleted on erasure; tokens never exported | Device credentials |
+| Managed family profiles | Erasure is refused while the account manages any; profiles added during the cooling-off period are erased with the account | Only reachable through the guardian |
 | Access log (who viewed a record) | **1 year** (purge job to do) | DPDP Rules 2025: logs kept for at least one year for security and breach investigation |
 | Sessions | 30 days after their absolute expiry (TTL index); deleted on erasure | Detect reuse of expired sessions |
 | Login throttle records | 24 h after the last failure (TTL index) | Lockout |

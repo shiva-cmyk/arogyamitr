@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Doctor = require("./doctor.model");
 const Hospital = require("../hospitals/hospital.model");
 const { pickFields } = require("../../utils/pickFields");
+const { normalizeHprId } = require("../../utils/abdmIdentifiers");
 
 // Fields a doctor may set on their own profile. Verification status is
 // server-owned and can never come from the request body.
@@ -18,7 +19,19 @@ const EDITABLE_FIELDS = [
     "consultationTimings",
     "slotDurationMinutes",
     "timeZone",
+    "hprId",
+    "offersVideo",
 ];
+
+// Stores the HPR id in its canonical form; "" or null clears it. The
+// controller has already rejected malformed values.
+const normalizeRegistryId = (data) => {
+    if (data.hprId !== undefined) {
+        data.hprId = data.hprId ? normalizeHprId(data.hprId) : null;
+    }
+
+    return data;
+};
 
 const UNVERIFIED_STATE = {
     isVerified: false,
@@ -41,7 +54,7 @@ const assertHospitalExists = async (hospitalId) => {
 };
 
 const createDoctorProfile = async (userId, input) => {
-    const data = pickFields(input, EDITABLE_FIELDS);
+    const data = normalizeRegistryId(pickFields(input, EDITABLE_FIELDS));
 
     const existingDoctor = await Doctor.findOne({ userId });
 
@@ -93,7 +106,7 @@ const getDoctorProfile = async (userId) => {
 };
 
 const updateDoctorProfile = async (userId, input) => {
-    const data = pickFields(input, EDITABLE_FIELDS);
+    const data = normalizeRegistryId(pickFields(input, EDITABLE_FIELDS));
 
     if (data.hospitalId !== undefined) {
         await assertHospitalExists(data.hospitalId);

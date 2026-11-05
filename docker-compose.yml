@@ -43,6 +43,8 @@ services:
       # Plain-HTTP local stack: cookies can't be Secure. Set true behind TLS.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TRUST_PROXY: ${TRUST_PROXY:-}
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:-}
     volumes:
       - uploads:/app/uploads
     ports:

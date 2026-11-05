@@ -23,6 +23,20 @@ try {
 
 export const getToken = () => accessToken;
 
+// The id of the current sign-in session (the access token's `sid` claim).
+// Unlike the token it survives refreshes and reloads, so per-session state
+// (e.g. "acting for a family member") can be tied to it. "" when signed out.
+export const getSessionTag = () => {
+    if (!accessToken) return "";
+
+    try {
+        const payload = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        return JSON.parse(atob(payload)).sid || "";
+    } catch {
+        return "";
+    }
+};
+
 export const saveToken = (token, expiresInSeconds = 900) => {
     accessToken = token;
     expiresAt = Date.now() + expiresInSeconds * 1000;
