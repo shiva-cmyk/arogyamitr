@@ -301,6 +301,12 @@ const main = async () => {
         process.env.JWT_SECRET || "demo-only-secret-0123456789abcdef0123456789";
     process.env.UPLOAD_DIR =
         process.env.UPLOAD_DIR || require("path").join(require("os").tmpdir(), "arogya-demo-uploads");
+    // The database is thrown away on exit, so a throwaway encryption key is
+    // exactly right here (sensitive fields are still encrypted in MongoDB).
+    process.env.FIELD_ENCRYPTION_KEY =
+        process.env.FIELD_ENCRYPTION_KEY || require("crypto").randomBytes(32).toString("base64");
+    // Demo emails (e.g. password reset links) are printed to the console.
+    process.env.EMAIL_PROVIDER = process.env.EMAIL_PROVIDER || "console";
 
     const mongoose = require("mongoose");
     await mongoose.connect(process.env.MONGO_URI);

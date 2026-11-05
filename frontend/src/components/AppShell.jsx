@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { HeartPulse, LogOut, Siren } from "lucide-react";
+import { HeartPulse, LogOut, Siren, UserCog } from "lucide-react";
 
 import { useAuth } from "../lib/auth";
 import { NotificationBell } from "./NotificationBell";
@@ -44,9 +44,18 @@ export const AppShell = ({ base, navItems }) => {
                         <br />
                         {ROLE_LABEL[user?.role]}
                     </div>
+                    <NavLink
+                        to={`${base}/account`}
+                        className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+                    >
+                        <UserCog size={18} aria-hidden /> Account &amp; security
+                    </NavLink>
                     <Button variant="ghost" onClick={logout} className="nav-link">
                         <LogOut size={18} aria-hidden /> Sign out
                     </Button>
+                    <NavLink to="/privacy-notice" className="subtle" style={{ padding: "0 var(--space-3)" }}>
+                        Privacy notice
+                    </NavLink>
                 </div>
             </aside>
 
@@ -68,6 +77,14 @@ export const AppShell = ({ base, navItems }) => {
                             </Button>
                         )}
                         <NotificationBell />
+                        {/* The sidebar (and its account link) is hidden on phones. */}
+                        <NavLink
+                            to={`${base}/account`}
+                            className="btn btn-ghost btn-sm mobile-only"
+                            aria-label="Account & security"
+                        >
+                            <UserCog size={18} aria-hidden />
+                        </NavLink>
                     </div>
                 </header>
 

@@ -1,3 +1,5 @@
+const { logger } = require("../utils/logger");
+
 const errorHandler = (err, req, res, next) => {
     const statusCode = err.statusCode || err.status || 500;
 
@@ -8,7 +10,15 @@ const errorHandler = (err, req, res, next) => {
     const intentional = err.statusCode !== undefined || err.expose === true;
 
     if (!intentional || statusCode >= 500) {
-        console.error("ERROR:", err);
+        // The request id ties this to the access log line; never log the
+        // request body, which may hold health data or credentials.
+        logger.error("unhandled error", {
+            requestId: req.id,
+            method: req.method,
+            path: req.originalUrl.split("?")[0],
+            userId: req.user?.userId,
+            err,
+        });
     }
 
     res.status(statusCode).json({

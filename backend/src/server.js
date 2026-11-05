@@ -1,22 +1,38 @@
 require("dotenv").config();
 
 const http = require("http");
+const mongoose = require("mongoose");
 
 const app = require("./app");
-const { initSocket } = require("./config/socket");
+const { initSocket, closeSocketServer } = require("./config/socket");
 const connectDatabase = require("./config/database");
 const { startReminderScheduler } = require("./jobs/appointmentReminders");
+const { startErasureScheduler } = require("./jobs/privacyErasure");
 const { recoverStuckAnalyses } = require("./modules/reports/report.analysis");
+const { assertEncryptionConfigured } = require("./security/fieldEncryption");
+const { assertEmailConfigured } = require("./services/email");
+const { logger } = require("./utils/logger");
 
 const PORT = process.env.PORT || 5000;
+const SHUTDOWN_TIMEOUT_MS = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10000;
+
+const fail = (message, error) => {
+    logger.error(message, error ? { err: error } : undefined);
+    process.exit(1);
+};
 
 const startServer = async () => {
     // Without a secret every token check fails (or, worse, uses a weak key).
     if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-        console.error(
-            "❌ JWT_SECRET must be set and at least 32 characters long."
-        );
-        process.exit(1);
+        fail("JWT_SECRET must be set and at least 32 characters long.");
+    }
+
+    // Production refuses to start without a field-encryption key.
+    try {
+        assertEncryptionConfigured();
+        assertEmailConfigured();
+    } catch (error) {
+        fail(error.message);
     }
 
     await connectDatabase();
@@ -24,29 +40,60 @@ const startServer = async () => {
     const server = http.createServer(app);
 
     initSocket(server);
-    startReminderScheduler();
+    const timers = [startReminderScheduler(), startErasureScheduler()];
+
     recoverStuckAnalyses()
-        .then((count) => count && console.log(`🔁 Re-queued ${count} report analyses`))
-        .catch((error) => console.error("Analysis recovery failed:", error.message));
+        .then((count) => count && logger.info("re-queued report analyses", { count }))
+        .catch((error) => logger.error("analysis recovery failed", { err: error }));
 
     server.listen(PORT, () => {
-        console.log(`🚀 Arogya Mitra API running on port ${PORT}`);
-        console.log(`📍 http://localhost:${PORT}`);
-        console.log(`❤️  Health: http://localhost:${PORT}/api/health`);
-        console.log(`🔌 Socket.IO enabled`);
+        logger.info("Arogya Mitra API listening", {
+            port: Number(PORT),
+            url: `http://localhost:${PORT}`,
+            env: process.env.NODE_ENV || "development",
+        });
     });
 
-    const shutdown = (signal) => {
-        console.log(`\n${signal} received. Shutting down gracefully...`);
+    let shuttingDown = false;
 
-        server.close(() => {
-            console.log("Server closed.");
+    // Stop taking new work, let in-flight requests finish, then close
+    // sockets and the database. Forced exit if it takes too long.
+    const shutdown = async (signal) => {
+        if (shuttingDown) {
+            return;
+        }
+        shuttingDown = true;
+
+        logger.info("shutting down", { signal });
+
+        setTimeout(() => {
+            logger.error("graceful shutdown timed out; forcing exit");
+            process.exit(1);
+        }, SHUTDOWN_TIMEOUT_MS).unref();
+
+        timers.forEach((timer) => clearInterval(timer));
+
+        try {
+            await closeSocketServer();
+            await new Promise((resolve) => server.close(resolve));
+            server.closeAllConnections?.();
+            await mongoose.disconnect();
+            logger.info("shutdown complete");
             process.exit(0);
-        });
+        } catch (error) {
+            logger.error("error during shutdown", { err: error });
+            process.exit(1);
+        }
     };
 
     process.on("SIGINT", () => shutdown("SIGINT"));
     process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+    return { server, shutdown };
 };
 
-startServer();
+process.on("unhandledRejection", (reason) => {
+    logger.error("unhandled promise rejection", { err: reason });
+});
+
+module.exports = startServer();

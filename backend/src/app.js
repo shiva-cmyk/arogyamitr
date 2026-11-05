@@ -15,6 +15,10 @@ const appointmentRoutes = require("./modules/appointments/appointment.routes");
 const medicalReportRoutes = require("./modules/medicalReports/medicalReport.routes");
 const emergencyRoutes = require("./modules/emergencies/emergency.routes");
 const healthRoutes = require("./routes/health.routes");
+const metricsRoutes = require("./routes/metrics.routes");
+const privacyRoutes = require("./modules/privacy/privacy.routes");
+const { allowedOrigins } = require("./config/origins");
+const { requestContextMiddleware } = require("./middleware/requestContext");
 const {
     adminRouter,
     hospitalStaffRouter,
@@ -36,20 +40,65 @@ const { errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
 
-// Security
-app.use(helmet());
+// Behind a load balancer / reverse proxy, set TRUST_PROXY (e.g. "1" for one
+// hop) so req.ip, rate limits and Secure cookies see the real client.
+if (process.env.TRUST_PROXY) {
+    const hops = Number(process.env.TRUST_PROXY);
+    app.set("trust proxy", Number.isNaN(hops) ? process.env.TRUST_PROXY : hops);
+}
+
+app.disable("x-powered-by");
+
+// Request id, structured access log and metrics (see utils/logger.js).
+app.use(requestContextMiddleware);
+
+// Human-friendly request lines in local development only; production logs
+// are the JSON lines written by requestContextMiddleware.
+if (process.env.NODE_ENV === "development" && process.env.LOG_FORMAT === "morgan") {
+    app.use(morgan("dev"));
+}
+
+// Security headers. This is a JSON API: it never serves pages, so its CSP
+// forbids everything and nothing may frame it.
+app.use(
+    helmet({
+        contentSecurityPolicy: {
+            useDefaults: false,
+            directives: {
+                defaultSrc: ["'none'"],
+                frameAncestors: ["'none'"],
+                baseUri: ["'none'"],
+                formAction: ["'none'"],
+            },
+        },
+        // Report files are fetched cross-origin by the web app (CORS).
+        crossOriginResourcePolicy: { policy: "same-site" },
+        referrerPolicy: { policy: "no-referrer" },
+    })
+);
+
+app.use((req, res, next) => {
+    res.setHeader(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    );
+
+    // API responses carry personal and health data: never cache them in
+    // browsers, proxies or CDNs.
+    if (req.path.startsWith("/api")) {
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Pragma", "no-cache");
+    }
+
+    next();
+});
 
 // CORS
-// CLIENT_URL may list several origins, comma-separated.
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
 app.use(
     cors({
-        origin: allowedOrigins,
+        origin: allowedOrigins(),
         credentials: true,
+        exposedHeaders: ["X-Request-Id", "Content-Disposition"],
     })
 );
 
@@ -60,10 +109,10 @@ app.use(express.urlencoded({ extended: true }));
 // Cookies
 app.use(cookieParser());
 
-// Logging
-if (process.env.NODE_ENV !== "test") {
-    app.use(morgan("dev"));
-}
+// Health and metrics are polled by infrastructure, so they sit before the
+// per-IP rate limits.
+app.use("/api/health", healthRoutes);
+app.use("/api/metrics", metricsRoutes);
 
 // Rate limiting. Limits are per IP per 15 minutes and can be tuned via env.
 // Disabled in automated tests, which make many requests from one address.
@@ -98,14 +147,23 @@ const authLimiter = createLimiter(
     { skipSuccessfulRequests: true }
 );
 
-app.use("/api", apiLimiter);
-app.use(["/api/auth/login", "/api/auth/register"], authLimiter);
+// Password reset emails: every request counts, so the endpoint can't be
+// used to flood someone's inbox.
+const resetLimiter = createLimiter(
+    Number(process.env.PASSWORD_RESET_RATE_LIMIT) || 5,
+    "Too many password reset requests. Please try again in 15 minutes."
+);
 
-/// Health check
-app.use("/api/health", healthRoutes);
+app.use("/api", apiLimiter);
+app.use(
+    ["/api/auth/login", "/api/auth/register", "/api/auth/password"],
+    authLimiter
+);
+app.use("/api/auth/password-reset", resetLimiter);
 
 // Authentication
 app.use("/api/auth", authRoutes);
+app.use("/api/privacy", privacyRoutes);
 app.use("/api/patients", patientRoutes);
 // Profile and staff routes first, so "/profile" and "/doctors" are not
 // mistaken for an id by the public directory's "/:id".

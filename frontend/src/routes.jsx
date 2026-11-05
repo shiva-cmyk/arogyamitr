@@ -1,6 +1,11 @@
 import { AppShell } from "./components/AppShell";
 import { Home, NotFound, RequireRole } from "./components/routing";
 import { LoginPage, RegisterPage } from "./pages/auth/AuthPages";
+import { ForgotPasswordPage, ResetPasswordPage } from "./pages/auth/PasswordResetPages";
+import { PrivacyNoticePage } from "./pages/legal/PrivacyNoticePage";
+import { lazyPage } from "./lib/lazyPage";
+
+const AccountPage = lazyPage(() => import("./pages/account/AccountPage"), "AccountPage");
 import * as patient from "./pages/patient";
 import * as doctor from "./pages/doctor";
 import * as hospital from "./pages/hospital";
@@ -20,13 +25,20 @@ export const routes = [
     { path: "/", element: <Home /> },
     { path: "/login", element: <LoginPage /> },
     { path: "/register", element: <RegisterPage /> },
+    { path: "/forgot-password", element: <ForgotPasswordPage /> },
+    { path: "/reset-password", element: <ResetPasswordPage /> },
+    { path: "/privacy-notice", element: <PrivacyNoticePage /> },
     ...AREAS.map(({ role, base, module }) => ({
         path: base,
         element: <RequireRole role={role} />,
         children: [
             {
                 element: <AppShell base={base} navItems={module.nav} />,
-                children: module.routes.map(({ path, element }) =>
+                children: [
+                    ...module.routes,
+                    // Account & security, shared by every role.
+                    { path: "account", element: <AccountPage /> },
+                ].map(({ path, element }) =>
                     path ? { path, element } : { index: true, element }
                 ),
             },

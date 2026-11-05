@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 
+const { encryptFields } = require("../../security/fieldEncryption");
+
 const reportSchema = new mongoose.Schema(
     {
         patientId: {
@@ -183,6 +185,9 @@ const reportSchema = new mongoose.Schema(
         },
     }
 );
+
+// Encrypted at rest (docs/SECURITY.md). Never query or sort on these.
+encryptFields(reportSchema, "report", ["analysis.extractedText"]);
 
 const Report = mongoose.model("Report", reportSchema);
 

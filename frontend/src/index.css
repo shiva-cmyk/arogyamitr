@@ -224,8 +224,10 @@ a {
 }
 
 .mobile-nav { display: none; }
+.mobile-only { display: none !important; }
 
 @media (max-width: 860px) {
+  .mobile-only { display: inline-flex !important; }
   .shell { grid-template-columns: minmax(0, 1fr); }
   .sidebar { display: none; }
   .content { padding: var(--space-4); padding-bottom: 88px; }

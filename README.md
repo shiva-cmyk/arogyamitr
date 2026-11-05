@@ -8,6 +8,7 @@ A connected healthcare platform that brings patients, doctors, hospitals and amb
 | [docs/PROJECT_TRACKER.md](docs/PROJECT_TRACKER.md) | Status of every feature, with test evidence |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture and product decisions, and why |
 | [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md) | Market research and constraints |
+| [docs/SECURITY.md](docs/SECURITY.md) | Threat model, sessions, encryption and key rotation, DPDP rights, retention, breach runbook, observability |
 
 ## Architecture
 
@@ -51,10 +52,50 @@ Prerequisites: Node 20+, Python 3.11, and a MongoDB 6+ connection string (for ex
 
 ```bash
 cd backend
-cp .env.example .env        # set MONGO_URI and a JWT_SECRET of 32+ characters
+cp .env.example .env        # set MONGO_URI, JWT_SECRET (32+ chars) and FIELD_ENCRYPTION_KEY
 npm install
 npm run dev                 # http://localhost:5000/api/health
 ```
+
+Existing databases created before field-level encryption: run `npm run encrypt:backfill` once (idempotent; `-- --dry-run` to preview). The same command re-encrypts after a key rotation (see [docs/SECURITY.md](docs/SECURITY.md)).
+
+#### Backend configuration
+
+Required in production:
+
+| Variable | Purpose |
+|---|---|
+| `MONGO_URI` | MongoDB connection string |
+| `JWT_SECRET` | Signs access tokens; 32+ random characters |
+| `FIELD_ENCRYPTION_KEY` | 32 random bytes, base64, for field-level encryption. Production refuses to start without it; development uses a throwaway key |
+| `CLIENT_URL` | Web origins allowed by CORS and the refresh-cookie origin check (comma-separated) |
+
+Optional:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `FIELD_ENCRYPTION_KEY_ID` | `v1` | Id written into each encrypted value |
+| `FIELD_ENCRYPTION_OLD_KEYS` | none | Retired keys still needed for reading, `v1:<base64>,…` |
+| `ACCESS_TOKEN_TTL` | `15m` | Access token lifetime |
+| `REFRESH_TOKEN_TTL` | `30d` | Session idle lifetime (renewed on each refresh) |
+| `SESSION_MAX_AGE` | `90d` | Absolute session lifetime |
+| `REFRESH_REUSE_GRACE` | `10s` | A just-rotated refresh token may be replayed this long, so concurrent tabs refreshing don't sign out |
+| `COOKIE_SECURE` | `true` in production | `Secure` flag (and `__Secure-` name) on the refresh cookie |
+| `REFRESH_COOKIE_SAMESITE` | `strict` | Set `none` only if the web app and API are on different sites |
+| `TRUST_PROXY` | none | Proxy hops to trust (e.g. `1` behind a load balancer) |
+| `LOGIN_MAX_FAILURES` / `LOGIN_LOCKOUT_MINUTES` | `5` / `15` | Per-account lockout |
+| `PASSWORD_RESET_TTL_MINUTES` | `30` | Reset link lifetime |
+| `APP_URL` | first `CLIENT_URL` | Base URL for links in emails |
+| `EMAIL_PROVIDER` | `console` | `console` (logs only), `resend` or `sendgrid` |
+| `EMAIL_API_KEY` / `EMAIL_FROM` | none | Provider API key and sender |
+| `ERASURE_COOLING_OFF_DAYS` | `7` | Wait before an account deletion runs |
+| `REQUIRE_NOTICE_ACCEPTANCE` | `true` in production | Registration must send `acceptPrivacyNotice: true` |
+| `LOG_LEVEL` / `LOG_FORMAT` | `info` / `json` in production | Structured logging |
+| `METRICS_TOKEN` | none (disabled) | Bearer token for `GET /api/metrics` |
+| `API_RATE_LIMIT` / `AUTH_RATE_LIMIT` / `PASSWORD_RESET_RATE_LIMIT` | `300` / `10` / `5` | Requests per IP per 15 minutes |
+| `SHUTDOWN_TIMEOUT_MS` | `10000` | Graceful shutdown deadline |
+| `AI_SERVICE_URL` / `AI_SERVICE_TOKEN` | `http://127.0.0.1:8000` | AI service location and shared secret |
+| `UPLOAD_DIR` | `backend/uploads` | Local file storage |
 
 Create the first platform admin. Admins cannot self-register.
 
@@ -85,9 +126,11 @@ npm run dev
 ## Running with Docker (full stack)
 
 ```bash
-cp .env.example .env        # set JWT_SECRET (32+ chars), AI_SERVICE_TOKEN, GEMINI_API_KEY
+cp .env.example .env        # set JWT_SECRET (32+ chars), FIELD_ENCRYPTION_KEY, AI_SERVICE_TOKEN, GEMINI_API_KEY
 docker compose up --build   # web on :8080, API on :5000, MongoDB and AI service internal
 ```
+
+The web container renders its Content-Security-Policy at start-up. `API_ORIGIN` (compose passes `PUBLIC_API_URL`) is allowed in `connect-src`, together with its `ws(s)://` form. Behind TLS, set `COOKIE_SECURE=true` and `TRUST_PROXY`.
 
 The AI service isn't published to the host, and only the backend can call it (shared `AI_SERVICE_TOKEN`). Uploaded files and MongoDB data live in named volumes. CI (`.github/workflows/ci.yml`) runs every test suite, lints and builds the frontend, and builds the images.
 
@@ -107,7 +150,9 @@ All endpoints are under `/api`.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all`, `GET /auth/me`, `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `PUT /auth/password`, `POST /auth/password-reset/request`, `POST /auth/password-reset/confirm` (web: refresh token in an httpOnly cookie; apps: header `X-Client: mobile`, token in the body) |
+| Privacy (DPDP) | `GET /privacy/export`, `POST /privacy/erasure-request`, `GET /privacy/requests`, `PUT /privacy/requests/:id/cancel` |
+| Operations | `GET /health` (liveness), `GET /health/ready` (readiness), `GET /metrics` (Prometheus, `Bearer $METRICS_TOKEN`) |
 | Directory (public) | `GET /doctors`, `GET /doctors/:id`, `GET /doctors/:id/slots?date=YYYY-MM-DD`, `GET /hospitals?lng=&lat=&radiusKm=&emergency=true`, `GET /hospitals/:id` |
 | Appointments | `POST /appointments` (optional `shareRecords: true`), `GET /appointments/my`, `GET /appointments/doctor`, `PUT /appointments/:id/status` |
 | Consent | `POST /consents`, `GET /consents`, `PUT /consents/:id/revoke`, `GET /consents/access-log`; doctors: `GET /doctors/patients`, `GET /doctors/patients/:patientId` |

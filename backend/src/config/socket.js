@@ -1,18 +1,13 @@
-const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
+
+const { logger } = require("../utils/logger");
 
 let io;
 
+// Same checks as the HTTP API: signature, expiry and a live session.
 const getUserFromToken = (token) => {
-    if (!token || typeof token !== "string") {
-        return null;
-    }
-
-    try {
-        return jwt.verify(token, process.env.JWT_SECRET);
-    } catch {
-        return null;
-    }
+    const { authenticateAccessToken } = require("../modules/auth/session.service");
+    return authenticateAccessToken(token).catch(() => null);
 };
 
 // Only the patient who raised the emergency and the hospital it is routed
@@ -65,9 +60,10 @@ const initSocket = (server, options = {}) => {
         ...options,
     });
 
-    // Every socket must present a valid JWT: { auth: { token } }.
-    io.use((socket, next) => {
-        const user = getUserFromToken(socket.handshake.auth?.token);
+    // Every socket must present a valid access token: { auth: { token } }.
+    // Clients fetch a fresh one on each (re)connect via the auth callback.
+    io.use(async (socket, next) => {
+        const user = await getUserFromToken(socket.handshake.auth?.token);
 
         if (!user) {
             return next(new Error("Authentication required"));
@@ -80,10 +76,13 @@ const initSocket = (server, options = {}) => {
     io.on("connection", async (socket) => {
         const { user } = socket.data;
 
-        console.log(`🔌 Socket connected: ${socket.id} (${user.role})`);
+        logger.debug("socket connected", { socketId: socket.id, role: user.role, userId: user.userId });
 
         // Personal notifications for every signed-in user.
         socket.join(`user:${user.userId}`);
+
+        // Lets logout / session revocation disconnect this socket at once.
+        socket.join(`session:${user.sid}`);
 
         // Hospitals receive new SOS requests on their own room.
         if (user.role === "HOSPITAL") {
@@ -133,6 +132,33 @@ const initSocket = (server, options = {}) => {
     return io;
 };
 
+// Disconnects every socket in a room (e.g. a revoked session). Best-effort.
+const disconnectRoom = (room) => {
+    if (!io) {
+        return;
+    }
+
+    try {
+        io.in(room).disconnectSockets(true);
+    } catch (error) {
+        logger.error("socket disconnect failed", { room, err: error });
+    }
+};
+
+const activeSocketCount = () => (io ? io.engine.clientsCount : 0);
+
+const closeSocketServer = () =>
+    new Promise((resolve) => {
+        if (!io) {
+            resolve();
+            return;
+        }
+
+        const server = io;
+        io = undefined;
+        server.close(() => resolve());
+    });
+
 const getIO = () => {
     if (!io) {
         throw new Error("Socket.IO has not been initialized");
@@ -159,5 +185,8 @@ module.exports = {
     initSocket,
     getIO,
     emitToRoom,
+    disconnectRoom,
+    activeSocketCount,
+    closeSocketServer,
     canAccessEmergency,
 };

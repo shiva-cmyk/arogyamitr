@@ -1,5 +1,5 @@
 import { API_URL } from "../config";
-import { getToken } from "../auth";
+import { getFreshToken, refreshSession } from "../auth";
 
 // Error carrying the API's status, message and field errors.
 export class ApiError extends Error {
@@ -20,9 +20,12 @@ export const onUnauthorized = (listener) => {
 
 // Thin wrapper over fetch for the Arogya Mitra API envelope
 // ({ success, message, data, errors }). Returns `data`.
-export const api = async (path, { method = "GET", body, formData, signal } = {}) => {
+// An expired access token is refreshed (via the httpOnly cookie) and the
+// request retried once before the session is treated as ended.
+export const api = async (path, options = {}, retried = false) => {
+    const { method = "GET", body, formData, signal } = options;
     const headers = {};
-    const token = getToken();
+    const token = await getFreshToken();
 
     if (token) {
         headers.Authorization = `Bearer ${token}`;
@@ -40,6 +43,8 @@ export const api = async (path, { method = "GET", body, formData, signal } = {})
             headers,
             body: formData || (body !== undefined ? JSON.stringify(body) : undefined),
             signal,
+            // Lets /auth endpoints set and read the refresh cookie.
+            credentials: "include",
         });
     } catch (error) {
         if (error.name === "AbortError") {
@@ -58,7 +63,11 @@ export const api = async (path, { method = "GET", body, formData, signal } = {})
     }
 
     if (!response.ok || payload.success === false) {
-        if (response.status === 401 && token) {
+        if (response.status === 401 && token && !path.startsWith("/auth/")) {
+            if (!retried && (await refreshSession().catch(() => null))) {
+                return api(path, options, true);
+            }
+
             listeners.forEach((listener) => listener());
         }
 
@@ -74,9 +83,15 @@ export const api = async (path, { method = "GET", body, formData, signal } = {})
 
 // Fetches an authenticated file (e.g. a report) and opens it in a new tab.
 export const openProtectedFile = async (path) => {
-    const response = await fetch(`${API_URL}${path}`, {
-        headers: { Authorization: `Bearer ${getToken()}` },
+    let response = await fetch(`${API_URL}${path}`, {
+        headers: { Authorization: `Bearer ${await getFreshToken()}` },
     });
+
+    if (response.status === 401 && (await refreshSession().catch(() => null))) {
+        response = await fetch(`${API_URL}${path}`, {
+            headers: { Authorization: `Bearer ${await getFreshToken()}` },
+        });
+    }
 
     if (!response.ok) {
         throw new ApiError(response.status, "Could not open the file");

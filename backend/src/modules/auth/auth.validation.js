@@ -1,35 +1,62 @@
-const validateRegisterInput = (data) => {
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const result = (errors) => ({
+    isValid: Object.keys(errors).length === 0,
+    errors,
+});
+
+// Returns an error message, or null when the password is acceptable.
+const passwordProblem = (password) => {
+    if (!password || typeof password !== "string") {
+        return "Password is required";
+    }
+
+    if (password.length < 8) {
+        return "Password must be at least 8 characters";
+    }
+
+    if (password.length > 72) {
+        // bcrypt ignores everything after 72 bytes.
+        return "Password must be at most 72 characters";
+    }
+
+    if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+        return "Password must contain at least one letter and one number";
+    }
+
+    return null;
+};
+
+const emailProblem = (email) => {
+    if (!email || typeof email !== "string") {
+        return "Email is required";
+    }
+
+    if (!EMAIL_PATTERN.test(email.trim())) {
+        return "Enter a valid email address";
+    }
+
+    return null;
+};
+
+const validateRegisterInput = (data, { requireNotice = false } = {}) => {
     const errors = {};
 
-    const { name, email, password, role, phone } = data;
+    const { name, email, password, role, phone, acceptPrivacyNotice } = data;
 
     // Name
     if (!name || typeof name !== "string" || name.trim().length < 2) {
         errors.name = "Name must be at least 2 characters";
     }
 
-    // Email
-    if (!email || typeof email !== "string") {
-        errors.email = "Email is required";
-    } else {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-        if (!emailRegex.test(email.trim())) {
-            errors.email = "Enter a valid email address";
-        }
+    const emailError = emailProblem(email);
+    if (emailError) {
+        errors.email = emailError;
     }
 
-    // Password
-    if (!password || typeof password !== "string") {
-        errors.password = "Password is required";
-    } else if (password.length < 8) {
-        errors.password = "Password must be at least 8 characters";
-    } else if (password.length > 72) {
-        // bcrypt ignores everything after 72 bytes.
-        errors.password = "Password must be at most 72 characters";
-    } else if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-        errors.password =
-            "Password must contain at least one letter and one number";
+    const passwordError = passwordProblem(password);
+    if (passwordError) {
+        errors.password = passwordError;
     }
 
     // Role
@@ -44,43 +71,84 @@ const validateRegisterInput = (data) => {
         errors.phone = "Phone must be a string";
     }
 
-    return {
-        isValid: Object.keys(errors).length === 0,
-        errors,
-    };
-};
+    // DPDP: consent to the privacy notice must be an affirmative act.
+    if (
+        acceptPrivacyNotice === false ||
+        (acceptPrivacyNotice !== undefined && acceptPrivacyNotice !== true) ||
+        (requireNotice && acceptPrivacyNotice !== true)
+    ) {
+        errors.acceptPrivacyNotice =
+            "Please read and accept the privacy notice to create an account";
+    }
 
-module.exports = {
-    validateRegisterInput,
+    return result(errors);
 };
-
 
 const validateLoginInput = (data) => {
     const errors = {};
 
     const { email, password } = data;
 
-    if (!email || typeof email !== "string") {
-        errors.email = "Email is required";
-    } else {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-        if (!emailRegex.test(email.trim())) {
-            errors.email = "Enter a valid email address";
-        }
+    const emailError = emailProblem(email);
+    if (emailError) {
+        errors.email = emailError;
     }
 
     if (!password || typeof password !== "string") {
         errors.password = "Password is required";
     }
 
-    return {
-        isValid: Object.keys(errors).length === 0,
-        errors,
-    };
+    return result(errors);
+};
+
+const validatePasswordChange = (data) => {
+    const errors = {};
+
+    if (!data.currentPassword || typeof data.currentPassword !== "string") {
+        errors.currentPassword = "Enter your current password";
+    }
+
+    const passwordError = passwordProblem(data.newPassword);
+    if (passwordError) {
+        errors.newPassword = passwordError;
+    } else if (data.newPassword === data.currentPassword) {
+        errors.newPassword = "Choose a password different from your current one";
+    }
+
+    return result(errors);
+};
+
+const validateResetRequest = (data) => {
+    const errors = {};
+    const emailError = emailProblem(data.email);
+
+    if (emailError) {
+        errors.email = emailError;
+    }
+
+    return result(errors);
+};
+
+const validateResetConfirm = (data) => {
+    const errors = {};
+
+    if (!data.token || typeof data.token !== "string" || data.token.length > 200) {
+        errors.token = "The reset link is incomplete. Open it again from your email.";
+    }
+
+    const passwordError = passwordProblem(data.password);
+    if (passwordError) {
+        errors.password = passwordError;
+    }
+
+    return result(errors);
 };
 
 module.exports = {
+    passwordProblem,
     validateRegisterInput,
     validateLoginInput,
+    validatePasswordChange,
+    validateResetRequest,
+    validateResetConfirm,
 };

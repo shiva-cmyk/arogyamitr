@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 
+const { encryptFields } = require("../../security/fieldEncryption");
+
 const medicineSchema = new mongoose.Schema(
     {
         name: {
@@ -124,6 +126,9 @@ const prescriptionSchema = new mongoose.Schema(
         timestamps: true,
     }
 );
+
+// Encrypted at rest (docs/SECURITY.md). Never query or sort on these.
+encryptFields(prescriptionSchema, "prescription", ["clinicalNotes"]);
 
 const Prescription = mongoose.model(
     "Prescription",

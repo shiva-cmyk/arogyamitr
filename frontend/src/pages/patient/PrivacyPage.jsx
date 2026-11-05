@@ -20,6 +20,7 @@ import {
 import { RequireProfile } from "./PatientComponents";
 import { doctorName, fieldErrors, keys, useDoctorSearch } from "./patientData";
 import { AiConsentCard } from "./AiConsentCard";
+import { DataRightsCard } from "./DataRightsCard";
 
 const SCOPES = [
     { value: "PROFILE", label: "Health profile", help: "Age, blood group, allergies, conditions, emergency contact" },
@@ -373,5 +374,6 @@ export const PrivacyPage = () => (
             <AiConsentCard />
             <AccessLog />
         </RequireProfile>
+        <DataRightsCard />
     </div>
 );

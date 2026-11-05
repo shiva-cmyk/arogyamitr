@@ -1,25 +1,10 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { HeartPulse } from "lucide-react";
 
 import { useAuth } from "../../lib/auth";
 import { Alert, Button, Select, TextField } from "../../components/ui";
 import { homePathFor } from "../../lib/roles";
-
-const AuthLayout = ({ title, subtitle, children }) => (
-    <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: "var(--space-4)" }}>
-        <div className="card stack" style={{ width: "min(440px, 100%)" }}>
-            <div className="brand" style={{ padding: 0 }}>
-                <HeartPulse size={26} aria-hidden /> Arogya Mitra
-            </div>
-            <div className="stack-sm">
-                <h1>{title}</h1>
-                <p className="muted">{subtitle}</p>
-            </div>
-            {children}
-        </div>
-    </div>
-);
+import { AuthLayout } from "./AuthLayout";
 
 export const LoginPage = () => {
     const { login, status, user } = useAuth();
@@ -73,6 +58,9 @@ export const LoginPage = () => {
                 </Button>
             </form>
             <p className="muted">
+                <Link to="/forgot-password">Forgot your password?</Link>
+            </p>
+            <p className="muted">
                 New here? <Link to="/register">Create an account</Link>
             </p>
         </AuthLayout>
@@ -89,6 +77,7 @@ export const RegisterPage = () => {
     const { register, status, user } = useAuth();
     const navigate = useNavigate();
     const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", role: "PATIENT" });
+    const [acceptPrivacyNotice, setAcceptPrivacyNotice] = useState(false);
     const [errors, setErrors] = useState({});
     const [error, setError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
@@ -103,10 +92,16 @@ export const RegisterPage = () => {
         event.preventDefault();
         setError(null);
         setErrors({});
+
+        if (!acceptPrivacyNotice) {
+            setErrors({ acceptPrivacyNotice: "Please read and accept the privacy notice to continue" });
+            return;
+        }
+
         setSubmitting(true);
 
         try {
-            const created = await register({ ...form, phone: form.phone || undefined });
+            const created = await register({ ...form, phone: form.phone || undefined, acceptPrivacyNotice: true });
             navigate(homePathFor(created.role), { replace: true });
         } catch (err) {
             setErrors(err.errors || {});
@@ -141,6 +136,29 @@ export const RegisterPage = () => {
                             : "Your hospital will be verified by Arogya Mitra before it receives patients or emergencies."}
                     </Alert>
                 )}
+                <div className="stack-sm">
+                    <label className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap", cursor: "pointer" }}>
+                        <input
+                            type="checkbox"
+                            checked={acceptPrivacyNotice}
+                            onChange={(e) => setAcceptPrivacyNotice(e.target.checked)}
+                            aria-invalid={errors.acceptPrivacyNotice ? true : undefined}
+                            style={{ marginTop: 4, width: 18, height: 18, flexShrink: 0 }}
+                        />
+                        <span>
+                            I have read the{" "}
+                            <Link to="/privacy-notice" target="_blank" rel="noopener">
+                                privacy notice
+                            </Link>{" "}
+                            and agree to Arogya Mitra processing my personal and health data as it describes.
+                        </span>
+                    </label>
+                    {errors.acceptPrivacyNotice && (
+                        <span className="error" role="alert" style={{ color: "var(--danger-600)" }}>
+                            {errors.acceptPrivacyNotice}
+                        </span>
+                    )}
+                </div>
                 <Button type="submit" block loading={submitting}>
                     Create account
                 </Button>

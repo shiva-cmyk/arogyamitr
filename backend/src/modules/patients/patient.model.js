@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 
+const { encryptFields } = require("../../security/fieldEncryption");
+
 const patientSchema = new mongoose.Schema(
     {
         userId: {
@@ -67,20 +69,25 @@ const patientSchema = new mongoose.Schema(
             },
         },
 
-        emergencyContact: {
-            name: {
-                type: String,
-                trim: true,
+        // A sub-schema (not a plain nested object) so that reading
+        // `patient.emergencyContact` on its own still decrypts the phone.
+        emergencyContact: new mongoose.Schema(
+            {
+                name: {
+                    type: String,
+                    trim: true,
+                },
+                relationship: {
+                    type: String,
+                    trim: true,
+                },
+                phone: {
+                    type: String,
+                    trim: true,
+                },
             },
-            relationship: {
-                type: String,
-                trim: true,
-            },
-            phone: {
-                type: String,
-                trim: true,
-            },
-        },
+            { _id: false }
+        ),
 
         allergies: [
             {
@@ -119,6 +126,14 @@ const patientSchema = new mongoose.Schema(
         timestamps: true,
     }
 );
+
+// Encrypted at rest (docs/SECURITY.md). Never query or sort on these.
+encryptFields(patientSchema, "patient", [
+    "allergies",
+    "medicalHistory.condition",
+    "medicalHistory.notes",
+    "emergencyContact.phone",
+]);
 
 const Patient = mongoose.model("Patient", patientSchema);
 
