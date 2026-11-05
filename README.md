@@ -26,6 +26,7 @@ ai-service/  Python 3.11 + FastAPI   Report analysis, reference ranges, diet pla
   - Each ambulance driver is joined to the `emergency:<id>` room of the job their ambulance is assigned to.
   - Joining `emergency:<id>` is authorised per emergency.
   - `consult:<appointmentId>` rooms carry WebRTC signalling for video consultations: only the appointment's patient and doctor, only for CONFIRMED VIDEO appointments, from 15 minutes before the slot until 60 minutes after it ends. Media is peer to peer (STUN, plus TURN when `TURN_URLS`/`TURN_SECRET` are set).
+- **Languages.** The web and mobile apps, notifications, SMS and AI report explanations are available in English, हिन्दी and తెలుగు. Each user's choice is stored as `preferredLanguage` (`PUT /api/auth/preferences`). Translations live in `frontend/src/locales`, `mobile/src/locales` and `backend/src/i18n`; see `frontend/src/locales/README.md` and decision D17.
 - **State changes are race-safe.** Every multi-step transition (SOS accept, ambulance assignment, appointment status, slot booking) is a conditional update guarded on the state it expects.
 
 ## Try it in 2 minutes (demo mode)
@@ -145,7 +146,8 @@ The AI service isn't published to the host, and only the backend can call it (sh
 ```bash
 cd backend && npm test                                     # API + socket tests, in-memory MongoDB
 cd ai-service && new_argoya_mitra/Scripts/python -m pytest
-cd frontend && npm run lint && npm run build
+cd frontend && npm run lint && npm run test:i18n && npm run build
+cd mobile && npx jest
 ```
 
 The first backend run downloads a MongoDB 8 test binary (about 70 MB). Tests never touch your real database or `uploads/` folder.

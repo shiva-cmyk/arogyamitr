@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Trans, useTranslation } from "react-i18next";
 
 import { api } from "../../lib/api";
 import { formatDateTime, formatRelative } from "../../lib/format";
@@ -28,11 +29,7 @@ import {
     useAppointments,
 } from "./patientData";
 
-const TABS = [
-    { value: "upcoming", label: "Upcoming" },
-    { value: "past", label: "Past" },
-    { value: "cancelled", label: "Cancelled" },
-];
+const TABS = ["upcoming", "past", "cancelled"];
 
 const byTab = {
     upcoming: (items) => items.filter(isUpcomingAppointment),
@@ -43,19 +40,11 @@ const byTab = {
     cancelled: (items) => items.filter(isCancelledAppointment).reverse(),
 };
 
-const EMPTY_TEXT = {
-    upcoming: "No upcoming appointments",
-    past: "No past appointments",
-    cancelled: "No cancelled appointments",
-};
-
-const STATUS_HELP = {
-    PENDING: "Waiting for the doctor to confirm",
-    CONFIRMED: "Confirmed by the doctor",
-    REJECTED: "The doctor couldn't take this appointment",
-};
+// Statuses with a one-line explanation under `appointments.statusHelp`.
+const STATUS_HELP = ["PENDING", "CONFIRMED", "REJECTED"];
 
 const CancelDialog = ({ appointment, onClose }) => {
+    const { t } = useTranslation("patient");
     const queryClient = useQueryClient();
     const [reason, setReason] = useState("");
 
@@ -73,43 +62,50 @@ const CancelDialog = ({ appointment, onClose }) => {
 
     return (
         <Modal
-            title="Cancel appointment?"
+            title={t("appointments.cancelDialog.title")}
             onClose={onClose}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose}>Keep appointment</Button>
+                    <Button variant="secondary" onClick={onClose}>{t("appointments.cancelDialog.keep")}</Button>
                     <Button
                         variant="danger"
                         loading={cancel.isPending}
                         disabled={reason.trim().length < 2}
                         onClick={() => cancel.mutate()}
                     >
-                        Cancel appointment
+                        {t("appointments.cancelDialog.confirm")}
                     </Button>
                 </>
             }
         >
             <p>
-                {doctorName(appointment.doctorId)} on{" "}
-                <strong>{formatDateTime(appointment.appointmentDate)}</strong>. The time will be
-                released for other patients. This can't be undone.
+                <Trans
+                    t={t}
+                    i18nKey="appointments.cancelDialog.body"
+                    values={{
+                        doctor: doctorName(appointment.doctorId),
+                        date: formatDateTime(appointment.appointmentDate),
+                    }}
+                    components={{ strong: <strong /> }}
+                />
             </p>
             <TextArea
-                label="Reason"
-                hint="Shared with the doctor."
+                label={t("appointments.cancelDialog.reasonLabel")}
+                hint={t("appointments.cancelDialog.reasonHint")}
                 maxLength={500}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 error={fieldErrors(cancel.error).cancellationReason}
             />
             {cancel.isError && !fieldErrors(cancel.error).cancellationReason && (
-                <Alert tone="danger" title="Couldn't cancel">{cancel.error.message}</Alert>
+                <Alert tone="danger" title={t("appointments.cancelDialog.failed")}>{cancel.error.message}</Alert>
             )}
         </Modal>
     );
 };
 
 const AppointmentItem = ({ appointment, onCancel }) => {
+    const { t } = useTranslation("patient");
     const upcoming = isUpcomingAppointment(appointment);
 
     return (
@@ -125,16 +121,17 @@ const AppointmentItem = ({ appointment, onCancel }) => {
                     {formatDateTime(appointment.appointmentDate)}
                     {upcoming && <span className="subtle"> ({formatRelative(appointment.appointmentDate)})</span>}
                 </span>
-                {appointment.reason && <span className="muted">Reason: {appointment.reason}</span>}
-                {appointment.doctorNotes && <span className="muted">Doctor's note: {appointment.doctorNotes}</span>}
+                {appointment.reason && <span className="muted">{t("appointments.reason", { reason: appointment.reason })}</span>}
+                {appointment.doctorNotes && <span className="muted">{t("appointments.doctorNote", { note: appointment.doctorNotes })}</span>}
                 {appointment.cancellationReason && (
                     <span className="muted">
-                        {appointment.cancelledBy === "PATIENT" ? "You cancelled" : "Cancelled"}:{" "}
-                        {appointment.cancellationReason}
+                        {t(appointment.cancelledBy === "PATIENT" ? "appointments.youCancelled" : "appointments.cancelledReason", {
+                            reason: appointment.cancellationReason,
+                        })}
                     </span>
                 )}
-                {STATUS_HELP[appointment.status] && (
-                    <span className="subtle">{STATUS_HELP[appointment.status]}</span>
+                {STATUS_HELP.includes(appointment.status) && (
+                    <span className="subtle">{t(`appointments.statusHelp.${appointment.status}`)}</span>
                 )}
             </div>
             <div className="stack-sm" style={{ alignItems: "flex-end" }}>
@@ -151,7 +148,7 @@ const AppointmentItem = ({ appointment, onCancel }) => {
                 </span>
                 {upcoming && (
                     <Button variant="secondary" size="sm" onClick={() => onCancel(appointment)}>
-                        Cancel
+                        {t("appointments.cancel")}
                     </Button>
                 )}
             </div>
@@ -160,6 +157,7 @@ const AppointmentItem = ({ appointment, onCancel }) => {
 };
 
 export const AppointmentsPage = () => {
+    const { t } = useTranslation("patient");
     const appointments = useAppointments();
     const [tab, setTab] = useState("upcoming");
     const [cancelling, setCancelling] = useState(null);
@@ -167,19 +165,24 @@ export const AppointmentsPage = () => {
     return (
         <div className="stack">
             <PageHeader
-                title="Appointments"
-                description="Your bookings with doctors."
-                actions={<Link className="btn btn-primary" to="/patient/doctors">Book new</Link>}
+                title={t("appointments.title")}
+                description={t("appointments.description")}
+                actions={<Link className="btn btn-primary" to="/patient/doctors">{t("appointments.bookNew")}</Link>}
             />
             <RequireProfile what="appointments">
                 <Card>
                     <div className="stack">
-                        <Tabs tabs={TABS} value={tab} onChange={setTab} label="Appointment list" />
+                        <Tabs
+                            tabs={TABS.map((value) => ({ value, label: t(`appointments.tabs.${value}`) }))}
+                            value={tab}
+                            onChange={setTab}
+                            label={t("appointments.tabsLabel")}
+                        />
                         <div role="tabpanel">
                             <QueryState
                                 query={appointments}
                                 isEmpty={(items) => byTab[tab](items).length === 0}
-                                empty={<EmptyState icon={CalendarDays} title={EMPTY_TEXT[tab]} />}
+                                empty={<EmptyState icon={CalendarDays} title={t(`appointments.empty.${tab}`)} />}
                             >
                                 {(items) => (
                                     <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>

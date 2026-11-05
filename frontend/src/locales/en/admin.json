@@ -1,0 +1,62 @@
+{
+  "nav": {
+    "hospitals": "Hospitals",
+    "doctors": "Doctors"
+  },
+  "hospitals": {
+    "title": "Hospital verification",
+    "description": "Check each hospital's registration before it can receive patients and emergencies."
+  },
+  "doctors": {
+    "title": "Doctor verification",
+    "description": "Hospitals verify their own doctors; admins can step in when needed."
+  },
+  "queue": {
+    "statusTabs": "Verification status",
+    "review": "Review",
+    "columns": {
+      "name": "Name",
+      "registration": "Registration",
+      "licence": "Licence",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "empty": {
+      "hospitals": {
+        "PENDING": "No hospitals waiting for verification",
+        "VERIFIED": "No verified hospitals",
+        "REJECTED": "No rejected hospitals"
+      },
+      "doctors": {
+        "PENDING": "No doctors waiting for verification",
+        "VERIFIED": "No verified doctors",
+        "REJECTED": "No rejected doctors"
+      }
+    }
+  },
+  "details": {
+    "registrationNumber": "Registration no.",
+    "type": "Type",
+    "city": "City",
+    "contact": "Contact",
+    "emergencyService": "Emergency service",
+    "applied": "Applied",
+    "licenceNumber": "Licence no.",
+    "specialization": "Specialization",
+    "qualification": "Qualification",
+    "hospital": "Hospital"
+  },
+  "hospitalType": {
+    "GOVERNMENT": "Government",
+    "PRIVATE": "Private",
+    "MULTISPECIALTY": "Multispecialty",
+    "SPECIALTY": "Specialty",
+    "CLINIC": "Clinic"
+  },
+  "review": {
+    "title": "Review {{name}}",
+    "approve": "Approve",
+    "note": "Note",
+    "noteHint": "Required when rejecting. Shared with the applicant."
+  }
+}

@@ -2,6 +2,7 @@ const {
     validateRegisterInput,
     validateLoginInput,
     validatePasswordChange,
+    validatePreferences,
     validateResetRequest,
     validateResetConfirm,
 } = require("./auth.validation");
@@ -10,6 +11,7 @@ const {
     registerUser,
     loginUser,
     getCurrentUser,
+    updatePreferences,
     changePassword,
     requestPasswordReset,
     confirmPasswordReset,
@@ -275,8 +277,33 @@ const getMe = async (req, res, next) => {
     }
 };
 
+// PUT /api/auth/preferences { preferredLanguage: "en" | "hi" | "te" }
+// Any signed-in role.
+const putPreferences = async (req, res, next) => {
+    try {
+        const validation = validatePreferences(req.body);
+
+        if (!validation.isValid) {
+            return validationFailed(res, validation.errors);
+        }
+
+        const user = await updatePreferences(req.user.userId, {
+            preferredLanguage: req.body.preferredLanguage,
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Preferences saved",
+            data: { user },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     register,
+    putPreferences,
     login,
     refresh,
     logout,

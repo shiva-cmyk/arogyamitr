@@ -1,0 +1,80 @@
+{
+  "title": "Privacy notice",
+  "intro": "Version {{version}}. This explains, in plain words, what personal data Arogya Mitra collects, why, who can see it, and the rights you have over it.",
+  "back": "Back to Arogya Mitra",
+  "short": {
+    "title": "The short version",
+    "items": {
+      "ownership": "Your health records belong to you. Doctors see them only when you share them, for as long as you choose.",
+      "noSale": "We never sell your data and never use it for advertising.",
+      "storage": "Your data is stored in India and the most sensitive parts are encrypted.",
+      "control": "You can download everything we hold about you, or delete your account, at any time from Privacy & sharing."
+    }
+  },
+  "who": {
+    "title": "Who we are",
+    "body": "Arogya Mitra (\"we\") runs this platform and decides how your personal data is used. Under India's Digital Personal Data Protection Act, 2023 we are the <em>Data Fiduciary</em> and you are the <em>Data Principal</em>."
+  },
+  "collect": {
+    "title": "What we collect",
+    "items": {
+      "account": "<strong>Account details:</strong> name, email, mobile number (optional) and password (stored only as a one-way hash).",
+      "profile": "<strong>Health profile:</strong> date of birth, gender, blood group, height, weight, allergies, conditions and an emergency contact.",
+      "records": "<strong>Health records:</strong> reports you upload, values read from them, prescriptions, appointments and notes, and vitals from your devices or entered by you.",
+      "emergencies": "<strong>Emergencies:</strong> your location when you raise an SOS, and the status of the response.",
+      "security": "<strong>Security data:</strong> the devices signed in to your account, and records of who viewed your health record."
+    }
+  },
+  "use": {
+    "title": "Why we use it",
+    "items": {
+      "account": "To run your account and show you your own records.",
+      "appointments": "To book appointments and let the doctors you choose see what you share with them.",
+      "sos": "To send an SOS to the nearest available hospital and let it track the ambulance to you.",
+      "alerts": "To alert you, and doctors you share vitals with, about readings outside safe ranges.",
+      "ai": "Only if you switch it on: to read lab values from your reports using an AI service. Names and contact details are removed first, and images are sent only with your separate permission.",
+      "security": "To keep the service secure and to meet our legal duties."
+    },
+    "consent": "We rely on your consent, which you give when you create an account and each time you share records. You can withdraw consent at any time; it doesn't affect what was done before. In a medical emergency we may process data needed to help you without waiting for consent, as the law allows."
+  },
+  "see": {
+    "title": "Who can see your data",
+    "items": {
+      "doctors": "<strong>Doctors you share with</strong>, only the parts you pick, until the sharing ends or you stop it. Every view is logged and shown to you.",
+      "hospital": "<strong>The hospital handling your SOS</strong>, which sees your location and the emergency details in your health profile.",
+      "providers": "<strong>Service providers</strong> that host the platform, send email and (only with your consent) read reports. They act on our instructions and may not use your data for anything else.",
+      "authorities": "<strong>Authorities</strong>, only when the law requires it."
+    }
+  },
+  "retention": {
+    "title": "How long we keep it",
+    "body": "We keep your data while your account is open. When you delete your account, we erase your profile, reports, files, vitals, notifications and sharing permissions. Doctors and hospitals must keep records of consultations and prescriptions by law (generally at least 3 years), so we keep those, with your name and contact details removed. Security logs are kept for one year."
+  },
+  "protect": {
+    "title": "How we protect it",
+    "body": "Data is encrypted in transit and stored in India. Allergies, medical history, emergency contact numbers, clinical notes and report text are additionally encrypted field by field. Sign-ins use short-lived tokens, and you can see and sign out every device from Account & security. If a breach ever affects your data, we will tell you and the Data Protection Board of India as the law requires."
+  },
+  "rights": {
+    "title": "Your rights",
+    "items": {
+      "access": "<strong>Access and download</strong> a copy of your data (Privacy & sharing, \"Download my data\").",
+      "correct": "<strong>Correct and update</strong> your details from your profile.",
+      "erase": "<strong>Erase</strong> your account (Privacy & sharing, \"Delete my account\"). There is a 7-day waiting period during which you can cancel.",
+      "withdraw": "<strong>Withdraw consent</strong> to sharing or AI processing at any time.",
+      "nominate": "<strong>Nominate</strong> someone to exercise these rights if you die or become unable to.",
+      "complain": "<strong>Complain</strong> to our grievance officer, and then to the Data Protection Board of India if you are not satisfied."
+    }
+  },
+  "children": {
+    "title": "Children",
+    "body": "Accounts are for adults. A parent or lawful guardian may manage a child's health records, and gives consent on the child's behalf."
+  },
+  "contact": {
+    "title": "Contact and grievances",
+    "body": "Grievance Officer, Arogya Mitra: <mailLink>{{email}}</mailLink>. We reply within 30 days."
+  },
+  "changes": {
+    "title": "Changes to this notice",
+    "body": "If we change this notice in a way that matters, we will tell you in the app and ask for your consent again where the law requires it."
+  }
+}

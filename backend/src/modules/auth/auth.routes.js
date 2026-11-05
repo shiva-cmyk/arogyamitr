@@ -12,6 +12,7 @@ const {
     passwordResetRequest,
     passwordResetConfirm,
     getMe,
+    putPreferences,
 } = require("./auth.controller");
 const { authenticate, optionalAuthenticate } = require("../../middleware/authMiddleware");
 
@@ -31,5 +32,6 @@ router.post("/password-reset/request", passwordResetRequest);
 router.post("/password-reset/confirm", passwordResetConfirm);
 
 router.get("/me", authenticate, getMe);
+router.put("/preferences", authenticate, putPreferences); // any role; general API rate limit
 
 module.exports = router;

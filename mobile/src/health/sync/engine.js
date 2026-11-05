@@ -201,6 +201,9 @@ export const syncHealth = async ({
         run.complete = false;
         run.error = error?.message || String(error);
         run.errorStatus = error?.status;
+        // App-written errors ("network", "sessionExpired", ...) are shown
+        // translated; server messages as returned.
+        if (typeof error?.code === "string") run.errorCode = error.code;
     }
 
     state.lastRun = run;

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Activity, AlertTriangle, Plus, TestTube } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Trans, useTranslation } from "react-i18next";
 
 import { api } from "../../lib/api";
-import { formatDateTime, humanize } from "../../lib/format";
+import { formatDateTime, formatNumber, humanize } from "../../lib/format";
 import {
     Alert,
     Badge,
@@ -19,15 +20,15 @@ import {
     TextField,
 } from "../../components/ui";
 import { TrendChart } from "../../components/TrendChart";
-import { VITAL_LABELS } from "../../lib/vitals";
+import { vitalAlertText, vitalLabel } from "../../lib/vitals";
 import { RequireProfile } from "./PatientComponents";
+import { dailyChartTitle } from "./careData";
 
-const SOURCE_TEXT = {
-    WEARABLE: "Smartwatch / wearable (not clinical grade)",
-    CLINICAL_DEVICE: "Medical device",
-    MANUAL: "Entered by you",
-    LAB: "Lab",
-};
+// Reading sources; display text in care.json under `health.source.*`.
+const SOURCES = ["WEARABLE", "CLINICAL_DEVICE", "MANUAL", "LAB"];
+
+// Lab result flags; display text in care.json under `health.flag.*`.
+const FLAGS = ["HIGH", "LOW", "WITHIN_RANGE"];
 
 const MANUAL_TYPES = ["BLOOD_PRESSURE", "HEART_RATE", "SPO2", "TEMPERATURE", "BLOOD_GLUCOSE", "WEIGHT"];
 const UNITS = { HEART_RATE: "bpm", SPO2: "%", TEMPERATURE: "°C", BLOOD_GLUCOSE: "mg/dL", WEIGHT: "kg" };
@@ -38,17 +39,18 @@ const latestText = (summary) => {
     return summary.type === "BLOOD_PRESSURE" ? `${l.systolic}/${l.diastolic}` : `${l.value}`;
 };
 
-const toPoints = (summary) =>
+const toPoints = (summary, t) =>
     summary.days.map((day) => ({
         date: day.date,
         values:
             summary.type === "BLOOD_PRESSURE"
                 ? [day.systolicAvg, day.diastolicAvg]
                 : [day.total ?? day.avg],
-        note: `${day.count} reading${day.count === 1 ? "" : "s"}`,
+        note: t("health.readingCount", { count: day.count }),
     }));
 
 const AddReadingDialog = ({ onClose }) => {
+    const { t } = useTranslation("care");
     const queryClient = useQueryClient();
     const [type, setType] = useState("BLOOD_PRESSURE");
     const [form, setForm] = useState({ value: "", systolic: "", diastolic: "" });
@@ -78,47 +80,48 @@ const AddReadingDialog = ({ onClose }) => {
 
     return (
         <Modal
-            title="Add a reading"
+            title={t("health.add.title")}
             onClose={onClose}
             footer={
                 alert ? (
-                    <Button onClick={onClose}>OK</Button>
+                    <Button onClick={onClose}>{t("health.add.ok")}</Button>
                 ) : (
                     <>
-                        <Button variant="secondary" onClick={onClose}>Cancel</Button>
-                        <Button loading={save.isPending} onClick={() => save.mutate()}>Save reading</Button>
+                        <Button variant="secondary" onClick={onClose}>{t("common:actions.cancel")}</Button>
+                        <Button loading={save.isPending} onClick={() => save.mutate()}>{t("health.add.save")}</Button>
                     </>
                 )
             }
         >
             {alert ? (
-                <Alert tone="danger" icon={AlertTriangle} title={alert.message}>
+                <Alert tone="danger" icon={AlertTriangle} title={vitalAlertText(alert)}>
                     {alert.severity === "CRITICAL" ? (
-                        <>
-                            If you feel unwell, call <a href="tel:108">108</a> or <a href="tel:112">112</a>{" "}
-                            now. Doctors you share vitals with have been alerted.
-                        </>
+                        <Trans
+                            t={t}
+                            i18nKey="health.add.criticalAdvice"
+                            components={{ call108: <a href="tel:108" />, call112: <a href="tel:112" /> }}
+                        />
                     ) : (
-                        "Re-check the reading after resting for 5 minutes. Doctors you share vitals with can see it."
+                        t("health.add.warningAdvice")
                     )}
                 </Alert>
             ) : (
                 <form className="stack" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
                     <Select
-                        label="Measurement"
+                        label={t("health.add.measurement")}
                         value={type}
                         onChange={(e) => setType(e.target.value)}
-                        options={MANUAL_TYPES.map((t) => ({ value: t, label: VITAL_LABELS[t] }))}
+                        options={MANUAL_TYPES.map((value) => ({ value, label: vitalLabel(value) }))}
                     />
                     {type === "BLOOD_PRESSURE" ? (
                         <div className="grid-2">
-                            <TextField label="Systolic (top, mmHg)" inputMode="numeric" value={form.systolic}
+                            <TextField label={t("health.add.systolic")} inputMode="numeric" value={form.systolic}
                                 onChange={(e) => setForm({ ...form, systolic: e.target.value })} />
-                            <TextField label="Diastolic (bottom, mmHg)" inputMode="numeric" value={form.diastolic}
+                            <TextField label={t("health.add.diastolic")} inputMode="numeric" value={form.diastolic}
                                 onChange={(e) => setForm({ ...form, diastolic: e.target.value })} />
                         </div>
                     ) : (
-                        <TextField label={`Value (${UNITS[type]})`} inputMode="decimal" value={form.value}
+                        <TextField label={t("health.add.value", { unit: UNITS[type] })} inputMode="decimal" value={form.value}
                             onChange={(e) => setForm({ ...form, value: e.target.value })} />
                     )}
                     {rejected && <p className="error" role="alert">{rejected}</p>}
@@ -130,6 +133,7 @@ const AddReadingDialog = ({ onClose }) => {
 };
 
 const VitalsSection = () => {
+    const { t } = useTranslation("care");
     const [days, setDays] = useState("30");
     const [adding, setAdding] = useState(false);
 
@@ -146,11 +150,11 @@ const VitalsSection = () => {
     return (
         <div className="stack">
             {alerts.data?.length > 0 && (
-                <Alert tone="danger" icon={AlertTriangle} title="Recent readings outside the safe range">
+                <Alert tone="danger" icon={AlertTriangle} title={t("health.alertsTitle")}>
                     <ul style={{ margin: 0, paddingLeft: 18 }}>
                         {alerts.data.slice(0, 5).map((a) => (
                             <li key={a._id}>
-                                {a.message}: {formatDateTime(a.measuredAt)}
+                                {t("health.alertItem", { message: vitalAlertText(a), time: formatDateTime(a.measuredAt) })}
                             </li>
                         ))}
                     </ul>
@@ -159,13 +163,13 @@ const VitalsSection = () => {
 
             <div className="row-between">
                 <Tabs
-                    label="Time range"
+                    label={t("health.timeRange")}
                     value={days}
                     onChange={setDays}
-                    tabs={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]}
+                    tabs={["7", "30", "90"].map((value) => ({ value, label: t("days", { count: Number(value) }) }))}
                 />
                 <Button size="sm" onClick={() => setAdding(true)}>
-                    <Plus size={16} aria-hidden /> Add reading
+                    <Plus size={16} aria-hidden /> {t("health.addReading")}
                 </Button>
             </div>
 
@@ -174,8 +178,8 @@ const VitalsSection = () => {
                 empty={
                     <EmptyState
                         icon={Activity}
-                        title="No vitals yet"
-                        description="Add a reading from your BP monitor or oximeter. Smartwatch sync arrives with the Arogya Mitra mobile app."
+                        title={t("health.emptyVitalsTitle")}
+                        description={t("health.emptyVitalsText")}
                     />
                 }
             >
@@ -187,15 +191,27 @@ const VitalsSection = () => {
                                     <div className="row-between">
                                         <span className="stat">
                                             <span className="stat-value">{latestText(s)} <span className="subtle">{s.unit}</span></span>
-                                            <span className="stat-label">Latest · {formatDateTime(s.latest?.measuredAt)}</span>
+                                            <span className="stat-label">
+                                                {t("health.latestAt", { time: formatDateTime(s.latest?.measuredAt) })}
+                                            </span>
                                         </span>
-                                        {s.latest?.source && <Badge>{SOURCE_TEXT[s.latest.source.kind] || humanize(s.latest.source.kind)}</Badge>}
+                                        {s.latest?.source && (
+                                            <Badge>
+                                                {SOURCES.includes(s.latest.source.kind)
+                                                    ? t(`health.source.${s.latest.source.kind}`)
+                                                    : humanize(s.latest.source.kind)}
+                                            </Badge>
+                                        )}
                                     </div>
                                     <TrendChart
-                                        title={`${VITAL_LABELS[s.type]} (daily ${["STEPS", "SLEEP"].includes(s.type) ? "total" : "average"})`}
+                                        title={dailyChartTitle(t, s.type)}
                                         unit={s.unit}
-                                        points={toPoints(s)}
-                                        series={s.type === "BLOOD_PRESSURE" ? [{ label: "Systolic" }, { label: "Diastolic" }] : undefined}
+                                        points={toPoints(s, t)}
+                                        series={
+                                            s.type === "BLOOD_PRESSURE"
+                                                ? [{ label: t("health.systolic") }, { label: t("health.diastolic") }]
+                                                : undefined
+                                        }
                                     />
                                 </div>
                             </Card>
@@ -210,6 +226,7 @@ const VitalsSection = () => {
 };
 
 const LabTrendsSection = () => {
+    const { t } = useTranslation("care");
     const trends = useQuery({
         queryKey: ["patient", "trends"],
         queryFn: () => api("/reports/trends"),
@@ -221,8 +238,8 @@ const LabTrendsSection = () => {
             empty={
                 <EmptyState
                     icon={TestTube}
-                    title="No lab trends yet"
-                    description="Upload lab reports and choose “Read values with AI” to see how your results change over time."
+                    title={t("health.emptyLabsTitle")}
+                    description={t("health.emptyLabsText")}
                 />
             }
         >
@@ -237,12 +254,16 @@ const LabTrendsSection = () => {
                                         <span className="stat">
                                             <span className="stat-value">{latest.value} <span className="subtle">{latest.unit}</span></span>
                                             <span className="stat-label">
-                                                {trend.points.length} result{trend.points.length === 1 ? "" : "s"}
-                                                {trend.change !== null && ` · ${trend.change > 0 ? "+" : ""}${trend.change} since first`}
+                                                {trend.change !== null
+                                                    ? t("health.resultCountWithChange", {
+                                                          count: trend.points.length,
+                                                          change: formatNumber(trend.change, { signDisplay: "exceptZero" }),
+                                                      })
+                                                    : t("health.resultCount", { count: trend.points.length })}
                                             </span>
                                         </span>
                                         <Badge tone={latest.flag === "WITHIN_RANGE" ? "success" : latest.flag === "NOT_EVALUATED" ? undefined : "danger"}>
-                                            {latest.flag === "HIGH" ? "Above range" : latest.flag === "LOW" ? "Below range" : latest.flag === "WITHIN_RANGE" ? "In range" : "Not compared"}
+                                            {t(`health.flag.${FLAGS.includes(latest.flag) ? latest.flag : "NOT_COMPARED"}`)}
                                         </Badge>
                                     </div>
                                     <TrendChart
@@ -262,20 +283,21 @@ const LabTrendsSection = () => {
 };
 
 export const HealthPage = () => {
+    const { t } = useTranslation("care");
     const [tab, setTab] = useState("vitals");
 
     return (
         <div className="stack">
-            <PageHeader
-                title="My health"
-                description="Your vitals and lab results over time, in one place."
-            />
-            <RequireProfile what="your health trends">
+            <PageHeader title={t("health.title")} description={t("health.description")} />
+            <RequireProfile what="health">
                 <Tabs
-                    label="Health data"
+                    label={t("health.tabsLabel")}
                     value={tab}
                     onChange={setTab}
-                    tabs={[{ value: "vitals", label: "Vitals" }, { value: "labs", label: "Lab trends" }]}
+                    tabs={[
+                        { value: "vitals", label: t("health.tabVitals") },
+                        { value: "labs", label: t("health.tabLabs") },
+                    ]}
                 />
                 {tab === "vitals" ? <VitalsSection /> : <LabTrendsSection />}
             </RequireProfile>

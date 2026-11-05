@@ -1,5 +1,7 @@
 import { useId, useMemo, useState } from "react";
 
+import { useTranslation } from "react-i18next";
+
 import { formatDate } from "../lib/format";
 
 const WIDTH = 640;
@@ -17,6 +19,8 @@ const niceTicks = (min, max, count = 4) => {
     return ticks;
 };
 
+const directLabel = (s) => s.shortLabel || (s.label.length <= 9 ? s.label : null);
+
 /**
  * Line chart over time for one measure (or two, e.g. systolic/diastolic).
  *
@@ -26,6 +30,7 @@ const niceTicks = (min, max, count = 4) => {
  * band:   optional { min, max } reference range shaded behind the line.
  */
 export const TrendChart = ({ title, unit, points, series = [{ label: title }], band, formatX = formatDate }) => {
+    const { t } = useTranslation("common");
     const [hover, setHover] = useState(null);
     const id = useId();
 
@@ -53,7 +58,7 @@ export const TrendChart = ({ title, unit, points, series = [{ label: title }], b
     }, [points, band]);
 
     if (!geometry) {
-        return <p className="subtle">No readings yet.</p>;
+        return <p className="subtle">{t("chart.noReadings")}</p>;
     }
 
     const { times, x, y, ticks } = geometry;
@@ -153,7 +158,10 @@ export const TrendChart = ({ title, unit, points, series = [{ label: title }], b
                                 {coords.map(([cx, cy], i) => (
                                     <circle key={i} cx={cx} cy={cy} r="4" fill={colors[si]} stroke="var(--surface)" strokeWidth="2" />
                                 ))}
-                                {series.length > 1 && typeof last.values[si] === "number" && (
+                                {/* Direct labels only when they fit the right margin
+                                    (translated labels can be long; the legend
+                                    above always names the series). */}
+                                {series.length > 1 && typeof last.values[si] === "number" && directLabel(s) && (
                                     <text
                                         x={x(times[times.length - 1]) + 8}
                                         y={y(last.values[si])}
@@ -161,7 +169,7 @@ export const TrendChart = ({ title, unit, points, series = [{ label: title }], b
                                         fontSize="11"
                                         fill="var(--text-muted)"
                                     >
-                                        {s.label}
+                                        {directLabel(s)}
                                     </text>
                                 )}
                             </g>
@@ -211,23 +219,22 @@ export const TrendChart = ({ title, unit, points, series = [{ label: title }], b
 
             {band && (
                 <span className="subtle">
-                    Shaded area: reference range
                     {typeof band.min === "number" && typeof band.max === "number"
-                        ? ` ${band.min}–${band.max} ${unit}`
+                        ? t("chart.referenceRange", { min: band.min, max: band.max, unit })
                         : typeof band.max === "number"
-                            ? ` below ${band.max} ${unit}`
-                            : ` above ${band.min} ${unit}`}
+                            ? t("chart.referenceBelow", { max: band.max, unit })
+                            : t("chart.referenceAbove", { min: band.min, unit })}
                 </span>
             )}
 
             <details>
-                <summary className="subtle" style={{ cursor: "pointer" }}>Show as table</summary>
+                <summary className="subtle" style={{ cursor: "pointer" }}>{t("chart.showTable")}</summary>
                 <div className="table-wrap">
                     <table className="table">
                         <thead>
                             <tr>
-                                <th>Date</th>
-                                {series.map((s) => <th key={s.label}>{s.label} ({unit})</th>)}
+                                <th>{t("chart.date")}</th>
+                                {series.map((s) => <th key={s.label}>{t("chart.seriesWithUnit", { label: s.label, unit })}</th>)}
                             </tr>
                         </thead>
                         <tbody>

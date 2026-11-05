@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { useTranslation } from "react-i18next";
 
 import { realCoordinates } from "../hospital/hospitalApi";
 
 const POINTS = [
-    { kind: "patient", label: "Patient", color: "#dc2626" },
-    { kind: "ambulance", label: "You (ambulance)", color: "#1d4ed8" },
-    { kind: "hospital", label: "Hospital", color: "#0f766e" },
+    { kind: "patient", labelKey: "map.patient", color: "#dc2626" },
+    { kind: "ambulance", labelKey: "map.ambulance", color: "#1d4ed8" },
+    { kind: "hospital", labelKey: "map.hospital", color: "#0f766e" },
 ];
 
 // Keeps every point in view as the ambulance moves.
@@ -31,20 +32,21 @@ const FitPoints = ({ coordinates }) => {
 // handed to Google Maps via the Navigate button; this is for orientation.
 // Coordinates are GeoJSON order: [longitude, latitude].
 export const DriverMap = ({ patient, ambulance, hospital }) => {
+    const { t } = useTranslation("driver");
     const byKind = { patient, ambulance, hospital };
     const points = POINTS.map((p) => ({ ...p, coordinates: realCoordinates(byKind[p.kind]) })).filter(
         (p) => p.coordinates
     );
 
     if (points.length === 0) {
-        return <p className="subtle">No location to show yet.</p>;
+        return <p className="subtle">{t("map.empty")}</p>;
     }
 
     const [lng, lat] = points[0].coordinates;
 
     return (
         <div className="stack-sm">
-            <div className="driver-map" role="img" aria-label="Map of the patient, your ambulance and the hospital">
+            <div className="driver-map" role="img" aria-label={t("map.label")}>
                 <MapContainer center={[lat, lng]} zoom={14} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
                     <TileLayer
                         attribution="&copy; OpenStreetMap contributors"
@@ -58,7 +60,7 @@ export const DriverMap = ({ patient, ambulance, hospital }) => {
                             radius={p.kind === "ambulance" ? 11 : 9}
                             pathOptions={{ color: "#fff", weight: 3, fillColor: p.color, fillOpacity: 1 }}
                         >
-                            <Tooltip>{p.label}</Tooltip>
+                            <Tooltip>{t(p.labelKey)}</Tooltip>
                         </CircleMarker>
                     ))}
                 </MapContainer>
@@ -67,7 +69,7 @@ export const DriverMap = ({ patient, ambulance, hospital }) => {
                 {points.map((p) => (
                     <span key={p.kind} className="row" style={{ gap: 4 }}>
                         <span aria-hidden className="legend-dot" style={{ background: p.color }} />
-                        {p.label}
+                        {t(p.labelKey)}
                     </span>
                 ))}
             </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../lib/api";
 import { formatRelative } from "../lib/format";
@@ -12,7 +13,10 @@ const PRIORITY_STYLE = {
     HIGH: { borderLeft: "4px solid var(--warning-600)" },
 };
 
+// Titles and bodies arrive already in the user's preferred language (the
+// server renders them per recipient), so they are shown as received.
 export const NotificationBell = () => {
+    const { t } = useTranslation("common");
     const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
     const containerRef = useRef(null);
@@ -67,7 +71,11 @@ export const NotificationBell = () => {
             <Button
                 variant="ghost"
                 size="sm"
-                aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+                aria-label={
+                    unread
+                        ? t("notifications.buttonLabelUnread", { count: unread })
+                        : t("notifications.buttonLabel")
+                }
                 aria-expanded={open}
                 onClick={() => setOpen((value) => !value)}
             >
@@ -76,12 +84,12 @@ export const NotificationBell = () => {
             </Button>
 
             {open && (
-                <div className="dropdown" role="region" aria-label="Notifications">
+                <div className="dropdown" role="region" aria-label={t("notifications.title")}>
                     <div className="row-between" style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--border)" }}>
-                        <strong>Notifications</strong>
+                        <strong>{t("notifications.title")}</strong>
                         {unread > 0 && (
                             <Button variant="ghost" size="sm" onClick={() => markAll.mutate()}>
-                                Mark all read
+                                {t("notifications.markAllRead")}
                             </Button>
                         )}
                     </div>
@@ -89,7 +97,7 @@ export const NotificationBell = () => {
                     {notifications.isPending && <Spinner />}
 
                     {notifications.data?.items.length === 0 && (
-                        <EmptyState icon={Bell} title="You're all caught up" />
+                        <EmptyState icon={Bell} title={t("notifications.allCaughtUp")} />
                     )}
 
                     {notifications.data?.items.map((item) => (

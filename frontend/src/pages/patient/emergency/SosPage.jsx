@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { Alert, Button, PageHeader } from "../../../components/ui";
 import { findActiveEmergency, keys, useEmergencies } from "../patientData";
@@ -11,6 +12,7 @@ import { statusHeadline } from "./emergencyUtils";
 // SAFETY-CRITICAL. The 108/112 buttons render first and unconditionally, so
 // no loading state or failure here can stand between a patient and help.
 export const SosPage = () => {
+    const { t } = useTranslation("emergency");
     const queryClient = useQueryClient();
     const [ended, setEnded] = useState(null);
 
@@ -31,13 +33,13 @@ export const SosPage = () => {
         queryClient.invalidateQueries({ queryKey: keys.emergencies });
     };
 
-    const endedHeadline = ended && statusHeadline(ended);
+    const endedHeadline = ended && statusHeadline(ended, t);
 
     return (
         <div className="stack">
             <PageHeader
-                title={active ? "Your emergency" : "Emergency SOS"}
-                description={active ? "Live updates from the hospital and ambulance." : "Get an ambulance from the nearest hospital."}
+                title={active ? t("page.titleActive") : t("page.titleNew")}
+                description={active ? t("page.descriptionActive") : t("page.descriptionNew")}
             />
 
             <CallButtons />
@@ -48,20 +50,20 @@ export const SosPage = () => {
                         <strong>{endedHeadline.title}</strong>
                         {endedHeadline.detail && <span>{endedHeadline.detail}</span>}
                     </div>
-                    <Button variant="ghost" size="sm" onClick={() => setEnded(null)}>Dismiss</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setEnded(null)}>{t("page.dismiss")}</Button>
                 </div>
             )}
 
             {emergencies.isPending && (
                 <p className="row subtle" role="status">
                     <span className="spinner" style={{ width: 16, height: 16 }} aria-hidden />
-                    Checking for an active emergency…
+                    {t("page.checking")}
                 </p>
             )}
             {emergencies.isError && !active && (
-                <Alert tone="warning" title="Couldn't check for an active emergency">
-                    {emergencies.error.message} You can still send an SOS below, or call 108 / 112.{" "}
-                    <Button variant="ghost" size="sm" onClick={() => emergencies.refetch()}>Retry</Button>
+                <Alert tone="warning" title={t("page.checkFailedTitle")}>
+                    {t("page.checkFailedBody", { message: emergencies.error.message })}{" "}
+                    <Button variant="ghost" size="sm" onClick={() => emergencies.refetch()}>{t("common:actions.retry")}</Button>
                 </Alert>
             )}
 

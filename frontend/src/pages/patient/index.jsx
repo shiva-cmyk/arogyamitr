@@ -31,17 +31,17 @@ const ActingForFrame = lazyPage(() => import("./ActingForFrame"), "ActingForFram
 const ConsultationPage = lazyPage(() => import("./ConsultationPage"), "ConsultationPage");
 
 export const nav = [
-    { path: "", label: "Home", icon: House },
-    { path: "health", label: "My health", icon: HeartPulse },
-    { path: "medicines", label: "Medicines", icon: Tablets },
-    { path: "doctors", label: "Find a doctor", icon: Search },
-    { path: "appointments", label: "Appointments", icon: CalendarDays },
-    { path: "reports", label: "Reports", icon: FileText },
-    { path: "prescriptions", label: "Prescriptions", icon: Pill },
-    { path: "family", label: "Family", icon: UsersRound },
-    { path: "privacy", label: "Privacy & sharing", icon: ShieldCheck },
-    { path: "profile", label: "Profile", icon: UserRound },
-    { path: "sos", label: "SOS", icon: Siren },
+    { path: "", labelKey: "patient:nav.home", icon: House },
+    { path: "health", labelKey: "patient:nav.health", icon: HeartPulse },
+    { path: "medicines", labelKey: "patient:nav.medicines", icon: Tablets },
+    { path: "doctors", labelKey: "patient:nav.doctors", icon: Search },
+    { path: "appointments", labelKey: "patient:nav.appointments", icon: CalendarDays },
+    { path: "reports", labelKey: "patient:nav.reports", icon: FileText },
+    { path: "prescriptions", labelKey: "patient:nav.prescriptions", icon: Pill },
+    { path: "family", labelKey: "patient:nav.family", icon: UsersRound },
+    { path: "privacy", labelKey: "patient:nav.privacy", icon: ShieldCheck },
+    { path: "profile", labelKey: "patient:nav.profile", icon: UserRound },
+    { path: "sos", labelKey: "patient:nav.sos", icon: Siren },
 ];
 
 export const routes = [

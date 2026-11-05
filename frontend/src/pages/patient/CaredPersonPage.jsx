@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Lock, Phone, Siren } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { TrendChart } from "../../components/TrendChart";
-import { formatDate, formatDateTime, formatRelative, humanize } from "../../lib/format";
-import { vitalLabel } from "../../lib/vitals";
+import { formatDate, formatDateTime, formatRelative } from "../../lib/format";
+import { caregiverScopeLabel, emergencyTypeLabel, statusLabel } from "../../lib/labels";
+import { vitalAlertText, vitalLabel } from "../../lib/vitals";
 import {
     Badge,
     Card,
@@ -16,17 +18,26 @@ import {
     StatusBadge,
     Tabs,
 } from "../../components/ui";
-import { DOSE_LABEL, DOSE_TONE, SCOPE_LABEL, usePerson, usePersonSection, vitalText } from "./careData";
+import {
+    DOSE_LABEL_KEY,
+    DOSE_TONE,
+    dailyChartTitle,
+    relationshipLabel,
+    usePerson,
+    usePersonSection,
+    vitalText,
+} from "./careData";
 import { AdherenceView } from "./MedicinesPage";
 import "./care.css";
 
+// Tabs; labels in care.json under `person.section.*`.
 const SECTIONS = [
-    { value: "overview", label: "Overview" },
-    { value: "vitals", label: "Vitals", scope: "VIEW_VITALS" },
-    { value: "alerts", label: "Alerts", scope: "VIEW_ALERTS" },
-    { value: "medications", label: "Medicines", scope: "VIEW_MEDICATIONS" },
-    { value: "appointments", label: "Appointments", scope: "VIEW_APPOINTMENTS" },
-    { value: "emergencies", label: "SOS", scope: "RECEIVE_SOS" },
+    { value: "overview" },
+    { value: "vitals", scope: "VIEW_VITALS" },
+    { value: "alerts", scope: "VIEW_ALERTS" },
+    { value: "medications", scope: "VIEW_MEDICATIONS" },
+    { value: "appointments", scope: "VIEW_APPOINTMENTS" },
+    { value: "emergencies", scope: "RECEIVE_SOS" },
 ];
 
 const list = { listStyle: "none", margin: 0, padding: 0 };
@@ -38,28 +49,36 @@ const toPoints = (summary) =>
     }));
 
 const Vitals = ({ patientId }) => {
+    const { t } = useTranslation("care");
     const vitals = usePersonSection(patientId, "vitals", { query: "?days=30" });
 
     return (
-        <QueryState query={vitals} empty={<EmptyState title="No readings in the last 30 days" />}>
+        <QueryState query={vitals} empty={<EmptyState title={t("person.vitals.empty")} />}>
             {(summaries) => (
                 <div className="stack">
                     {summaries.map((s) => (
                         <Card key={s.type} title={vitalLabel(s.type)} tight>
                             <TrendChart
-                                title={`${vitalLabel(s.type)} (daily ${["STEPS", "SLEEP"].includes(s.type) ? "total" : "average"})`}
+                                title={dailyChartTitle(t, s.type)}
                                 unit={s.unit}
                                 points={toPoints(s)}
-                                series={s.type === "BLOOD_PRESSURE" ? [{ label: "Systolic" }, { label: "Diastolic" }] : undefined}
+                                series={
+                                    s.type === "BLOOD_PRESSURE"
+                                        ? [{ label: t("health.systolic") }, { label: t("health.diastolic") }]
+                                        : undefined
+                                }
                             />
                             {s.latest && (
                                 <span className="subtle">
-                                    Latest {vitalText({ type: s.type, unit: s.unit, ...s.latest })}, {formatDateTime(s.latest.measuredAt)}
+                                    {t("person.vitals.latest", {
+                                        value: vitalText({ type: s.type, unit: s.unit, ...s.latest }),
+                                        time: formatDateTime(s.latest.measuredAt),
+                                    })}
                                 </span>
                             )}
                         </Card>
                     ))}
-                    <p className="disclaimer">Readings from consumer wearables are not medical-grade.</p>
+                    <p className="disclaimer">{t("person.vitals.wearableNote")}</p>
                 </div>
             )}
         </QueryState>
@@ -67,22 +86,23 @@ const Vitals = ({ patientId }) => {
 };
 
 const Alerts = ({ patientId }) => {
+    const { t } = useTranslation("care");
     const alerts = usePersonSection(patientId, "alerts");
 
     return (
-        <QueryState query={alerts} empty={<EmptyState title="No health alerts" />}>
+        <QueryState query={alerts} empty={<EmptyState title={t("person.alerts.empty")} />}>
             {(items) => (
                 <ul className="stack-sm" style={list}>
                     {items.map((alert) => (
                         <li key={alert._id} className="list-item" style={{ flexWrap: "wrap" }}>
                             <div className="stack-sm" style={{ gap: 2 }}>
-                                <strong>{alert.message}</strong>
+                                <strong>{vitalAlertText(alert)}</strong>
                                 <span className="subtle">{formatDateTime(alert.measuredAt || alert.createdAt)}</span>
                             </div>
                             <div className="row" style={{ gap: 6 }}>
                                 <StatusBadge status={alert.severity} />
                                 <Badge tone={alert.status === "OPEN" ? "warning" : "success"}>
-                                    {alert.status === "OPEN" ? "Open" : "Reviewed by doctor"}
+                                    {alert.status === "OPEN" ? t("person.alerts.open") : t("person.alerts.reviewed")}
                                 </Badge>
                             </div>
                         </li>
@@ -94,15 +114,16 @@ const Alerts = ({ patientId }) => {
 };
 
 const Medicines = ({ patientId }) => {
+    const { t } = useTranslation("care");
     const medicines = usePersonSection(patientId, "medications", { query: "?days=30" });
 
     return (
         <QueryState query={medicines}>
             {(data) => (
                 <div className="grid-2">
-                    <Card title="Today" tight>
+                    <Card title={t("person.medicines.today")} tight>
                         {data.today.length === 0 ? (
-                            <p className="subtle">No doses today.</p>
+                            <p className="subtle">{t("person.medicines.noDosesToday")}</p>
                         ) : (
                             <ul className="stack-sm" style={list}>
                                 {data.today.map((dose) => (
@@ -110,13 +131,13 @@ const Medicines = ({ patientId }) => {
                                         <span>
                                             <strong>{dose.time}</strong> {dose.name} <span className="muted">{dose.dosage}</span>
                                         </span>
-                                        <Badge tone={DOSE_TONE[dose.status]}>{DOSE_LABEL[dose.status]}</Badge>
+                                        <Badge tone={DOSE_TONE[dose.status]}>{t(DOSE_LABEL_KEY[dose.status])}</Badge>
                                     </li>
                                 ))}
                             </ul>
                         )}
                     </Card>
-                    <Card title="Last 30 days" tight>
+                    <Card title={t("person.medicines.last30Days")} tight>
                         <AdherenceView adherence={data.adherence} />
                     </Card>
                 </div>
@@ -126,16 +147,17 @@ const Medicines = ({ patientId }) => {
 };
 
 const Appointments = ({ patientId }) => {
+    const { t } = useTranslation("care");
     const appointments = usePersonSection(patientId, "appointments");
 
     return (
-        <QueryState query={appointments} empty={<EmptyState title="No appointments" />}>
+        <QueryState query={appointments} empty={<EmptyState title={t("person.appointments.empty")} />}>
             {(items) => (
                 <ul className="stack-sm" style={list}>
                     {items.map((item) => (
                         <li key={item._id} className="list-item" style={{ flexWrap: "wrap" }}>
                             <div className="stack-sm" style={{ gap: 2 }}>
-                                <strong>{item.doctorId?.userId?.name || "Doctor"}</strong>
+                                <strong>{item.doctorId?.userId?.name || t("person.appointments.doctor")}</strong>
                                 <span className="subtle">
                                     {item.doctorId?.specialization} · {item.hospitalId?.hospitalName}
                                 </span>
@@ -151,20 +173,21 @@ const Appointments = ({ patientId }) => {
 };
 
 const Emergencies = ({ patientId }) => {
+    const { t } = useTranslation("care");
     const emergencies = usePersonSection(patientId, "emergencies");
 
     return (
-        <QueryState query={emergencies} empty={<EmptyState title="No SOS raised" />}>
+        <QueryState query={emergencies} empty={<EmptyState title={t("person.sos.empty")} />}>
             {(items) => (
                 <ul className="stack-sm" style={list}>
                     {items.map((item) => (
                         <li key={item._id} className="list-item" style={{ flexWrap: "wrap" }}>
                             <div className="stack-sm" style={{ gap: 2 }}>
-                                <strong>{humanize(item.emergencyType)} emergency</strong>
+                                <strong>{t("person.sos.typeEmergency", { type: emergencyTypeLabel(item.emergencyType) })}</strong>
                                 <span className="subtle">
                                     {formatDateTime(item.createdAt)}
                                     {item.hospitalId?.hospitalName && ` · ${item.hospitalId.hospitalName}`}
-                                    {item.raisedBy?.name && ` · raised by ${item.raisedBy.name}`}
+                                    {item.raisedBy?.name && ` · ${t("person.sos.raisedBy", { name: item.raisedBy.name })}`}
                                 </span>
                             </div>
                             <StatusBadge status={item.status} />
@@ -176,65 +199,74 @@ const Emergencies = ({ patientId }) => {
     );
 };
 
-const Overview = ({ person }) => (
-    <div className="stack">
-        {person.activeEmergency && (
-            <div className="alert alert-danger" role="alert">
-                <Siren size={20} aria-hidden />
-                <div className="stack-sm">
-                    <strong>Active SOS · {humanize(person.activeEmergency.status)}</strong>
-                    <span>
-                        Raised {formatRelative(person.activeEmergency.createdAt)}
-                        {person.activeEmergency.hospitalId?.hospitalName && ` · ${person.activeEmergency.hospitalId.hospitalName}`}
-                        {person.activeEmergency.hospitalId?.phone && (
-                            <>
-                                {" · "}
-                                <a href={`tel:${person.activeEmergency.hospitalId.phone}`}>Call hospital</a>
-                            </>
-                        )}
-                    </span>
+const Overview = ({ person }) => {
+    const { t } = useTranslation("care");
+    const emergency = person.activeEmergency;
+    const doses = person.todayDoses;
+
+    return (
+        <div className="stack">
+            {emergency && (
+                <div className="alert alert-danger" role="alert">
+                    <Siren size={20} aria-hidden />
+                    <div className="stack-sm">
+                        <strong>{t("family.sos.active", { status: statusLabel(emergency.status) })}</strong>
+                        <span>
+                            {t("person.sos.raised", { time: formatRelative(emergency.createdAt) })}
+                            {emergency.hospitalId?.hospitalName && ` · ${emergency.hospitalId.hospitalName}`}
+                            {emergency.hospitalId?.phone && (
+                                <>
+                                    {" · "}
+                                    <a href={`tel:${emergency.hospitalId.phone}`}>{t("person.sos.callHospital")}</a>
+                                </>
+                            )}
+                        </span>
+                    </div>
                 </div>
-            </div>
-        )}
-        <Card title="What they share with you" tight>
-            <div className="row" style={{ gap: 6 }}>
-                {person.scopes.map((scope) => (
-                    <Badge key={scope} tone="brand">{SCOPE_LABEL[scope]}</Badge>
-                ))}
-            </div>
-            <p className="subtle" style={{ marginTop: "var(--space-3)" }}>
-                {person.expiresAt ? `Until ${formatDate(person.expiresAt)}.` : "Until they stop sharing."} Each time you look, it shows
-                in their access log.
-            </p>
-        </Card>
-        {person.latestVitals?.length > 0 && (
-            <Card title="Latest readings" tight>
-                <dl className="fact-list">
-                    {person.latestVitals.map((vital) => (
-                        <div key={vital.type}>
-                            <dt>{vitalLabel(vital.type)}</dt>
-                            <dd>
-                                {vitalText(vital)} <span className="subtle">{formatRelative(vital.measuredAt)}</span>
-                            </dd>
-                        </div>
+            )}
+            <Card title={t("person.overview.sharedTitle")} tight>
+                <div className="row" style={{ gap: 6 }}>
+                    {person.scopes.map((scope) => (
+                        <Badge key={scope} tone="brand">{caregiverScopeLabel(scope)}</Badge>
                     ))}
-                </dl>
-            </Card>
-        )}
-        {person.todayDoses && (
-            <Card title="Medicines today" tight>
-                <p>
-                    {person.todayDoses.total
-                        ? `${person.todayDoses.taken} of ${person.todayDoses.total} doses taken, ${person.todayDoses.missed} missed.`
-                        : "No doses scheduled today."}
-                    {person.todayDoses.nextDose && ` Next: ${person.todayDoses.nextDose.name} at ${person.todayDoses.nextDose.time}.`}
+                </div>
+                <p className="subtle" style={{ marginTop: "var(--space-3)" }}>
+                    {person.expiresAt
+                        ? t("person.overview.sharedUntil", { date: formatDate(person.expiresAt) })
+                        : t("person.overview.sharedUntilStopped")}
                 </p>
             </Card>
-        )}
-    </div>
-);
+            {person.latestVitals?.length > 0 && (
+                <Card title={t("person.overview.latestReadings")} tight>
+                    <dl className="fact-list">
+                        {person.latestVitals.map((vital) => (
+                            <div key={vital.type}>
+                                <dt>{vitalLabel(vital.type)}</dt>
+                                <dd>
+                                    {vitalText(vital)} <span className="subtle">{formatRelative(vital.measuredAt)}</span>
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </Card>
+            )}
+            {doses && (
+                <Card title={t("family.person.medicinesToday")} tight>
+                    <p>
+                        {doses.total
+                            ? t("person.overview.dosesSummary", { count: doses.total, taken: doses.taken, missed: doses.missed })
+                            : t("person.overview.noDosesToday")}
+                        {doses.nextDose &&
+                            ` ${t("person.overview.nextDose", { name: doses.nextDose.name, time: doses.nextDose.time })}`}
+                    </p>
+                </Card>
+            )}
+        </div>
+    );
+};
 
 export const CaredPersonPage = () => {
+    const { t } = useTranslation("care");
     const { patientId } = useParams();
     const person = usePerson(patientId);
     const [tab, setTab] = useState("overview");
@@ -245,10 +277,10 @@ export const CaredPersonPage = () => {
         return (
             <div className="stack">
                 <Link to="/patient/family" className="row" style={{ gap: 6 }}>
-                    <ArrowLeft size={16} aria-hidden /> Family
+                    <ArrowLeft size={16} aria-hidden /> {t("person.backToFamily")}
                 </Link>
                 {person.error.status === 403 ? (
-                    <EmptyState icon={Lock} title="Not shared with you" description="This person isn't sharing their health updates with you any more." />
+                    <EmptyState icon={Lock} title={t("person.notShared.title")} description={t("person.notShared.text")} />
                 ) : (
                     <ErrorState error={person.error} onRetry={() => person.refetch()} />
                 )}
@@ -257,25 +289,32 @@ export const CaredPersonPage = () => {
     }
 
     const data = person.data;
-    const tabs = SECTIONS.filter((s) => !s.scope || data.scopes.includes(s.scope));
+    const tabs = SECTIONS.filter((s) => !s.scope || data.scopes.includes(s.scope)).map((s) => ({
+        value: s.value,
+        label: t(`person.section.${s.value}`),
+    }));
 
     return (
         <div className="stack">
             <Link to="/patient/family" className="row" style={{ gap: 6 }}>
-                <ArrowLeft size={16} aria-hidden /> Family
+                <ArrowLeft size={16} aria-hidden /> {t("person.backToFamily")}
             </Link>
             <PageHeader
                 title={data.name}
-                description={data.relationship ? `You are their ${data.relationship.toLowerCase()}.` : undefined}
+                description={
+                    data.relationship
+                        ? t("person.youAreTheir", { relationship: relationshipLabel(t, data.relationship).toLowerCase() })
+                        : undefined
+                }
                 actions={
                     data.phone && (
                         <a className="btn btn-secondary" href={`tel:${data.phone}`}>
-                            <Phone size={16} aria-hidden /> Call
+                            <Phone size={16} aria-hidden /> {t("common:actions.call")}
                         </a>
                     )
                 }
             />
-            <Tabs tabs={tabs} value={tab} onChange={setTab} label="Sections" />
+            <Tabs tabs={tabs} value={tab} onChange={setTab} label={t("person.sectionsLabel")} />
             {tab === "overview" && <Overview person={data} />}
             {tab === "vitals" && <Vitals patientId={patientId} />}
             {tab === "alerts" && <Alerts patientId={patientId} />}

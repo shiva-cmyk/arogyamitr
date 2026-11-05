@@ -42,6 +42,10 @@ export const getHealthProvider = ({ useDemoData } = {}) => {
     return null;
 };
 
+export const unsupportedReasonKey = () =>
+    IS_EXPO_GO ? "health:availability.expoGo" : "health:availability.unsupported";
+
+// English, for logs; the UI shows unsupportedReasonKey().
 export const unsupportedReason = () =>
     IS_EXPO_GO
         ? "Expo Go can't read Health Connect or Apple Health. Install the development build, or turn on demo data (developers only)."

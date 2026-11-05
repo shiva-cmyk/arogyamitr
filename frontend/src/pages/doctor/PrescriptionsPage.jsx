@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ClipboardList, ClipboardPen, Search } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -21,14 +22,11 @@ import { ProfileGate, VerificationBanner } from "./shared";
 import { PrescriptionView } from "./PrescriptionFormPage";
 import { keys, patientName, prescriberLine, usePrescriptions } from "./doctorData";
 
-const STATUS_TABS = [
-    { value: "ACTIVE", label: "Active" },
-    { value: "COMPLETED", label: "Completed" },
-    { value: "CANCELLED", label: "Cancelled" },
-    { value: "ALL", label: "All" },
-];
+// Labels come from doctor:prescriptions.tabs.<value>
+const STATUS_TABS = ["ACTIVE", "COMPLETED", "CANCELLED", "ALL"];
 
 const PrescriptionDialog = ({ prescription, doctorLine, onClose }) => {
+    const { t } = useTranslation("doctor");
     const queryClient = useQueryClient();
     const [confirmCancel, setConfirmCancel] = useState(false);
 
@@ -42,23 +40,20 @@ const PrescriptionDialog = ({ prescription, doctorLine, onClose }) => {
     if (confirmCancel) {
         return (
             <Modal
-                title="Cancel this prescription?"
+                title={t("prescriptions.cancelConfirmTitle")}
                 onClose={() => setConfirmCancel(false)}
                 footer={
                     <>
                         <Button variant="secondary" onClick={() => setConfirmCancel(false)} disabled={update.isPending}>
-                            Keep it
+                            {t("prescriptions.keepIt")}
                         </Button>
                         <Button variant="danger" loading={update.isPending} onClick={() => update.mutate("CANCELLED")}>
-                            Cancel prescription
+                            {t("prescriptions.cancelPrescription")}
                         </Button>
                     </>
                 }
             >
-                <p>
-                    {patientName(prescription.patientId)} will see this prescription as cancelled and should
-                    stop following it. This can't be undone.
-                </p>
+                <p>{t("prescriptions.cancelConfirmBody", { name: patientName(prescription.patientId, t) })}</p>
                 {update.error && <Alert tone="danger">{update.error.message}</Alert>}
             </Modal>
         );
@@ -68,16 +63,16 @@ const PrescriptionDialog = ({ prescription, doctorLine, onClose }) => {
 
     return (
         <Modal
-            title={`Prescription for ${patientName(prescription.patientId)}`}
+            title={t("prescriptions.dialogTitle", { name: patientName(prescription.patientId, t) })}
             onClose={onClose}
             footer={
                 active && (
                     <>
                         <Button variant="secondary" onClick={() => setConfirmCancel(true)} disabled={update.isPending}>
-                            Cancel prescription
+                            {t("prescriptions.cancelPrescription")}
                         </Button>
                         <Button loading={update.isPending} onClick={() => update.mutate("COMPLETED")}>
-                            Mark course completed
+                            {t("prescriptions.markCompleted")}
                         </Button>
                     </>
                 )
@@ -87,7 +82,9 @@ const PrescriptionDialog = ({ prescription, doctorLine, onClose }) => {
                 <StatusBadge status={prescription.status} />
                 {prescription.appointmentId?.appointmentDate && (
                     <span className="subtle">
-                        Consultation {formatDate(prescription.appointmentId.appointmentDate)}
+                        {t("prescriptions.consultationDate", {
+                            date: formatDate(prescription.appointmentId.appointmentDate),
+                        })}
                     </span>
                 )}
             </div>
@@ -98,6 +95,7 @@ const PrescriptionDialog = ({ prescription, doctorLine, onClose }) => {
 };
 
 const PrescriptionsContent = ({ profile }) => {
+    const { t } = useTranslation("doctor");
     const location = useLocation();
     const [status, setStatus] = useState("ACTIVE");
     const [search, setSearch] = useState("");
@@ -107,33 +105,34 @@ const PrescriptionsContent = ({ profile }) => {
     const issuedFor = location.state?.issuedFor;
 
     const { user } = useAuth();
-    const doctorLine = prescriberLine(profile, user?.name);
+    const doctorLine = prescriberLine(profile, user?.name, t);
     const term = search.trim().toLowerCase();
     const selected = prescriptions.data?.find((rx) => rx._id === selectedId);
+    const tabs = STATUS_TABS.map((value) => ({ value, label: t(`prescriptions.tabs.${value}`) }));
 
     return (
         <div className="stack">
             <VerificationBanner profile={profile} />
             {issuedFor && (
                 <Alert tone="success" icon={CheckCircle2}>
-                    Prescription issued. {issuedFor} has been notified.
+                    {t("prescriptions.issued", { name: issuedFor })}
                 </Alert>
             )}
             <Card>
                 <div className="stack">
                     <div className="dr-shrink">
-                        <Tabs tabs={STATUS_TABS} value={status} onChange={setStatus} label="Prescription status" />
+                        <Tabs tabs={tabs} value={status} onChange={setStatus} label={t("prescriptions.statusTabs")} />
                     </div>
                     <div className="row" style={{ gap: "var(--space-2)", flexWrap: "nowrap", maxWidth: 360 }}>
                         <Search size={18} aria-hidden className="muted" />
                         <label htmlFor="rx-search" className="visually-hidden">
-                            Search by patient, diagnosis or medicine
+                            {t("prescriptions.searchLabel")}
                         </label>
                         <input
                             id="rx-search"
                             className="input"
                             type="search"
-                            placeholder="Patient, diagnosis or medicine"
+                            placeholder={t("prescriptions.searchPlaceholder")}
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
@@ -143,8 +142,8 @@ const PrescriptionsContent = ({ profile }) => {
                         empty={
                             <EmptyState
                                 icon={ClipboardList}
-                                title="No prescriptions yet"
-                                description="After you complete a consultation, write its prescription from the appointment."
+                                title={t("prescriptions.emptyTitle")}
+                                description={t("prescriptions.emptyDescription")}
                             />
                         }
                     >
@@ -153,13 +152,13 @@ const PrescriptionsContent = ({ profile }) => {
                                 (rx) =>
                                     (status === "ALL" || rx.status === status) &&
                                     (!term ||
-                                        patientName(rx.patientId).toLowerCase().includes(term) ||
+                                        patientName(rx.patientId, t).toLowerCase().includes(term) ||
                                         rx.diagnosis.toLowerCase().includes(term) ||
                                         rx.medicines.some((m) => m.name.toLowerCase().includes(term)))
                             );
 
                             if (visible.length === 0) {
-                                return <EmptyState icon={ClipboardList} title="No prescriptions match" />;
+                                return <EmptyState icon={ClipboardList} title={t("prescriptions.noMatches")} />;
                             }
 
                             return (
@@ -170,10 +169,14 @@ const PrescriptionsContent = ({ profile }) => {
                                                 type="button"
                                                 className="dr-option"
                                                 onClick={() => setSelectedId(rx._id)}
-                                                aria-label={`View prescription for ${patientName(rx.patientId)}, ${formatDate(rx.prescriptionDate)}: ${rx.diagnosis}`}
+                                                aria-label={t("prescriptions.viewAria", {
+                                                    name: patientName(rx.patientId, t),
+                                                    date: formatDate(rx.prescriptionDate),
+                                                    diagnosis: rx.diagnosis,
+                                                })}
                                             >
                                                 <span className="stack-sm" style={{ gap: 2, minWidth: 0 }}>
-                                                    <strong>{patientName(rx.patientId)}</strong>
+                                                    <strong>{patientName(rx.patientId, t)}</strong>
                                                     <span>{rx.diagnosis}</span>
                                                     <span className="subtle">
                                                         {rx.medicines.map((m) => m.name).join(", ")}
@@ -197,17 +200,21 @@ const PrescriptionsContent = ({ profile }) => {
     );
 };
 
-export const PrescriptionsPage = () => (
-    <>
-        <PageHeader
-            title="Prescriptions"
-            description="Everything you've prescribed. Mark a course completed or cancel it if it should stop."
-            actions={
-                <Link to="/doctor/prescriptions/new" className="btn btn-primary">
-                    <ClipboardPen size={18} aria-hidden /> Write prescription
-                </Link>
-            }
-        />
-        <ProfileGate>{(profile) => <PrescriptionsContent profile={profile} />}</ProfileGate>
-    </>
-);
+export const PrescriptionsPage = () => {
+    const { t } = useTranslation("doctor");
+
+    return (
+        <>
+            <PageHeader
+                title={t("prescriptions.title")}
+                description={t("prescriptions.description")}
+                actions={
+                    <Link to="/doctor/prescriptions/new" className="btn btn-primary">
+                        <ClipboardPen size={18} aria-hidden /> {t("appointment.writePrescription")}
+                    </Link>
+                }
+            />
+            <ProfileGate>{(profile) => <PrescriptionsContent profile={profile} />}</ProfileGate>
+        </>
+    );
+};

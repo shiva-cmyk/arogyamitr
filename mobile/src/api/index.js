@@ -36,6 +36,8 @@ export const orEmpty = async (promise, fallback) => {
 
 export const endpoints = {
     me: () => api("/auth/me"),
+    // Returns { user }.
+    updatePreferences: (preferences) => api("/auth/preferences", { method: "PUT", body: preferences }),
     profile: () => orEmpty(api("/patients/profile"), null),
     createEmptyProfile: () => api("/patients/profile", { method: "POST", body: {} }),
     appointments: () => orEmpty(api("/appointments/my"), []),

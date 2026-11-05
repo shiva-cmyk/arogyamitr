@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Pill } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
 
 import { formatDate } from "../../lib/format";
 import { Badge, Card, EmptyState, QueryState } from "../../components/ui";
@@ -9,19 +10,24 @@ const isToday = (date) => new Date(date).toDateString() === new Date().toDateStr
 
 // Dashboard summary: the next dose and how today is going.
 export const MedicinesCard = () => {
+    const { t } = useTranslation("care");
     const medications = useMedications({ refetchInterval: 60000 });
 
     return (
-        <Card title="Medicines" actions={<Link to="/patient/medicines">Open</Link>}>
+        <Card title={t("medicines.card.title")} actions={<Link to="/patient/medicines">{t("common:actions.open")}</Link>}>
             <QueryState
                 query={medications}
                 isEmpty={(data) => !data || data.schedules.length === 0}
                 empty={
                     <EmptyState
                         icon={Pill}
-                        title="No medicines yet"
-                        description="Prescribed medicines appear here with reminders."
-                        action={<Link className="btn btn-secondary btn-sm" to="/patient/medicines">Add a medicine</Link>}
+                        title={t("medicines.card.emptyTitle")}
+                        description={t("medicines.card.emptyText")}
+                        action={
+                            <Link className="btn btn-secondary btn-sm" to="/patient/medicines">
+                                {t("medicines.card.addMedicine")}
+                            </Link>
+                        }
                     />
                 }
             >
@@ -29,23 +35,45 @@ export const MedicinesCard = () => {
                     <div className="stack-sm">
                         {summary.due > 0 && (
                             <div className="row-between">
-                                <strong>{summary.due === 1 ? "1 dose is due now" : `${summary.due} doses are due now`}</strong>
-                                <Link className="btn btn-primary btn-sm" to="/patient/medicines">Mark taken</Link>
+                                <strong>{t("medicines.card.dueNow", { count: summary.due })}</strong>
+                                <Link className="btn btn-primary btn-sm" to="/patient/medicines">
+                                    {t("medicines.card.markTaken")}
+                                </Link>
                             </div>
                         )}
                         {nextDose ? (
                             <span>
-                                Next: <strong>{nextDose.name}</strong> {nextDose.dosage}{" "}
-                                {isToday(nextDose.scheduledFor) ? "today" : `on ${formatDate(nextDose.scheduledFor)}`} at {nextDose.time}
+                                {isToday(nextDose.scheduledFor) ? (
+                                    <Trans
+                                        t={t}
+                                        i18nKey="medicines.card.nextToday"
+                                        values={{ name: nextDose.name, dosage: nextDose.dosage || "", time: nextDose.time }}
+                                        components={{ strong: <strong /> }}
+                                    />
+                                ) : (
+                                    <Trans
+                                        t={t}
+                                        i18nKey="medicines.card.nextOnDate"
+                                        values={{
+                                            name: nextDose.name,
+                                            dosage: nextDose.dosage || "",
+                                            date: formatDate(nextDose.scheduledFor),
+                                            time: nextDose.time,
+                                        }}
+                                        components={{ strong: <strong /> }}
+                                    />
+                                )}
                             </span>
                         ) : (
-                            <span className="subtle">No more doses scheduled.</span>
+                            <span className="subtle">{t("medicines.card.noMoreDoses")}</span>
                         )}
                         {summary.total > 0 && (
                             <div className="row" style={{ gap: 6 }}>
-                                <Badge tone="success">{summary.taken} taken</Badge>
-                                {summary.missed > 0 && <Badge tone="danger">{summary.missed} missed</Badge>}
-                                <span className="subtle">of {summary.total} today</span>
+                                <Badge tone="success">{t("medicines.takenCount", { count: summary.taken })}</Badge>
+                                {summary.missed > 0 && (
+                                    <Badge tone="danger">{t("medicines.missedCount", { count: summary.missed })}</Badge>
+                                )}
+                                <span className="subtle">{t("medicines.card.ofTotalToday", { count: summary.total })}</span>
                             </div>
                         )}
                     </div>

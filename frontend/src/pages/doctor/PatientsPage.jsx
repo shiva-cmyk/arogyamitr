@@ -1,23 +1,26 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Search, Users } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { formatDate } from "../../lib/format";
 import { Badge, Card, EmptyState, PageHeader, QueryState } from "../../components/ui";
 import { PatientSummary, ProfileGate } from "./shared";
-import { SCOPE_LABELS, daysUntil, idOf, patientName, usePatients } from "./doctorData";
+import { daysUntil, idOf, patientName, scopeLabel, usePatients } from "./doctorData";
 
 export const ExpiryBadge = ({ expiresAt }) => {
+    const { t } = useTranslation("doctor");
     const days = daysUntil(expiresAt);
     const tone = days <= 3 ? "danger" : days <= 7 ? "warning" : undefined;
     return (
         <Badge tone={tone}>
-            {days <= 1 ? "Access ends today" : `Access for ${days} more days`}
+            {days <= 1 ? t("patients.accessEndsToday") : t("patients.accessDaysLeft", { count: days })}
         </Badge>
     );
 };
 
 const PatientsContent = () => {
+    const { t } = useTranslation("doctor");
     const patients = usePatients();
     const [search, setSearch] = useState("");
     const term = search.trim().toLowerCase();
@@ -28,13 +31,13 @@ const PatientsContent = () => {
                 <div className="row" style={{ gap: "var(--space-2)", flexWrap: "nowrap", maxWidth: 360 }}>
                     <Search size={18} aria-hidden className="muted" />
                     <label htmlFor="patient-search" className="visually-hidden">
-                        Search patients
+                        {t("patients.searchLabel")}
                     </label>
                     <input
                         id="patient-search"
                         className="input"
                         type="search"
-                        placeholder="Search by name"
+                        placeholder={t("patients.searchPlaceholder")}
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                     />
@@ -44,18 +47,18 @@ const PatientsContent = () => {
                     empty={
                         <EmptyState
                             icon={Users}
-                            title="No patients are sharing records with you"
-                            description="Patients can share their records when booking, or from their consent settings. Access ends automatically when it expires or the patient revokes it."
+                            title={t("patients.emptyTitle")}
+                            description={t("patients.emptyDescription")}
                         />
                     }
                 >
                     {(grants) => {
                         const visible = grants.filter(
-                            (grant) => !term || patientName(grant.patientId).toLowerCase().includes(term)
+                            (grant) => !term || patientName(grant.patientId, t).toLowerCase().includes(term)
                         );
 
                         if (visible.length === 0) {
-                            return <EmptyState icon={Search} title={`No patients match “${search.trim()}”`} />;
+                            return <EmptyState icon={Search} title={t("patients.noMatches", { term: search.trim() })} />;
                         }
 
                         return (
@@ -72,15 +75,21 @@ const PatientsContent = () => {
                                                 <div className="dr-facts">
                                                     {grant.scopes.map((scope) => (
                                                         <Badge key={scope} tone="brand">
-                                                            {SCOPE_LABELS[scope] || scope}
+                                                            {scopeLabel(scope, t)}
                                                         </Badge>
                                                     ))}
                                                 </div>
-                                                {grant.purpose && <span className="subtle">Purpose: {grant.purpose}</span>}
+                                                {grant.purpose && (
+                                                    <span className="subtle">
+                                                        {t("patients.purpose", { purpose: grant.purpose })}
+                                                    </span>
+                                                )}
                                             </div>
                                             <div className="stack-sm" style={{ alignItems: "flex-end" }}>
                                                 <ExpiryBadge expiresAt={grant.expiresAt} />
-                                                <span className="subtle">until {formatDate(grant.expiresAt)}</span>
+                                                <span className="subtle">
+                                                    {t("patients.until", { date: formatDate(grant.expiresAt) })}
+                                                </span>
                                                 <ChevronRight size={18} aria-hidden className="muted" />
                                             </div>
                                         </Link>
@@ -95,12 +104,13 @@ const PatientsContent = () => {
     );
 };
 
-export const PatientsPage = () => (
-    <>
-        <PageHeader
-            title="My patients"
-            description="Patients who have shared their health records with you. You only see what each patient has allowed."
-        />
-        <ProfileGate>{() => <PatientsContent />}</ProfileGate>
-    </>
-);
+export const PatientsPage = () => {
+    const { t } = useTranslation("doctor");
+
+    return (
+        <>
+            <PageHeader title={t("patients.title")} description={t("patients.description")} />
+            <ProfileGate>{() => <PatientsContent />}</ProfileGate>
+        </>
+    );
+};

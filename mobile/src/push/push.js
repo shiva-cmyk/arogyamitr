@@ -7,6 +7,7 @@ import { Platform } from "react-native";
 
 import { endpoints } from "../api";
 import { EAS_PROJECT_ID, IS_EXPO_GO } from "../config";
+import i18n from "../i18n";
 
 const TOKEN_KEY = "am.expoPushToken";
 
@@ -25,13 +26,14 @@ Notifications.setNotificationHandler({
 // Android channels matching the backend's channelId. "critical" is used for
 // CRITICAL vital alerts and SOS updates: max importance, sound, vibration,
 // shown on the lock screen and allowed through Do Not Disturb if the user
-// permits it.
+// permits it. Names are shown in Android's settings, so they follow the
+// app language (re-applied when the language changes).
 export const setUpNotificationChannels = async () => {
     if (Platform.OS !== "android") return;
 
     await Promise.all([
         Notifications.setNotificationChannelAsync("critical", {
-            name: "Urgent health alerts and SOS",
+            name: i18n.t("settings:channels.critical"),
             importance: Notifications.AndroidImportance.MAX,
             sound: "default",
             vibrationPattern: [0, 500, 250, 500, 250, 500],
@@ -40,34 +42,33 @@ export const setUpNotificationChannels = async () => {
             lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
         }),
         Notifications.setNotificationChannelAsync("alerts", {
-            name: "Important updates",
+            name: i18n.t("settings:channels.alerts"),
             importance: Notifications.AndroidImportance.HIGH,
             sound: "default",
             enableVibrate: true,
         }),
         Notifications.setNotificationChannelAsync("default", {
-            name: "General",
+            name: i18n.t("settings:channels.general"),
             importance: Notifications.AndroidImportance.DEFAULT,
         }),
     ]);
 };
 
 // Asks permission, gets the Expo push token and registers it with the
-// backend. Returns { token } or { error } (never throws).
+// backend. Returns { token }, { errorKey } (the app's own message, an i18n
+// key) or { error } (a message from the OS or server). Never throws.
 export const registerForPush = async () => {
     try {
         await setUpNotificationChannels();
 
-        if (!Device.isDevice) return { error: "Push notifications need a real phone." };
-        if (IS_EXPO_GO && Platform.OS === "android") {
-            return { error: "Expo Go on Android can't receive push notifications. Use the development build." };
-        }
+        if (!Device.isDevice) return { errorKey: "settings:push.notDevice" };
+        if (IS_EXPO_GO && Platform.OS === "android") return { errorKey: "settings:push.expoGoAndroid" };
 
         let { status } = await Notifications.getPermissionsAsync();
         if (status !== "granted") ({ status } = await Notifications.requestPermissionsAsync());
-        if (status !== "granted") return { error: "Notifications are turned off for Arogya Mitra." };
+        if (status !== "granted") return { errorKey: "settings:push.permissionOff" };
 
-        if (!EAS_PROJECT_ID) return { error: "Push is not configured for this build (missing EAS project id)." };
+        if (!EAS_PROJECT_ID) return { errorKey: "settings:push.notConfigured" };
 
         const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: EAS_PROJECT_ID });
         await endpoints.registerDevice(Platform.OS, token);
@@ -75,7 +76,7 @@ export const registerForPush = async () => {
 
         return { token };
     } catch (error) {
-        return { error: error?.message || "Couldn't turn on notifications." };
+        return error?.message ? { error: error.message } : { errorKey: "settings:push.failed" };
     }
 };
 

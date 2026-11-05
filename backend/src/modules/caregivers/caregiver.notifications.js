@@ -1,10 +1,14 @@
 // Tells a patient's caregivers about events they signed up for. Like every
 // notification trigger, these never throw: a failed caregiver alert must
 // not undo the SOS, reading or sweep that caused it.
+//
+// Texts are i18n messages rendered in each caregiver's own language; the
+// recipients' languages are loaded in one query, not one per caregiver.
 const { CaregiverLink, CaregiverAlert } = require("./caregiver.model");
 const Patient = require("../patients/patient.model");
 const User = require("../auth/auth.model");
 const { notify } = require("../notifications/notification.service");
+const { msg, isMessage, languagesFor } = require("../../i18n");
 
 // Accepted (so caregiverUserId is set) and not expired.
 const activeLinkFilter = (now = new Date()) => ({
@@ -24,14 +28,20 @@ const claimOnce = async (key, patientId) => {
     }
 };
 
+// The patient's name, or a translatable stand-in.
 const patientName = async (patientId) => {
     const patient = await Patient.findById(patientId).select("userId").lean();
     const user = patient && (await User.findById(patient.userId).select("name").lean());
-    return user?.name || "Someone you care for";
+    return user?.name || msg("caregiver.someoneYouCareFor");
 };
 
-// payload: { type, title, body?, priority?, data? }. `title` may be a
-// function of the patient's name.
+// Adds the patient's name to a message's params ({{name}}).
+const withName = (value, name) =>
+    isMessage(value) ? msg(value.key, { ...(value.params || {}), name }) : value;
+
+// payload: { type, title, body?, priority?, data? }. `title` and `body` are
+// i18n messages (or plain strings); messages get the patient's name as
+// {{name}}.
 const notifyCaregivers = async (
     patientId,
     scope,
@@ -57,17 +67,22 @@ const notifyCaregivers = async (
         if (dedupeKey && !(await claimOnce(dedupeKey, patientId))) return 0;
 
         const name = await patientName(patientId);
-        const title = typeof payload.title === "function" ? payload.title(name) : payload.title;
-        const body = typeof payload.body === "function" ? payload.body(name) : payload.body;
+        const title = withName(payload.title, name);
+        const body = withName(payload.body, name);
+        const languages = await languagesFor(recipients);
 
         for (const userId of recipients) {
-            await notify(userId, {
-                type: payload.type,
-                title,
-                body,
-                priority: payload.priority,
-                data: { patientId, caregiver: true, ...(payload.data || {}) },
-            });
+            await notify(
+                userId,
+                {
+                    type: payload.type,
+                    title,
+                    body,
+                    priority: payload.priority,
+                    data: { patientId, caregiver: true, ...(payload.data || {}) },
+                },
+                { language: languages.get(userId) }
+            );
         }
 
         return recipients.length;
@@ -82,25 +97,25 @@ const SOS_STEPS = {
         key: "raised",
         type: "CAREGIVER_SOS_RAISED",
         priority: "CRITICAL",
-        title: (name) => `🚨 ${name} raised an SOS`,
+        title: "caregiver.sos.raised.title",
     },
     HOSPITAL_ACCEPTED: {
         key: "accepted",
         type: "CAREGIVER_SOS_ACCEPTED",
         priority: "CRITICAL",
-        title: (name) => `A hospital accepted ${name}'s SOS`,
+        title: "caregiver.sos.accepted.title",
     },
     COMPLETED: {
         key: "completed",
         type: "CAREGIVER_SOS_COMPLETED",
         priority: "HIGH",
-        title: (name) => `${name}'s emergency is complete`,
+        title: "caregiver.sos.completed.title",
     },
     CANCELLED: {
         key: "cancelled",
         type: "CAREGIVER_SOS_CANCELLED",
         priority: "HIGH",
-        title: (name) => `${name}'s SOS was cancelled`,
+        title: "caregiver.sos.cancelled.title",
     },
 };
 
@@ -115,9 +130,11 @@ const notifyCaregiversOfEmergency = async (emergency) => {
 
         if (step.key === "raised" && raisedBy) {
             const guardian = await User.findById(raisedBy).select("name").lean();
-            body = (name) => `Raised by ${guardian?.name || "their guardian"} for ${name}.`;
+            body = msg("caregiver.sos.raisedByGuardian.body", {
+                guardian: guardian?.name || msg("caregiver.theirGuardian"),
+            });
         } else if (step.key === "raised") {
-            body = "Call them now. If you can't reach them, call 108 or 112.";
+            body = msg("caregiver.sos.raised.body");
         }
 
         return await notifyCaregivers(
@@ -125,7 +142,7 @@ const notifyCaregiversOfEmergency = async (emergency) => {
             "RECEIVE_SOS",
             {
                 type: step.type,
-                title: step.title,
+                title: msg(step.title),
                 body,
                 priority: step.priority,
                 data: { emergencyId: emergency._id, emergencyType: emergency.emergencyType },
@@ -141,17 +158,28 @@ const notifyCaregiversOfEmergency = async (emergency) => {
     }
 };
 
-const notifyCaregiversOfVitalAlert = (patientId, alert) =>
-    notifyCaregivers(patientId, "VIEW_ALERTS", {
+// The alert's text for any reader, e.g. "Blood pressure 190/125 mmHg is
+// outside the safe range" (alert.message keeps the English original).
+const vitalAlertMessage = (alert) =>
+    msg("vitals.alert.message", {
+        vital: msg(`vitals.type.${alert.type}`),
+        reading: alert.reading,
+    });
+
+const notifyCaregiversOfVitalAlert = (patientId, alert) => {
+    const critical = alert.severity === "CRITICAL";
+
+    return notifyCaregivers(patientId, "VIEW_ALERTS", {
         type: "CAREGIVER_VITAL_ALERT",
-        title: (name) => `${alert.severity === "CRITICAL" ? "Urgent: " : ""}${name}: ${alert.message}`,
-        body:
-            alert.severity === "CRITICAL"
-                ? "Check on them now. If they feel unwell, call 108 or 112."
-                : "You may want to check in with them.",
-        priority: alert.severity === "CRITICAL" ? "CRITICAL" : "HIGH",
+        title: msg(
+            critical ? "caregiver.vitalAlert.critical.title" : "caregiver.vitalAlert.warning.title",
+            { alert: vitalAlertMessage(alert) }
+        ),
+        body: msg(critical ? "caregiver.vitalAlert.critical.body" : "caregiver.vitalAlert.warning.body"),
+        priority: critical ? "CRITICAL" : "HIGH",
         data: { alertId: alert._id },
     });
+};
 
 const notifyCaregiversOfMissedDoses = (patientId, date, missedCount) =>
     notifyCaregivers(
@@ -159,8 +187,8 @@ const notifyCaregiversOfMissedDoses = (patientId, date, missedCount) =>
         "VIEW_MEDICATIONS",
         {
             type: "CAREGIVER_MISSED_DOSES",
-            title: (name) => `${name} has missed ${missedCount} doses today`,
-            body: "A gentle reminder from you may help.",
+            title: msg("caregiver.missedDoses.title", { count: missedCount }),
+            body: msg("caregiver.missedDoses.body"),
             priority: "HIGH",
             data: { date },
         },
@@ -173,4 +201,5 @@ module.exports = {
     notifyCaregiversOfEmergency,
     notifyCaregiversOfVitalAlert,
     notifyCaregiversOfMissedDoses,
+    vitalAlertMessage,
 };

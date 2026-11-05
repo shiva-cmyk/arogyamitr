@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { endpoints } from "../../api";
@@ -9,7 +10,16 @@ import { routeForNotification } from "../../push/push";
 import { useSocketEvent } from "../../realtime/socket";
 import { colors, radius, space, toneColors } from "../../theme";
 
+// Notification titles and bodies come from the server as stored.
+const itemLabelKey = (unread, urgent) => {
+    if (unread && urgent) return "inbox.itemUnreadUrgent";
+    if (unread) return "inbox.itemUnread";
+    if (urgent) return "inbox.itemUrgent";
+    return "inbox.item";
+};
+
 export default function Inbox() {
+    const { t } = useTranslation("care");
     const inbox = useApiData(() => endpoints.notifications(1));
     const items = inbox.data?.items || [];
     const unread = inbox.data?.unreadCount || 0;
@@ -42,11 +52,11 @@ export default function Inbox() {
     return (
         <Screen refreshing={inbox.refreshing} onRefresh={inbox.refresh}>
             {unread > 0 ? (
-                <Button title={`Mark all ${unread} as read`} variant="secondary" onPress={markAll} />
+                <Button title={t("inbox.markAll", { count: unread })} variant="secondary" onPress={markAll} />
             ) : null}
             {inbox.loading ? <Loading /> : null}
             {inbox.error ? <ErrorState error={inbox.error} onRetry={inbox.refresh} /> : null}
-            {!inbox.loading && items.length === 0 ? <Empty>No notifications yet.</Empty> : null}
+            {!inbox.loading && items.length === 0 ? <Empty>{t("inbox.empty")}</Empty> : null}
 
             {items.map((item) => {
                 const urgent = item.priority === "CRITICAL";
@@ -55,7 +65,11 @@ export default function Inbox() {
                         key={item._id}
                         onPress={() => open(item)}
                         accessibilityRole="button"
-                        accessibilityLabel={`${item.readAt ? "" : "Unread. "}${urgent ? "Urgent. " : ""}${item.title}. ${item.body || ""} ${formatRelative(item.createdAt)}`}
+                        accessibilityLabel={t(itemLabelKey(!item.readAt, urgent), {
+                            title: item.title,
+                            body: item.body || "",
+                            time: formatRelative(item.createdAt),
+                        })}
                         style={({ pressed }) => [
                             styles.item,
                             !item.readAt && styles.unread,

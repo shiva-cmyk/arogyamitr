@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
 const Session = require("./session.model");
 const User = require("./auth.model");
 const { logger } = require("../../utils/logger");
+const { normalizeLanguage } = require("../../i18n");
 
 const DURATION = /^(\d+)\s*(s|m|h|d)?$/i;
 const UNIT_SECONDS = { s: 1, m: 60, h: 3600, d: 86400 };
@@ -52,6 +53,7 @@ const publicUser = (user) => ({
     role: user.role,
     phone: user.phone,
     isActive: user.isActive,
+    preferredLanguage: normalizeLanguage(user.preferredLanguage),
 });
 
 // ---------- Access tokens ----------

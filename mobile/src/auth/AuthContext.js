@@ -4,7 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { apiClient, endpoints, onSessionExpired } from "../api";
 import { tokenStore } from "../api/tokenStore";
 import { registerBackgroundSync, unregisterBackgroundSync } from "../health/backgroundSync";
+import { appLanguage, restoreLanguage } from "../i18n/appLanguage";
 import { runHealthSync } from "../health/syncService";
+import { appError } from "../lib/errors";
 import { registerForPush, unregisterPush } from "../push/push";
 import { connectSocket, disconnectSocket } from "../realtime/socket";
 
@@ -17,6 +19,7 @@ const toUser = (raw) => ({
     email: raw.email,
     role: raw.role,
     phone: raw.phone,
+    preferredLanguage: raw.preferredLanguage || null,
 });
 
 export const AuthProvider = ({ children }) => {
@@ -33,17 +36,24 @@ export const AuthProvider = ({ children }) => {
         await AsyncStorage.setItem(USER_KEY, JSON.stringify(nextUser)).catch(() => {});
         connectSocket();
         // Side work; none of it may block the patient from using the app.
+        // The account's language applies after sign-in / restore, unless the
+        // patient picked one on this phone that the server hasn't saved yet.
+        restoreLanguage()
+            .catch(() => {})
+            .then(() => appLanguage.applyAccount(nextUser))
+            .catch(() => {});
         registerForPush().then(setPushStatus);
         registerBackgroundSync();
         runHealthSync({ reason: "sign-in" });
     }, []);
 
-    const endSession = useCallback(async (message) => {
+    // `noticeKey`: i18n key of the message shown on the sign-in screen.
+    const endSession = useCallback(async (noticeKey) => {
         disconnectSocket();
         await AsyncStorage.removeItem(USER_KEY).catch(() => {});
         setUser(null);
         setStatus("anonymous");
-        setNotice(message || null);
+        setNotice(noticeKey || null);
     }, []);
 
     // Restore a stored session. If the server can't be reached, carry on
@@ -80,7 +90,7 @@ export const AuthProvider = ({ children }) => {
     useEffect(
         () =>
             onSessionExpired(() => {
-                endSession("Your session has expired. Please sign in again.");
+                endSession("common:errors.sessionExpired");
             }),
         [endSession]
     );
@@ -92,9 +102,11 @@ export const AuthProvider = ({ children }) => {
 
             if (nextUser.role !== "PATIENT") {
                 await apiClient.logout();
-                const error = new Error("This app is for patients. Doctors and hospitals can use the Arogya Mitra website.");
-                error.status = 403;
-                throw error;
+                throw appError(
+                    "auth:errors.patientsOnly",
+                    "This app is for patients. Doctors and hospitals can use the Arogya Mitra website.",
+                    { status: 403 }
+                );
             }
 
             setNotice(null);
@@ -111,9 +123,28 @@ export const AuthProvider = ({ children }) => {
         await endSession(null);
     }, [endSession]);
 
+    // Merges changes (e.g. preferredLanguage) into the user and the offline cache.
+    const updateUser = useCallback((changes) => {
+        setUser((current) => {
+            if (!current) return current;
+            const next = { ...current, ...changes };
+            AsyncStorage.setItem(USER_KEY, JSON.stringify(next)).catch(() => {});
+            return next;
+        });
+    }, []);
+
     const value = useMemo(
-        () => ({ user, status, notice, pushStatus, login, logout, retryPush: () => registerForPush().then(setPushStatus) }),
-        [user, status, notice, pushStatus, login, logout]
+        () => ({
+            user,
+            status,
+            notice,
+            pushStatus,
+            login,
+            logout,
+            updateUser,
+            retryPush: () => registerForPush().then(setPushStatus),
+        }),
+        [user, status, notice, pushStatus, login, logout, updateUser]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

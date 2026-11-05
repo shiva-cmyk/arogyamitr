@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
     AlertTriangle,
     HeartHandshake,
@@ -14,7 +15,9 @@ import {
 
 import { api } from "../../lib/api";
 import { useActingFor } from "../../lib/actingFor";
-import { formatDate, formatRelative, humanize } from "../../lib/format";
+import { formatDate, formatRelative } from "../../lib/format";
+import { bloodGroupLabel, caregiverScopeLabel, genderLabel, statusLabel } from "../../lib/labels";
+import { vitalLabel } from "../../lib/vitals";
 import {
     Alert,
     Badge,
@@ -31,7 +34,8 @@ import {
 import { fieldErrors } from "./patientData";
 import {
     CAREGIVER_SCOPES,
-    SCOPE_LABEL,
+    RELATIONSHIPS,
+    relationshipLabel,
     useCaregivers,
     useDependants,
     useInvitations,
@@ -41,22 +45,28 @@ import {
 } from "./careData";
 import "./care.css";
 
-const DURATIONS = [
-    { value: "", label: "Until I stop it" },
-    { value: "30", label: "30 days" },
-    { value: "90", label: "3 months" },
-    { value: "365", label: "1 year" },
-];
+// Sharing durations in days ("" = until stopped); text in care.json
+// under `family.duration.*`.
+const DURATIONS = ["", "30", "90", "365"];
 
-const RELATIONSHIPS = ["Mother", "Father", "Son", "Daughter", "Spouse", "Sibling", "Grandparent", "Friend", "Other"];
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
-const ScopeBadges = ({ scopes }) => (
-    <div className="row" style={{ gap: 6 }}>
-        {scopes.map((scope) => (
-            <Badge key={scope} tone="brand">{SCOPE_LABEL[scope] || humanize(scope)}</Badge>
-        ))}
-    </div>
-);
+const ScopeBadges = ({ scopes }) => {
+    useTranslation();
+
+    return (
+        <div className="row" style={{ gap: 6 }}>
+            {scopes.map((scope) => (
+                <Badge key={scope} tone="brand">{caregiverScopeLabel(scope)}</Badge>
+            ))}
+        </div>
+    );
+};
+
+const useRelationshipOptions = () => {
+    const { t } = useTranslation("care");
+    return RELATIONSHIPS.map((r) => ({ value: r, label: relationshipLabel(t, r) }));
+};
 
 const useFamilyMutation = (mutationFn, onSuccess) => {
     const queryClient = useQueryClient();
@@ -73,6 +83,7 @@ const useFamilyMutation = (mutationFn, onSuccess) => {
 // ---------- Invitations to me ----------
 
 const Invitations = () => {
+    const { t } = useTranslation("care");
     const invitations = useInvitations();
     const respond = useFamilyMutation(({ id, action }) =>
         api(`/caregivers/invitations/${id}/${action}`, { method: "PUT" })
@@ -81,21 +92,29 @@ const Invitations = () => {
     if (!invitations.data?.length) return null;
 
     return (
-        <Card title="Invitations for you">
+        <Card title={t("family.invitations.title")}>
             {respond.isError && <Alert tone="danger">{respond.error.message}</Alert>}
             <ul className="stack-sm" style={{ listStyle: "none", margin: 0, padding: 0 }}>
                 {invitations.data.map((invite) => (
                     <li key={invite._id} className="list-item" style={{ flexWrap: "wrap", gap: "var(--space-3)" }}>
                         <div className="stack-sm" style={{ flex: 1, minWidth: 220 }}>
                             <strong>
-                                {invite.from.name} asked you to be their caregiver
-                                {invite.relationship ? ` (${invite.relationship})` : ""}
+                                {invite.relationship
+                                    ? t("family.invitations.askedWithRelationship", {
+                                          name: invite.from.name,
+                                          relationship: relationshipLabel(t, invite.relationship),
+                                      })
+                                    : t("family.invitations.asked", { name: invite.from.name })}
                             </strong>
-                            <span className="muted">You would be able to see:</span>
+                            <span className="muted">{t("family.invitations.wouldSee")}</span>
                             <ScopeBadges scopes={invite.scopes} />
                             <span className="subtle">
-                                {invite.durationDays ? `For ${invite.durationDays} days` : "Until either of you stops it"} · sent{" "}
-                                {formatRelative(invite.createdAt)}
+                                {invite.durationDays
+                                    ? t("family.invitations.forDaysSent", {
+                                          count: invite.durationDays,
+                                          time: formatRelative(invite.createdAt),
+                                      })
+                                    : t("family.invitations.untilStoppedSent", { time: formatRelative(invite.createdAt) })}
                             </span>
                         </div>
                         <div className="row" style={{ gap: "var(--space-2)" }}>
@@ -103,14 +122,14 @@ const Invitations = () => {
                                 loading={respond.isPending && respond.variables?.id === invite._id && respond.variables?.action === "accept"}
                                 onClick={() => respond.mutate({ id: invite._id, action: "accept" })}
                             >
-                                Accept
+                                {t("common:actions.accept")}
                             </Button>
                             <Button
                                 variant="secondary"
                                 onClick={() => respond.mutate({ id: invite._id, action: "decline" })}
                                 disabled={respond.isPending}
                             >
-                                Decline
+                                {t("common:actions.decline")}
                             </Button>
                         </div>
                     </li>
@@ -122,16 +141,8 @@ const Invitations = () => {
 
 // ---------- People I care for ----------
 
-const VITAL_LABEL = {
-    HEART_RATE: "Heart rate",
-    BLOOD_PRESSURE: "Blood pressure",
-    SPO2: "SpO₂",
-    BLOOD_GLUCOSE: "Sugar",
-    TEMPERATURE: "Temperature",
-    STEPS: "Steps",
-};
-
 const PersonCard = ({ person }) => {
+    const { t } = useTranslation("care");
     const emergency = person.activeEmergency;
     const doses = person.todayDoses;
 
@@ -140,11 +151,19 @@ const PersonCard = ({ person }) => {
             <div className="row-between">
                 <div className="stack-sm" style={{ gap: 2 }}>
                     <h3>{person.name}</h3>
-                    {person.relationship && <span className="subtle">You are their {person.relationship.toLowerCase()}</span>}
+                    {person.relationship && (
+                        <span className="subtle">
+                            {t("family.youAreTheir", { relationship: relationshipLabel(t, person.relationship).toLowerCase() })}
+                        </span>
+                    )}
                 </div>
                 {person.phone && (
-                    <a className="btn btn-secondary btn-sm" href={`tel:${person.phone}`} aria-label={`Call ${person.name}`}>
-                        <Phone size={16} aria-hidden /> Call
+                    <a
+                        className="btn btn-secondary btn-sm"
+                        href={`tel:${person.phone}`}
+                        aria-label={t("family.callPerson", { name: person.name })}
+                    >
+                        <Phone size={16} aria-hidden /> {t("common:actions.call")}
                     </a>
                 )}
             </div>
@@ -153,10 +172,14 @@ const PersonCard = ({ person }) => {
                 <div className="alert alert-danger" role="alert">
                     <Siren size={20} aria-hidden />
                     <div className="stack-sm">
-                        <strong>Active SOS · {humanize(emergency.status)}</strong>
+                        <strong>{t("family.sos.active", { status: statusLabel(emergency.status) })}</strong>
                         <span>
-                            {emergency.hospitalId?.hospitalName ? `${emergency.hospitalId.hospitalName} is handling it.` : "Finding a hospital."}{" "}
-                            Raised {formatRelative(emergency.createdAt)}.
+                            {emergency.hospitalId?.hospitalName
+                                ? t("family.sos.handledBy", {
+                                      hospital: emergency.hospitalId.hospitalName,
+                                      time: formatRelative(emergency.createdAt),
+                                  })
+                                : t("family.sos.findingHospital", { time: formatRelative(emergency.createdAt) })}
                         </span>
                     </div>
                 </div>
@@ -165,28 +188,32 @@ const PersonCard = ({ person }) => {
             <dl className="fact-list">
                 {person.openAlerts && (
                     <div>
-                        <dt>Health alerts</dt>
+                        <dt>{t("family.person.healthAlerts")}</dt>
                         <dd>
                             {person.openAlerts.length ? (
-                                <Badge tone="danger">{person.openAlerts.length} open</Badge>
+                                <Badge tone="danger">{t("family.person.openAlerts", { count: person.openAlerts.length })}</Badge>
                             ) : (
-                                <Badge tone="success">None</Badge>
+                                <Badge tone="success">{t("common:state.none")}</Badge>
                             )}
                         </dd>
                     </div>
                 )}
                 {doses && (
                     <div>
-                        <dt>Medicines today</dt>
+                        <dt>{t("family.person.medicinesToday")}</dt>
                         <dd>
-                            {doses.total ? `${doses.taken} of ${doses.total} taken` : "None scheduled"}
-                            {doses.missed > 0 && <> · <span style={{ color: "var(--danger-700)" }}>{doses.missed} missed</span></>}
+                            {doses.total
+                                ? t("family.person.takenOfTotal", { taken: doses.taken, total: doses.total })
+                                : t("family.person.noneScheduled")}
+                            {doses.missed > 0 && (
+                                <> · <span style={{ color: "var(--danger-700)" }}>{t("medicines.missedCount", { count: doses.missed })}</span></>
+                            )}
                         </dd>
                     </div>
                 )}
                 {(person.latestVitals || []).slice(0, 3).map((vital) => (
                     <div key={vital.type}>
-                        <dt>{VITAL_LABEL[vital.type] || humanize(vital.type)}</dt>
+                        <dt>{vitalLabel(vital.type)}</dt>
                         <dd>
                             {vitalText(vital)} <span className="subtle">{formatRelative(vital.measuredAt)}</span>
                         </dd>
@@ -195,24 +222,25 @@ const PersonCard = ({ person }) => {
             </dl>
 
             <Link className="btn btn-primary" to={`/patient/family/people/${person.patientId}`}>
-                See details
+                {t("family.person.seeDetails")}
             </Link>
         </article>
     );
 };
 
 const PeopleICareFor = () => {
+    const { t } = useTranslation("care");
     const people = usePeople();
 
     return (
-        <Card title="People you care for">
+        <Card title={t("family.people.title")}>
             <QueryState
                 query={people}
                 empty={
                     <EmptyState
                         icon={HeartHandshake}
-                        title="No one yet"
-                        description="When a family member invites you as their caregiver and you accept, they appear here."
+                        title={t("family.people.emptyTitle")}
+                        description={t("family.people.emptyText")}
                     />
                 }
             >
@@ -231,6 +259,8 @@ const PeopleICareFor = () => {
 // ---------- Dependants ----------
 
 const AddDependantModal = ({ onClose }) => {
+    const { t } = useTranslation("care");
+    const relationshipOptions = useRelationshipOptions();
     const [form, setForm] = useState({ name: "", relationship: "Mother", dateOfBirth: "", gender: "", bloodGroup: "", allergies: "" });
     const set = (field) => (event) => setForm((f) => ({ ...f, [field]: event.target.value }));
 
@@ -253,31 +283,43 @@ const AddDependantModal = ({ onClose }) => {
 
     return (
         <Modal
-            title="Add a family member"
+            title={t("family.dependants.addTitle")}
             onClose={onClose}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
-                    <Button loading={create.isPending} onClick={() => create.mutate()}>Add</Button>
+                    <Button variant="secondary" onClick={onClose}>{t("common:actions.cancel")}</Button>
+                    <Button loading={create.isPending} onClick={() => create.mutate()}>{t("common:actions.add")}</Button>
                 </>
             }
         >
-            <p className="muted">
-                For someone without their own phone, like an elderly parent or a child. You manage their health
-                record and can book, upload reports, log vitals and medicines, or raise an SOS for them.
-            </p>
+            <p className="muted">{t("family.dependants.addIntro")}</p>
             {create.isError && !Object.keys(errors).length && <Alert tone="danger">{create.error.message}</Alert>}
-            <TextField label="Full name" value={form.name} onChange={set("name")} error={errors.name} required />
-            <Select label="They are your" value={form.relationship} onChange={set("relationship")} options={RELATIONSHIPS.map((r) => ({ value: r, label: r }))} error={errors.relationship} />
-            <TextField label="Date of birth" type="date" value={form.dateOfBirth} onChange={set("dateOfBirth")} error={errors.dateOfBirth} />
-            <Select label="Gender" placeholder="Not specified" value={form.gender} onChange={set("gender")} options={["FEMALE", "MALE", "OTHER"]} error={errors.gender} />
-            <Select label="Blood group" placeholder="Not known" value={form.bloodGroup} onChange={set("bloodGroup")} options={["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((b) => ({ value: b, label: b }))} error={errors.bloodGroup} />
-            <TextField label="Allergies" hint="Separate with commas" value={form.allergies} onChange={set("allergies")} error={errors.allergies} />
+            <TextField label={t("family.dependants.fullName")} value={form.name} onChange={set("name")} error={errors.name} required />
+            <Select label={t("family.theyAreYour")} value={form.relationship} onChange={set("relationship")} options={relationshipOptions} error={errors.relationship} />
+            <TextField label={t("family.dependants.dateOfBirth")} type="date" value={form.dateOfBirth} onChange={set("dateOfBirth")} error={errors.dateOfBirth} />
+            <Select
+                label={t("family.dependants.gender")}
+                placeholder={t("family.dependants.genderNotSpecified")}
+                value={form.gender}
+                onChange={set("gender")}
+                options={["FEMALE", "MALE", "OTHER"].map((g) => ({ value: g, label: genderLabel(g) }))}
+                error={errors.gender}
+            />
+            <Select
+                label={t("family.dependants.bloodGroup")}
+                placeholder={t("family.dependants.bloodGroupUnknown")}
+                value={form.bloodGroup}
+                onChange={set("bloodGroup")}
+                options={BLOOD_GROUPS.map((b) => ({ value: b, label: bloodGroupLabel(b) }))}
+                error={errors.bloodGroup}
+            />
+            <TextField label={t("family.dependants.allergies")} hint={t("family.dependants.allergiesHint")} value={form.allergies} onChange={set("allergies")} error={errors.allergies} />
         </Modal>
     );
 };
 
 const Dependants = () => {
+    const { t } = useTranslation("care");
     const dependants = useDependants();
     const actingFor = useActingFor();
     const switchTo = useSwitchActingFor();
@@ -286,10 +328,10 @@ const Dependants = () => {
 
     return (
         <Card
-            title="Family members you manage"
+            title={t("family.dependants.title")}
             actions={
                 <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
-                    <UserPlus size={16} aria-hidden /> Add
+                    <UserPlus size={16} aria-hidden /> {t("common:actions.add")}
                 </Button>
             }
         >
@@ -298,8 +340,8 @@ const Dependants = () => {
                 empty={
                     <EmptyState
                         icon={UsersRound}
-                        title="No family members added"
-                        description="Add a parent or child who doesn't use the app, and manage their care from your account."
+                        title={t("family.dependants.emptyTitle")}
+                        description={t("family.dependants.emptyText")}
                     />
                 }
             >
@@ -312,14 +354,19 @@ const Dependants = () => {
                                     <div className="stack-sm" style={{ gap: 2, flex: 1, minWidth: 180 }}>
                                         <strong>{dependant.name}</strong>
                                         <span className="subtle">
-                                            {[dependant.relationship, dependant.bloodGroup, dependant.dateOfBirth && `Born ${formatDate(dependant.dateOfBirth)}`]
+                                            {[
+                                                relationshipLabel(t, dependant.relationship),
+                                                dependant.bloodGroup && bloodGroupLabel(dependant.bloodGroup),
+                                                dependant.dateOfBirth &&
+                                                    t("family.dependants.born", { date: formatDate(dependant.dateOfBirth) }),
+                                            ]
                                                 .filter(Boolean)
                                                 .join(" · ")}
                                         </span>
                                     </div>
                                     {active ? (
                                         <Button variant="secondary" onClick={() => switchTo(null)}>
-                                            Stop acting for them
+                                            {t("family.dependants.stopActing")}
                                         </Button>
                                     ) : (
                                         <Button
@@ -328,7 +375,8 @@ const Dependants = () => {
                                                 navigate("/patient");
                                             }}
                                         >
-                                            <UserRoundCheck size={18} aria-hidden /> Act for {dependant.name.split(" ")[0]}
+                                            <UserRoundCheck size={18} aria-hidden />{" "}
+                                            {t("family.dependants.actFor", { name: dependant.name.split(" ")[0] })}
                                         </Button>
                                     )}
                                 </li>
@@ -345,6 +393,8 @@ const Dependants = () => {
 // ---------- My caregivers ----------
 
 const InviteModal = ({ onClose }) => {
+    const { t } = useTranslation("care");
+    const relationshipOptions = useRelationshipOptions();
     const [form, setForm] = useState({
         email: "",
         relationship: "Daughter",
@@ -375,45 +425,49 @@ const InviteModal = ({ onClose }) => {
 
     return (
         <Modal
-            title="Invite a caregiver"
+            title={t("family.invite.title")}
             onClose={onClose}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button variant="secondary" onClick={onClose}>{t("common:actions.cancel")}</Button>
                     <Button loading={send.isPending} disabled={!form.scopes.length} onClick={() => send.mutate()}>
-                        <Mail size={16} aria-hidden /> Send invitation
+                        <Mail size={16} aria-hidden /> {t("family.invite.send")}
                     </Button>
                 </>
             }
         >
-            <p className="muted">
-                They sign in to Arogya Mitra with this email (or sign up as a patient) and accept. You can stop sharing at any time,
-                and every time they look is shown in your access log.
-            </p>
+            <p className="muted">{t("family.invite.intro")}</p>
             {send.isError && !Object.keys(errors).length && <Alert tone="danger">{send.error.message}</Alert>}
-            <TextField label="Their email" type="email" autoComplete="off" value={form.email} onChange={set("email")} error={errors.email} required />
-            <Select label="They are your" value={form.relationship} onChange={set("relationship")} options={RELATIONSHIPS.map((r) => ({ value: r, label: r }))} />
+            <TextField label={t("family.invite.email")} type="email" autoComplete="off" value={form.email} onChange={set("email")} error={errors.email} required />
+            <Select label={t("family.theyAreYour")} value={form.relationship} onChange={set("relationship")} options={relationshipOptions} />
             <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0 }}>
-                <legend style={{ fontWeight: 600, marginBottom: "var(--space-2)" }}>What they can see</legend>
+                <legend style={{ fontWeight: 600, marginBottom: "var(--space-2)" }}>{t("family.invite.whatTheyCanSee")}</legend>
                 <div className="scope-options">
                     {CAREGIVER_SCOPES.map((scope) => (
-                        <label key={scope.value} className="scope-option">
-                            <input type="checkbox" checked={form.scopes.includes(scope.value)} onChange={() => toggleScope(scope.value)} />
+                        <label key={scope} className="scope-option">
+                            <input type="checkbox" checked={form.scopes.includes(scope)} onChange={() => toggleScope(scope)} />
                             <span className="stack-sm" style={{ gap: 2 }}>
-                                <strong>{scope.label}</strong>
-                                <span className="subtle">{scope.help}</span>
+                                <strong>{t(`scopes.${scope}.label`)}</strong>
+                                <span className="subtle">{t(`scopes.${scope}.help`)}</span>
                             </span>
                         </label>
                     ))}
                 </div>
                 {errors.scopes && <span className="error" role="alert">{errors.scopes}</span>}
             </fieldset>
-            <Select label="For how long" value={form.duration} onChange={set("duration")} options={DURATIONS} error={errors.durationDays} />
+            <Select
+                label={t("family.invite.howLong")}
+                value={form.duration}
+                onChange={set("duration")}
+                options={DURATIONS.map((value) => ({ value, label: t(`family.duration.${value || "untilStopped"}`) }))}
+                error={errors.durationDays}
+            />
         </Modal>
     );
 };
 
 const MyCaregivers = () => {
+    const { t } = useTranslation("care");
     const caregivers = useCaregivers();
     const [inviting, setInviting] = useState(false);
     const [ending, setEnding] = useState(null);
@@ -427,10 +481,10 @@ const MyCaregivers = () => {
 
     return (
         <Card
-            title="Your caregivers"
+            title={t("family.caregivers.title")}
             actions={
                 <Button size="sm" onClick={() => setInviting(true)}>
-                    <UserPlus size={16} aria-hidden /> Invite
+                    <UserPlus size={16} aria-hidden /> {t("family.caregivers.invite")}
                 </Button>
             }
         >
@@ -440,8 +494,8 @@ const MyCaregivers = () => {
                 empty={
                     <EmptyState
                         icon={HeartHandshake}
-                        title="No caregivers yet"
-                        description="Invite a family member to get your SOS alerts, check your vitals or help with medicines."
+                        title={t("family.caregivers.emptyTitle")}
+                        description={t("family.caregivers.emptyText")}
                     />
                 }
             >
@@ -453,27 +507,31 @@ const MyCaregivers = () => {
                                     <div className="stack-sm" style={{ gap: 4, flex: 1, minWidth: 220 }}>
                                         <div className="row" style={{ gap: "var(--space-2)" }}>
                                             <strong>{link.caregiverUserId?.name || link.inviteeEmail}</strong>
-                                            {link.relationship && <span className="muted">{link.relationship}</span>}
+                                            {link.relationship && (
+                                                <span className="muted">{relationshipLabel(t, link.relationship)}</span>
+                                            )}
                                             <StatusBadge status={link.effectiveStatus} />
                                         </div>
                                         <ScopeBadges scopes={link.scopes} />
                                         <span className="subtle">
                                             {link.effectiveStatus === "PENDING"
-                                                ? `Invitation sent to ${link.inviteeEmail}`
+                                                ? t("family.caregivers.invitationSentTo", { email: link.inviteeEmail })
                                                 : link.expiresAt
-                                                    ? `Until ${formatDate(link.expiresAt)}`
-                                                    : "Until you stop it"}
+                                                    ? t("family.caregivers.until", { date: formatDate(link.expiresAt) })
+                                                    : t("family.caregivers.untilYouStop")}
                                         </span>
                                     </div>
                                     <Button variant="secondary" size="sm" onClick={() => setEnding(link)}>
-                                        {link.effectiveStatus === "PENDING" ? "Cancel invitation" : "Stop sharing"}
+                                        {link.effectiveStatus === "PENDING"
+                                            ? t("family.caregivers.cancelInvitation")
+                                            : t("family.caregivers.stopSharing")}
                                     </Button>
                                 </li>
                             ))}
                         </ul>
                         {past.length > 0 && (
                             <details>
-                                <summary>Past ({past.length})</summary>
+                                <summary>{t("family.caregivers.past", { count: past.length })}</summary>
                                 <ul className="stack-sm" style={{ listStyle: "none", margin: "var(--space-3) 0 0", padding: 0 }}>
                                     {past.map((link) => (
                                         <li key={link._id} className="list-item">
@@ -490,21 +548,19 @@ const MyCaregivers = () => {
             {inviting && <InviteModal onClose={() => setInviting(false)} />}
             {ending && (
                 <Modal
-                    title="Stop sharing?"
+                    title={t("family.stop.title")}
                     onClose={() => setEnding(null)}
                     footer={
                         <>
-                            <Button variant="secondary" onClick={() => setEnding(null)}>Keep</Button>
+                            <Button variant="secondary" onClick={() => setEnding(null)}>{t("family.stop.keep")}</Button>
                             <Button variant="danger" loading={revoke.isPending} onClick={() => revoke.mutate(ending._id)}>
-                                Stop now
+                                {t("family.stop.confirm")}
                             </Button>
                         </>
                     }
                 >
                     {revoke.isError && <Alert tone="danger">{revoke.error.message}</Alert>}
-                    <p>
-                        {ending.caregiverUserId?.name || ending.inviteeEmail} will immediately stop seeing your information and receiving your alerts.
-                    </p>
+                    <p>{t("family.stop.text", { name: ending.caregiverUserId?.name || ending.inviteeEmail })}</p>
                 </Modal>
             )}
         </Card>
@@ -512,17 +568,15 @@ const MyCaregivers = () => {
 };
 
 export const FamilyPage = () => {
+    const { t } = useTranslation("care");
     const actingFor = useActingFor();
 
     return (
         <div className="stack">
-            <PageHeader
-                title="Family & caregivers"
-                description="Share your health updates with family, look after people who share theirs with you, and manage care for parents or children."
-            />
+            <PageHeader title={t("family.title")} description={t("family.description")} />
             {actingFor && (
-                <Alert tone="info" icon={AlertTriangle} title="This page is always about you">
-                    Caregivers and invitations here are your own, even while you act for {actingFor.name}.
+                <Alert tone="info" icon={AlertTriangle} title={t("family.actingAlert.title")}>
+                    {t("family.actingAlert.text", { name: actingFor.name })}
                 </Alert>
             )}
             <Invitations />

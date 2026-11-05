@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import { CalendarDays } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import "./hospital.css";
 import { api } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
+import { statusLabel } from "../../lib/labels";
 import {
     Button,
     Card,
@@ -21,14 +23,6 @@ import { ConfirmDialog } from "./ConfirmDialog";
 const APPOINTMENTS_KEY = ["hospital", "appointments"];
 const STATUSES = ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED", "REJECTED"];
 
-const LABELS = {
-    PENDING: "Pending",
-    CONFIRMED: "Confirmed",
-    COMPLETED: "Completed",
-    CANCELLED: "Cancelled",
-    REJECTED: "Rejected",
-};
-
 // Changes the hospital is allowed to make from each status.
 const ACTIONS = {
     PENDING: ["CONFIRMED", "REJECTED", "CANCELLED"],
@@ -36,12 +30,23 @@ const ACTIONS = {
 };
 
 const ACTION_COPY = {
-    CONFIRMED: { button: "Confirm", variant: "primary" },
-    REJECTED: { button: "Reject", variant: "secondary", title: "Reject this appointment request?", confirm: "Reject request" },
-    CANCELLED: { button: "Cancel", variant: "ghost", title: "Cancel this appointment?", confirm: "Cancel appointment" },
+    CONFIRMED: { buttonKey: "appointments.actions.confirm", variant: "primary" },
+    REJECTED: {
+        buttonKey: "appointments.actions.reject",
+        variant: "secondary",
+        titleKey: "appointments.reject.title",
+        confirmKey: "appointments.reject.confirm",
+    },
+    CANCELLED: {
+        buttonKey: "appointments.actions.cancel",
+        variant: "ghost",
+        titleKey: "appointments.cancel.title",
+        confirmKey: "appointments.cancel.confirm",
+    },
 };
 
 const ChangeDialog = ({ appointment, status, onClose }) => {
+    const { t } = useTranslation("hospital");
     const queryClient = useQueryClient();
     const [reason, setReason] = useState("");
     const copy = ACTION_COPY[status];
@@ -61,22 +66,30 @@ const ChangeDialog = ({ appointment, status, onClose }) => {
 
     return (
         <ConfirmDialog
-            title={copy.title}
-            confirmLabel={copy.confirm}
+            title={t(copy.titleKey)}
+            confirmLabel={t(copy.confirmKey)}
             pending={update.isPending}
             error={update.error}
             onConfirm={() => update.mutate()}
             onClose={onClose}
         >
             <p>
-                <strong>{appointment.patientId?.userId?.name || "Patient"}</strong> with{" "}
-                {appointment.doctorId?.userId?.name || "doctor"} on {formatDateTime(appointment.appointmentDate)}.
+                <Trans
+                    t={t}
+                    i18nKey="appointments.dialogSummary"
+                    values={{
+                        patient: appointment.patientId?.userId?.name || t("appointments.fallbackPatient"),
+                        doctor: appointment.doctorId?.userId?.name || t("appointments.fallbackDoctor"),
+                        date: formatDateTime(appointment.appointmentDate),
+                    }}
+                    components={{ strong: <strong /> }}
+                />
             </p>
-            <p className="muted">The patient is notified and the slot is freed for others.</p>
+            <p className="muted">{t("appointments.dialogNotified")}</p>
             {status === "CANCELLED" && (
                 <TextArea
-                    label="Reason (optional)"
-                    hint="Shared with the patient."
+                    label={t("appointments.cancel.reasonLabel")}
+                    hint={t("appointments.cancel.reasonHint")}
                     maxLength={500}
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -88,6 +101,7 @@ const ChangeDialog = ({ appointment, status, onClose }) => {
 };
 
 const AppointmentRow = ({ appointment, onChange }) => {
+    const { t } = useTranslation("hospital");
     const queryClient = useQueryClient();
     const confirm = useMutation({
         mutationFn: () =>
@@ -108,7 +122,9 @@ const AppointmentRow = ({ appointment, onChange }) => {
             <td style={{ maxWidth: 260 }}>
                 {appointment.reason}
                 {appointment.cancellationReason && (
-                    <div className="subtle">Cancelled: {appointment.cancellationReason}</div>
+                    <div className="subtle">
+                        {t("appointments.cancelledReason", { reason: appointment.cancellationReason })}
+                    </div>
                 )}
             </td>
             <td><StatusBadge status={appointment.status} /></td>
@@ -122,7 +138,7 @@ const AppointmentRow = ({ appointment, onChange }) => {
                                 loading={confirm.isPending}
                                 onClick={() => confirm.mutate()}
                             >
-                                Confirm
+                                {t(ACTION_COPY.CONFIRMED.buttonKey)}
                             </Button>
                         ) : (
                             <Button
@@ -132,7 +148,7 @@ const AppointmentRow = ({ appointment, onChange }) => {
                                 disabled={confirm.isPending}
                                 onClick={() => onChange(appointment, status)}
                             >
-                                {ACTION_COPY[status].button}
+                                {t(ACTION_COPY[status].buttonKey)}
                             </Button>
                         )
                     )}
@@ -148,6 +164,7 @@ const AppointmentRow = ({ appointment, onChange }) => {
 };
 
 export const AppointmentsPage = () => {
+    const { t } = useTranslation("hospital");
     const [tab, setTab] = useState("PENDING");
     const [change, setChange] = useState(null);
 
@@ -159,41 +176,41 @@ export const AppointmentsPage = () => {
     const all = appointments.data || [];
     const tabs = STATUSES.map((status) => {
         const count = all.filter((a) => a.status === status).length;
-        return { value: status, label: count ? `${LABELS[status]} (${count})` : LABELS[status] };
+        return {
+            value: status,
+            label: count ? t("appointments.tabWithCount", { label: statusLabel(status), n: count }) : statusLabel(status),
+        };
     });
 
     return (
         <div className="stack hospital-page">
-            <PageHeader
-                title="Appointments"
-                description="Confirm or decline appointment requests with doctors at your hospital."
-            />
+            <PageHeader title={t("appointments.title")} description={t("appointments.description")} />
             <Card>
                 <div className="stack">
-                    <Tabs tabs={tabs} value={tab} onChange={setTab} label="Appointment status" />
+                    <Tabs tabs={tabs} value={tab} onChange={setTab} label={t("appointments.tabsLabel")} />
                     {appointments.error?.status === 404 ? (
                         <EmptyState
                             icon={CalendarDays}
-                            title="Create your hospital profile first"
-                            action={<Link to="/hospital/profile">Go to profile</Link>}
+                            title={t("shared.createProfileFirst")}
+                            action={<Link to="/hospital/profile">{t("shared.goToProfile")}</Link>}
                         />
                     ) : (
                         <QueryState
                             query={appointments}
                             isEmpty={(data) => !data.some((a) => a.status === tab)}
-                            empty={<EmptyState icon={CalendarDays} title={`No ${LABELS[tab].toLowerCase()} appointments`} />}
+                            empty={<EmptyState icon={CalendarDays} title={t(`appointments.empty.${tab}`)} />}
                         >
                             {(data) => (
                                 <div className="table-wrap">
                                     <table className="table">
                                         <thead>
                                             <tr>
-                                                <th>When</th>
-                                                <th>Patient</th>
-                                                <th>Doctor</th>
-                                                <th>Reason</th>
-                                                <th>Status</th>
-                                                <th><span className="visually-hidden">Actions</span></th>
+                                                <th>{t("appointments.table.when")}</th>
+                                                <th>{t("appointments.table.patient")}</th>
+                                                <th>{t("appointments.table.doctor")}</th>
+                                                <th>{t("appointments.table.reason")}</th>
+                                                <th>{t("appointments.table.status")}</th>
+                                                <th><span className="visually-hidden">{t("appointments.table.actions")}</span></th>
                                             </tr>
                                         </thead>
                                         <tbody>

@@ -1,22 +1,28 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../auth/AuthContext";
 import { CallButtons } from "../components/CallButtons";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { Banner, Button, Screen } from "../components/ui";
+import { errorMessage } from "../lib/errors";
 import { colors, radius, space, TOUCH } from "../theme";
 
 export default function SignIn() {
+    const { t } = useTranslation("auth");
     const { login, notice } = useAuth();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [busy, setBusy] = useState(false);
+    // An Error (server message or app i18n key), kept as an object so it is
+    // re-translated if the patient switches language.
     const [error, setError] = useState(null);
 
     const submit = async () => {
         if (!email.trim() || !password) {
-            setError("Enter your email and password.");
+            setError({ i18nKey: "auth:signIn.missingFields" });
             return;
         }
         setBusy(true);
@@ -24,7 +30,7 @@ export default function SignIn() {
         try {
             await login(email, password);
         } catch (e) {
-            setError(e.message);
+            setError(e);
         } finally {
             setBusy(false);
         }
@@ -36,17 +42,19 @@ export default function SignIn() {
                 <Screen>
                     <View style={{ gap: space.xs, marginTop: space.xl }}>
                         <Text style={styles.brand} accessibilityRole="header">
-                            Arogya Mitra
+                            {t("common:app.name")}
                         </Text>
-                        <Text style={styles.tagline}>Your health, your doctors, and help in an emergency.</Text>
+                        <Text style={styles.tagline}>{t("signIn.tagline")}</Text>
                     </View>
 
-                    {notice ? <Banner tone="warning">{notice}</Banner> : null}
-                    {error ? <Banner tone="danger" title="Couldn't sign in">{error}</Banner> : null}
+                    <LanguageSwitcher />
+
+                    {notice ? <Banner tone="warning">{t(notice)}</Banner> : null}
+                    {error ? <Banner tone="danger" title={t("signIn.failedTitle")}>{errorMessage(error, t)}</Banner> : null}
 
                     <View style={{ gap: space.md }}>
                         <Text style={styles.label} nativeID="emailLabel">
-                            Email
+                            {t("signIn.email")}
                         </Text>
                         <TextInput
                             value={email}
@@ -55,13 +63,13 @@ export default function SignIn() {
                             autoComplete="email"
                             keyboardType="email-address"
                             textContentType="username"
-                            accessibilityLabel="Email"
+                            accessibilityLabel={t("signIn.email")}
                             accessibilityLabelledBy="emailLabel"
                             style={styles.input}
                             returnKeyType="next"
                         />
                         <Text style={styles.label} nativeID="passwordLabel">
-                            Password
+                            {t("signIn.password")}
                         </Text>
                         <TextInput
                             value={password}
@@ -69,20 +77,18 @@ export default function SignIn() {
                             secureTextEntry
                             autoComplete="password"
                             textContentType="password"
-                            accessibilityLabel="Password"
+                            accessibilityLabel={t("signIn.password")}
                             accessibilityLabelledBy="passwordLabel"
                             style={styles.input}
                             returnKeyType="go"
                             onSubmitEditing={submit}
                         />
-                        <Button title="Sign in" onPress={submit} loading={busy} />
-                        <Text style={styles.small}>
-                            New to Arogya Mitra? Create your account on the website, then sign in here.
-                        </Text>
+                        <Button title={t("signIn.submit")} onPress={submit} loading={busy} />
+                        <Text style={styles.small}>{t("signIn.newHere")}</Text>
                     </View>
 
                     <View style={{ gap: space.sm, marginTop: space.lg }}>
-                        <Text style={styles.label}>In an emergency, call now:</Text>
+                        <Text style={styles.label}>{t("signIn.emergencyLabel")}</Text>
                         <CallButtons />
                     </View>
                 </Screen>

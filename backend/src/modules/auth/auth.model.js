@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 
+const { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } = require("../../i18n");
+
 const userSchema = new mongoose.Schema(
     {
         name: {
@@ -41,6 +43,14 @@ const userSchema = new mongoose.Schema(
         isActive: {
             type: Boolean,
             default: true,
+        },
+
+        // Language for texts the server sends this person (notifications,
+        // push, SMS about them) and the AI report explanation. See src/i18n.
+        preferredLanguage: {
+            type: String,
+            enum: SUPPORTED_LANGUAGES,
+            default: DEFAULT_LANGUAGE,
         },
 
         // Bumped on password change/reset; sessions and refresh tokens issued

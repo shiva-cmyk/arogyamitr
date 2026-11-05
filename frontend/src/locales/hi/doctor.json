@@ -1,0 +1,525 @@
+{
+  "nav": {
+    "today": "आज",
+    "appointments": "अपॉइंटमेंट",
+    "prescriptions": "पर्चे (Prescriptions)",
+    "patients": "मेरे मरीज़",
+    "alerts": "वाइटल अलर्ट",
+    "profile": "प्रोफ़ाइल"
+  },
+  "patient": {
+    "ageYears_one": "{{count}} वर्ष",
+    "ageYears_other": "{{count}} वर्ष",
+    "fallbackName": "मरीज़",
+    "noProfileDetails": "प्रोफ़ाइल विवरण नहीं हैं"
+  },
+  "errors": {
+    "conflictRefreshed": "{{message}} सूची रीफ़्रेश कर दी गई है।"
+  },
+  "scope": {
+    "PROFILE": "प्रोफ़ाइल और एलर्जी",
+    "REPORTS": "रिपोर्ट",
+    "PRESCRIPTIONS": "पर्चे (Prescriptions)",
+    "APPOINTMENTS": "अपॉइंटमेंट",
+    "VITALS": "वाइटल्स"
+  },
+  "prescriber": {
+    "regNo": "पंजीकरण सं. {{number}}"
+  },
+  "verification": {
+    "setupTitle": "प्रैक्टिस शुरू करने के लिए अपनी प्रोफ़ाइल बनाएँ",
+    "setupBody": "आपकी प्रोफ़ाइल बनने और आपके अस्पताल द्वारा आपके पंजीकरण की पुष्टि होने के बाद मरीज़ आपको खोजकर बुक कर सकेंगे।",
+    "createProfile": "प्रोफ़ाइल बनाएँ",
+    "rejectedTitle": "सत्यापन स्वीकृत नहीं हुआ",
+    "rejectedBody": "आप बुकिंग नहीं ले सकते और पर्चा (Prescription) नहीं लिख सकते।",
+    "rejectedBodyWithNote": "आप बुकिंग नहीं ले सकते और पर्चा (Prescription) नहीं लिख सकते। समीक्षक की टिप्पणी: “{{note}}”",
+    "reviewProfile": "प्रोफ़ाइल देखें",
+    "pendingTitle": "सत्यापन लंबित",
+    "pendingBody": "आपका अस्पताल आपके लाइसेंस की जाँच कर रहा है। तब तक मरीज़ आपको बुक नहीं कर सकते और आप पर्चा (Prescription) नहीं लिख सकते।",
+    "pendingBodyWithNote": "आपका अस्पताल आपके लाइसेंस की जाँच कर रहा है। तब तक मरीज़ आपको बुक नहीं कर सकते और आप पर्चा (Prescription) नहीं लिख सकते। टिप्पणी: {{note}}"
+  },
+  "profileGate": {
+    "title": "पहले अपनी प्रोफ़ाइल बनाएँ",
+    "description": "अपना अस्पताल, लाइसेंस और परामर्श का समय जोड़ें। इसके बाद आपके अपॉइंटमेंट, मरीज़ और पर्चे यहाँ दिखेंगे।"
+  },
+  "dialog": {
+    "reject": {
+      "title": "अनुरोध अस्वीकार करें",
+      "button": "अनुरोध अस्वीकार करें",
+      "label": "मरीज़ के लिए कारण",
+      "hint": "ज़रूरी। मरीज़ इसे देखेगा, जैसे “उस दिन उपलब्ध नहीं हूँ, कृपया गुरुवार को बुक करें।”"
+    },
+    "cancel": {
+      "title": "अपॉइंटमेंट रद्द करें",
+      "button": "अपॉइंटमेंट रद्द करें",
+      "label": "मरीज़ के लिए कारण",
+      "hint": "ज़रूरी। यह स्लॉट दूसरे मरीज़ों के लिए खुल जाएगा।"
+    },
+    "complete": {
+      "title": "परामर्श पूरा करें",
+      "button": "पूरा हुआ चिह्नित करें",
+      "label": "परामर्श नोट्स",
+      "hint": "वैकल्पिक। जाँच के निष्कर्ष और सलाह, अपॉइंटमेंट के साथ सहेजे जाएँगे।"
+    },
+    "completed": {
+      "title": "परामर्श पूरा हुआ",
+      "later": "बाद में",
+      "body": "{{name}} का अपॉइंटमेंट पूरा हुआ चिह्नित कर दिया गया है।",
+      "prescribeNow": "परामर्श ताज़ा रहते हुए अभी पर्चा (Prescription) लिखें?",
+      "prescribeAfterVerification": "आपकी प्रोफ़ाइल सत्यापित होने के बाद पर्चे लिखे जा सकते हैं।"
+    }
+  },
+  "appointment": {
+    "dateTime": "{{date}}, {{time}}",
+    "reasonLabel": "कारण:",
+    "reason": "कारण: {{reason}}",
+    "patientNote": "मरीज़ की टिप्पणी: {{note}}",
+    "yourNotes": "आपके नोट्स: {{note}}",
+    "cancelledBy": "{{who}} द्वारा रद्द: {{reason}}",
+    "record": "रिकॉर्ड",
+    "complete": "पूरा करें",
+    "prescribed": "पर्चा लिखा गया",
+    "writePrescription": "पर्चा (Prescription) लिखें",
+    "noPrescription": "कोई पर्चा नहीं",
+    "nothingHere": "यहाँ कुछ नहीं है"
+  },
+  "dashboard": {
+    "greetingMorning": "सुप्रभात, {{name}}",
+    "greetingAfternoon": "नमस्कार, {{name}}",
+    "greetingEvening": "शुभ संध्या, {{name}}",
+    "doctorFallback": "डॉक्टर",
+    "subtitle": "{{specialization}} · {{date}}",
+    "statAria": "{{label}}: {{value}}",
+    "statRequests": "देखने के लिए अनुरोध",
+    "statToday_one": "आज · {{count}} मरीज़ देखना बाकी",
+    "statToday_other": "आज · {{count}} मरीज़ देखना बाकी",
+    "statPatients": "रिकॉर्ड साझा करने वाले मरीज़",
+    "todaySchedule": "आज का शेड्यूल",
+    "noTodayTitle": "आज कोई पक्का अपॉइंटमेंट नहीं है",
+    "noTodayDescription": "आज की पक्की बुकिंग यहाँ समय के क्रम में दिखेंगी।",
+    "requestsTitle": "कार्रवाई की ज़रूरत वाले अनुरोध",
+    "pendingRequests": "लंबित अनुरोध",
+    "caughtUpTitle": "सब काम पूरा है",
+    "caughtUpDescription": "नए बुकिंग अनुरोध यहाँ दिखेंगे।"
+  },
+  "appointments": {
+    "title": "अपॉइंटमेंट",
+    "description": "अनुरोधों की पुष्टि करें, परामर्श पूरे करें और पर्चे (Prescription) लिखें।",
+    "statusTabs": "अपॉइंटमेंट की स्थिति",
+    "tabWithCount": "{{label}} ({{count}})",
+    "searchLabel": "मरीज़ या कारण से खोजें",
+    "searchPlaceholder": "मरीज़ या कारण खोजें",
+    "noMatches": "“{{term}}” के लिए कोई परिणाम नहीं",
+    "tabs": {
+      "requests": {
+        "label": "अनुरोध",
+        "listLabel": "अपॉइंटमेंट अनुरोध",
+        "emptyTitle": "कोई लंबित अनुरोध नहीं",
+        "emptyDescription": "नए बुकिंग अनुरोध पुष्टि या अस्वीकार करने के लिए यहाँ दिखेंगे।"
+      },
+      "upcoming": {
+        "label": "आगामी",
+        "listLabel": "आगामी अपॉइंटमेंट",
+        "emptyTitle": "कोई पक्का अपॉइंटमेंट नहीं",
+        "emptyDescription": "पक्की बुकिंग पूरी होने तक यहाँ दिखती हैं।"
+      },
+      "past": {
+        "label": "पूरे हुए",
+        "listLabel": "पूरे हुए अपॉइंटमेंट",
+        "emptyTitle": "अभी तक कोई परामर्श पूरा नहीं हुआ"
+      },
+      "closed": {
+        "label": "रद्द / अस्वीकृत",
+        "listLabel": "रद्द या अस्वीकृत अपॉइंटमेंट",
+        "emptyTitle": "कुछ भी रद्द या अस्वीकृत नहीं"
+      }
+    }
+  },
+  "patients": {
+    "title": "मेरे मरीज़",
+    "description": "वे मरीज़ जिन्होंने अपने स्वास्थ्य रिकॉर्ड आपके साथ साझा किए हैं। आप केवल वही देख सकते हैं जिसकी हर मरीज़ ने अनुमति दी है।",
+    "accessEndsToday": "एक्सेस आज समाप्त",
+    "accessDaysLeft_one": "{{count}} दिन और एक्सेस",
+    "accessDaysLeft_other": "{{count}} दिन और एक्सेस",
+    "searchLabel": "मरीज़ खोजें",
+    "searchPlaceholder": "नाम से खोजें",
+    "emptyTitle": "कोई मरीज़ आपके साथ रिकॉर्ड साझा नहीं कर रहा",
+    "emptyDescription": "मरीज़ बुकिंग के समय या अपनी सहमति सेटिंग से रिकॉर्ड साझा कर सकते हैं। अवधि खत्म होने या मरीज़ द्वारा वापस लेने पर एक्सेस अपने आप बंद हो जाता है।",
+    "noMatches": "“{{term}}” से कोई मरीज़ मेल नहीं खाता",
+    "purpose": "उद्देश्य: {{purpose}}",
+    "until": "{{date}} तक"
+  },
+  "consultation": {
+    "title": "वीडियो परामर्श"
+  },
+  "record": {
+    "exportFhir": "FHIR एक्सपोर्ट करें",
+    "title": "मरीज़ का रिकॉर्ड",
+    "notShared": {
+      "profile": "प्रोफ़ाइल साझा नहीं की गई",
+      "reports": "रिपोर्ट साझा नहीं की गईं",
+      "prescriptions": "पर्चे साझा नहीं किए गए",
+      "vitals": "वाइटल्स साझा नहीं किए गए",
+      "appointments": "अपॉइंटमेंट साझा नहीं किए गए"
+    },
+    "notSharedDescription": "मरीज़ ने आपको अपने रिकॉर्ड के इस हिस्से की अनुमति नहीं दी है।",
+    "allergies": "एलर्जी",
+    "noAllergiesTitle": "कोई ज्ञात एलर्जी दर्ज नहीं",
+    "noAllergiesBody": "मरीज़ ने कोई एलर्जी नहीं बताई है। पर्चा (Prescription) लिखने से पहले मौखिक रूप से पुष्टि करें।",
+    "heightValue": "{{value}} cm",
+    "weightValue": "{{value}} kg",
+    "profileHeading": "प्रोफ़ाइल",
+    "facts": {
+      "dob": "जन्म तिथि",
+      "gender": "लिंग",
+      "bloodGroup": "ब्लड ग्रुप",
+      "height": "लंबाई",
+      "weight": "वज़न",
+      "bmi": "BMI",
+      "emergencyContact": "आपातकालीन संपर्क"
+    },
+    "historyHeading": "चिकित्सा इतिहास",
+    "since": "{{date}} से",
+    "noConditions": "कोई बीमारी दर्ज नहीं।",
+    "fileNoAccess": "अब आपके पास इस फ़ाइल का एक्सेस नहीं है।",
+    "outOfRange": "सामान्य सीमा से बाहर के परिणाम",
+    "flaggedResult": "{{name}}: {{value}} {{unit}} ({{flag}})",
+    "openFile": "फ़ाइल खोलें",
+    "openLink": "लिंक खोलें",
+    "noReports": "कोई रिपोर्ट अपलोड नहीं हुई",
+    "fileOpenLogged": "फ़ाइल खोलना मरीज़ के एक्सेस लॉग में दर्ज होता है।",
+    "noPrescriptions": "कोई पर्चा दर्ज नहीं",
+    "noAppointments": "कोई अपॉइंटमेंट दर्ज नहीं",
+    "notes": "नोट्स: {{notes}}",
+    "opening": "रिकॉर्ड खुल रहा है…",
+    "revokedTitle": "अब आपके पास इस रिकॉर्ड का एक्सेस नहीं है",
+    "revokedDescription": "मरीज़ की सहमति की अवधि समाप्त हो गई है या वापस ले ली गई है। ज़रूरत हो तो मरीज़ से रिकॉर्ड फिर से साझा करने को कहें।",
+    "backToPatients": "मेरे मरीज़ों पर वापस जाएँ",
+    "tabWithCount": "{{label}} ({{count}})",
+    "tabs": {
+      "overview": "सारांश",
+      "reports": "रिपोर्ट",
+      "prescriptions": "पर्चे",
+      "appointments": "अपॉइंटमेंट",
+      "trends": "लैब ट्रेंड",
+      "vitals": "वाइटल्स",
+      "medicines": "दवाइयाँ"
+    },
+    "sharedTitle": "मरीज़ द्वारा आपके साथ साझा",
+    "sharedUntil": "{{date}} तक। हर बार जब आप यह रिकॉर्ड खोलते हैं, वह दर्ज होता है और मरीज़ को दिखता है।",
+    "sharedUntilPurpose": "{{date}} तक · {{purpose}}। हर बार जब आप यह रिकॉर्ड खोलते हैं, वह दर्ज होता है और मरीज़ को दिखता है।",
+    "sections": "रिकॉर्ड के भाग"
+  },
+  "monitoring": {
+    "source": {
+      "WEARABLE": "वियरेबल (उपभोक्ता स्तर)",
+      "CLINICAL_DEVICE": "मेडिकल डिवाइस",
+      "MANUAL": "मरीज़ द्वारा दर्ज",
+      "LAB": "लैब"
+    },
+    "readingsNote_one": "{{count}} रीडिंग · {{sources}}",
+    "readingsNote_other": "{{count}} रीडिंग · {{sources}}",
+    "rule": {
+      "below": "< {{value}}",
+      "above": "> {{value}}",
+      "systolicAtLeast": "सिस्टोलिक ≥ {{value}}",
+      "diastolicAtLeast": "डायस्टोलिक ≥ {{value}}",
+      "summary": "{{conditions}} → {{severity}}"
+    },
+    "thresholdsTitle": "अलर्ट सीमाएँ",
+    "thresholdsDescription": "इन सीमाओं से बाहर की रीडिंग पर मरीज़ और आपको सूचना मिलती है। जब तक आप अपनी सीमाएँ तय नहीं करते, प्लेटफ़ॉर्म की डिफ़ॉल्ट सीमाएँ लागू रहती हैं।",
+    "yourRule": "आपका नियम",
+    "defaultRule": "डिफ़ॉल्ट",
+    "minPlaceholder": "न्यूनतम",
+    "minimum": "न्यूनतम",
+    "maxPlaceholder": "अधिकतम",
+    "maximum": "अधिकतम",
+    "systolicPlaceholder": "सिस्टोलिक ≥",
+    "diastolicPlaceholder": "डायस्टोलिक ≥",
+    "diastolicMaximum": "डायस्टोलिक अधिकतम",
+    "severity": "गंभीरता",
+    "setLimits": "सीमाएँ तय करें",
+    "timeRange": "समय अवधि",
+    "days_one": "{{count}} दिन",
+    "days_other": "{{count}} दिन",
+    "noVitals": "इस अवधि में कोई वाइटल्स नहीं",
+    "chartTitleTotal": "{{label}} (दैनिक कुल)",
+    "chartTitleAverage": "{{label}} (दैनिक औसत)",
+    "systolic": "सिस्टोलिक",
+    "diastolic": "डायस्टोलिक",
+    "latest": "नवीनतम {{date}} · {{source}}",
+    "wearableDisclaimer": "वियरेबल रीडिंग उपभोक्ता-स्तर की होती हैं और डिवाइस के ठीक से न पहनने या हलचल से प्रभावित हो सकती हैं। कोई कदम उठाने से पहले क्लिनिकल रूप से पुष्टि करें।",
+    "trendTitleChange": "{{name}} (पहली रीडिंग से {{change}})",
+    "trendNoteConfirmed": "{{title}} · मरीज़ द्वारा पुष्टि",
+    "noLabTrends": "अभी कोई लैब ट्रेंड नहीं",
+    "noLabTrendsDescription": "मरीज़ की अपलोड की गई रिपोर्ट पढ़ ली जाने के बाद ट्रेंड दिखेंगे।"
+  },
+  "adherence": {
+    "description": "निर्धारित खुराकों में से कितनी मरीज़ ने ली हुई चिह्नित कीं। ऐप में मरीज़ द्वारा स्वयं दर्ज।",
+    "period": "अवधि",
+    "noDoses": "इस अवधि में कोई खुराक निर्धारित नहीं",
+    "summary_one": "{{count}} निर्धारित में से {{taken}} ली, {{skipped}} छोड़ी, {{missed}} छूटी",
+    "summary_other": "{{count}} निर्धारित में से {{taken}} ली, {{skipped}} छोड़ी, {{missed}} छूटी",
+    "columns": {
+      "medicine": "दवा",
+      "schedule": "समय-सारणी",
+      "taken": "ली गई",
+      "adherence": "पालन"
+    },
+    "dateRange": "{{start}} – {{end}}",
+    "onwards": "{{start}} से आगे",
+    "takenOfDue": "{{taken}}/{{due}}",
+    "noSchedules": "कोई दवा समय-सारणी नहीं।"
+  },
+  "alerts": {
+    "title": "वाइटल अलर्ट",
+    "description": "आपके साथ वाइटल्स साझा करने वाले मरीज़ों की सुरक्षित सीमा से बाहर की रीडिंग। गंभीर (Critical) अलर्ट सबसे ऊपर दिखते हैं।",
+    "statusTabs": "अलर्ट की स्थिति",
+    "tabOpen": "समीक्षा बाकी",
+    "tabReviewed": "समीक्षा हो चुकी",
+    "emptyOpen": "समीक्षा के लिए कोई अलर्ट नहीं",
+    "emptyReviewed": "कोई समीक्षित अलर्ट नहीं",
+    "metaYourRule": "{{when}} · नियम: आपका",
+    "metaDefaultRule": "{{when}} · नियम: डिफ़ॉल्ट",
+    "metaNote": "टिप्पणी: {{note}}",
+    "openRecord": "रिकॉर्ड खोलें",
+    "review": "समीक्षा करें",
+    "reviewTitle": "अलर्ट की समीक्षा",
+    "markReviewed": "समीक्षित चिह्नित करें",
+    "measured": "मापा गया {{date}}",
+    "noteLabel": "मरीज़ के लिए टिप्पणी (वैकल्पिक)",
+    "noteHint": "जैसे आपने जो सलाह दी। मरीज़ को सूचना मिलेगी कि आपने इसकी समीक्षा कर ली है।"
+  },
+  "prescriptions": {
+    "title": "पर्चे (Prescriptions)",
+    "description": "आपके लिखे सभी पर्चे। कोर्स पूरा हुआ चिह्नित करें, या बंद करना हो तो रद्द करें।",
+    "tabs": {
+      "ACTIVE": "सक्रिय",
+      "COMPLETED": "पूरे हुए",
+      "CANCELLED": "रद्द",
+      "ALL": "सभी"
+    },
+    "statusTabs": "पर्चे की स्थिति",
+    "cancelConfirmTitle": "यह पर्चा रद्द करें?",
+    "keepIt": "रहने दें",
+    "cancelPrescription": "पर्चा रद्द करें",
+    "cancelConfirmBody": "{{name}} को यह पर्चा रद्द दिखेगा और उन्हें इसका पालन बंद कर देना चाहिए। इसे वापस नहीं किया जा सकता।",
+    "dialogTitle": "{{name}} का पर्चा",
+    "markCompleted": "कोर्स पूरा हुआ चिह्नित करें",
+    "consultationDate": "परामर्श {{date}}",
+    "issued": "पर्चा जारी हो गया। {{name}} को सूचित कर दिया गया है।",
+    "searchLabel": "मरीज़, निदान या दवा से खोजें",
+    "searchPlaceholder": "मरीज़, निदान या दवा",
+    "emptyTitle": "अभी कोई पर्चा नहीं",
+    "emptyDescription": "परामर्श पूरा होने के बाद, अपॉइंटमेंट से उसका पर्चा लिखें।",
+    "noMatches": "कोई पर्चा मेल नहीं खाता",
+    "viewAria": "{{name}} का पर्चा देखें, {{date}}: {{diagnosis}}"
+  },
+  "rx": {
+    "suggest": {
+      "frequency": {
+        "od": "दिन में एक बार (OD)",
+        "bd": "दिन में दो बार (BD)",
+        "tds": "दिन में तीन बार (TDS)",
+        "qid": "दिन में चार बार (QID)",
+        "hs": "सोते समय (HS)",
+        "sos": "ज़रूरत पड़ने पर (SOS)"
+      },
+      "duration": {
+        "d3": "3 दिन",
+        "d5": "5 दिन",
+        "d7": "7 दिन",
+        "d10": "10 दिन",
+        "d14": "14 दिन",
+        "m1": "1 महीना",
+        "m3": "3 महीने",
+        "untilReview": "अगली समीक्षा तक"
+      },
+      "route": {
+        "oral": "मुँह से (Oral)",
+        "topical": "त्वचा पर (Topical)",
+        "inhalation": "साँस द्वारा (Inhalation)",
+        "sublingual": "जीभ के नीचे (Sublingual)",
+        "eyeDrops": "आँख की बूँदें",
+        "earDrops": "कान की बूँदें",
+        "nasal": "नाक में (Nasal)",
+        "intramuscular": "मांसपेशी में इंजेक्शन (IM)",
+        "intravenous": "नस में (IV)",
+        "subcutaneous": "त्वचा के नीचे (SC)"
+      }
+    },
+    "drugLists": {
+      "O": "List O: सुरक्षित, सामान्य (किसी भी टेली-परामर्श में)",
+      "A": "List A: वीडियो परामर्श के बाद",
+      "B": "List B: केवल फ़ॉलो-अप में अतिरिक्त दवा",
+      "PROHIBITED": "प्रतिबंधित: केवल प्रत्यक्ष मुलाक़ात में"
+    },
+    "errors": {
+      "diagnosisRequired": "निदान (Diagnosis) ज़रूरी है",
+      "medicinesRequired": "कम से कम एक दवा जोड़ें",
+      "nameRequired": "दवा का नाम ज़रूरी है",
+      "dosageRequired": "डोज़ ज़रूरी है",
+      "frequencyRequired": "कितनी बार लेनी है, यह ज़रूरी है",
+      "durationRequired": "अवधि ज़रूरी है"
+    },
+    "allergiesNotShared": "इस मरीज़ ने अपनी प्रोफ़ाइल आपके साथ साझा नहीं की है, इसलिए एलर्जी की जानकारी यहाँ उपलब्ध नहीं है। पर्चा लिखने से पहले मरीज़ से एलर्जी की पुष्टि करें।",
+    "checkingAllergies": "दर्ज एलर्जी जाँची जा रही है…",
+    "recordedAllergies": "दर्ज एलर्जी",
+    "noAllergiesRecorded": "मरीज़ ने कोई एलर्जी दर्ज नहीं की है।",
+    "medicineNumber": "दवा {{number}}",
+    "removeMedicine": "दवा {{number}} हटाएँ",
+    "removeMedicineNamed": "दवा {{number}} ({{name}}) हटाएँ",
+    "fields": {
+      "name": "नाम *",
+      "namePlaceholder": "जैसे Paracetamol",
+      "dosage": "डोज़ *",
+      "dosagePlaceholder": "जैसे 500 mg",
+      "frequency": "कितनी बार *",
+      "duration": "अवधि *",
+      "route": "देने का तरीका (Route)",
+      "drugList": "टेलीमेडिसिन दवा सूची",
+      "instructions": "निर्देश",
+      "instructionsPlaceholder": "जैसे खाने के बाद",
+      "diagnosis": "निदान (Diagnosis) *",
+      "diagnosisPlaceholder": "जैसे Acute viral pharyngitis",
+      "clinicalNotes": "क्लिनिकल नोट्स",
+      "clinicalNotesHint": "इस पर्चे से जुड़े निष्कर्ष, वाइटल्स और इतिहास। आपके परामर्श नोट्स से पहले से भरे गए हैं।",
+      "generalInstructions": "सामान्य निर्देश",
+      "generalInstructionsHint": "खान-पान, गतिविधि, ख़तरे के लक्षण और फ़ॉलो-अप कब करना है।"
+    },
+    "view": {
+      "patient": "मरीज़:",
+      "diagnosis": "निदान:",
+      "clinicalNotes": "क्लिनिकल नोट्स",
+      "medicines": "दवाइयाँ",
+      "listBadge": "List {{list}}",
+      "advice": "सलाह"
+    },
+    "guidelinesNote": "पंजीकृत चिकित्सक के रूप में इस पर्चे (Prescription) की ज़िम्मेदारी आपकी है। टेलीमेडिसिन प्रैक्टिस गाइडलाइंस (2020) के अनुसार, पर्याप्त परामर्श के बाद ही पर्चा लिखें, और टेली-परामर्श के ज़रिए Schedule X या अन्य प्रतिबंधित दवाएँ न लिखें। यह पर्चा आपके नाम और पंजीकरण संख्या से जारी होता है।",
+    "drugListHelpTitle": "यह वीडियो परामर्श था",
+    "drugListHelpBody": "टेलीमेडिसिन प्रैक्टिस गाइडलाइंस 2020 के अनुसार हर दवा की सूची चुनें। List O (जैसे paracetamol, ORS) किसी भी टेली-परामर्श में लिखी जा सकती है। List A के लिए वास्तव में हुआ वीडियो परामर्श ज़रूरी है। List B केवल उस मरीज़ के फ़ॉलो-अप में अतिरिक्त दवा के रूप में है जिसे आप पहले देख चुके हैं। प्रतिबंधित दवाएँ (जैसे Schedule X, NDPS) टेली-परामर्श से नहीं लिखी जा सकतीं; मरीज़ को प्रत्यक्ष रूप से आने को कहें।",
+    "previewTitle": "जारी करने से पहले जाँच लें",
+    "previewBody": "जारी करते ही मरीज़ को सूचना मिल जाती है। पर्चे बाद में बदले नहीं जा सकते, केवल पूरे हुए या रद्द चिह्नित किए जा सकते हैं।",
+    "backToEdit": "बदलाव पर वापस जाएँ",
+    "issue": "पर्चा जारी करें",
+    "fixFieldsTitle": "कृपया चिह्नित फ़ील्ड ठीक करें",
+    "fieldsNeedAttention_one": "{{count}} फ़ील्ड पर ध्यान देना ज़रूरी है।",
+    "fieldsNeedAttention_other": "{{count}} फ़ील्ड पर ध्यान देना ज़रूरी है।",
+    "diagnosisCard": "निदान (Diagnosis)",
+    "medicinesCard": "दवाइयाँ ({{count}})",
+    "addMedicine": "दवा जोड़ें",
+    "addAnotherMedicine": "एक और दवा जोड़ें",
+    "adviceCard": "मरीज़ के लिए सलाह",
+    "preview": "पूर्वावलोकन",
+    "goToAppointments": "अपॉइंटमेंट पर जाएँ",
+    "picker": {
+      "emptyTitle": "कोई परामर्श पर्चे की प्रतीक्षा में नहीं",
+      "emptyDescription": "पहले अपॉइंटमेंट पूरा करें; उसके बाद आप उसका पर्चा लिख सकते हैं।",
+      "title": "पूरा हुआ परामर्श चुनें"
+    },
+    "notFoundTitle": "अपॉइंटमेंट नहीं मिला",
+    "notFoundBody": "हो सकता है इसे हटा दिया गया हो, या यह आपको सौंपा न गया हो। <link>दूसरा परामर्श चुनें</link>",
+    "notCompletedTitle": "पहले परामर्श पूरा करें",
+    "notCompletedBody": "इस अपॉइंटमेंट की स्थिति: {{status}}। पर्चे केवल पूरे हुए परामर्शों के लिए लिखे जा सकते हैं। <link>अपॉइंटमेंट पर जाएँ</link>",
+    "alreadyTitle": "पर्चा पहले ही लिखा जा चुका है",
+    "alreadyBody": "इस परामर्श का पर्चा पहले से मौजूद है। <link>पर्चे देखें</link>",
+    "seen": "देखा गया {{date}}, {{time}}",
+    "reasonForVisit": "आने का कारण:"
+  },
+  "profile": {
+    "titleNew": "अपनी प्रोफ़ाइल बनाएँ",
+    "title": "प्रोफ़ाइल और शेड्यूल",
+    "description": "आपकी प्रैक्टिस का विवरण, फ़ीस और साप्ताहिक परामर्श समय।",
+    "errors": {
+      "hospital": "वह अस्पताल चुनें जहाँ आप प्रैक्टिस करते हैं",
+      "specialization": "विशेषज्ञता ज़रूरी है",
+      "qualification": "योग्यता ज़रूरी है",
+      "licenseNumber": "पंजीकरण संख्या ज़रूरी है",
+      "hprId": "HPR ID 14 अंकों की होती है, जैसे 71-1234-5678-9012",
+      "experience": "वर्ष धनात्मक संख्या में लिखें",
+      "fee": "0 या उससे अधिक फ़ीस लिखें",
+      "bio": "परिचय 1000 अक्षरों से कम रखें",
+      "timeFormat": "दोनों समय HH:MM में लिखें",
+      "startBeforeEnd": "शुरू का समय ख़त्म होने के समय से पहले होना चाहिए",
+      "overlap": "पिछले समय-खंड से टकराता है"
+    },
+    "hospital": {
+      "label": "अस्पताल *",
+      "currentUnlisted": "आपका वर्तमान अस्पताल (अभी सार्वजनिक सूची में नहीं)",
+      "closeSearch": "खोज बंद करें",
+      "change": "बदलें",
+      "searchLabel": "नाम से अस्पताल खोजें",
+      "searchPlaceholder": "नाम से सत्यापित अस्पताल खोजें",
+      "searching": "खोज जारी है…",
+      "noneTitle": "कोई सत्यापित अस्पताल नहीं मिला",
+      "noneDescription": "केवल Arogya Mitra पर सत्यापित अस्पताल ही दिखते हैं। वर्तनी जाँचें या अपने अस्पताल से पंजीकरण करने को कहें।",
+      "listLabel": "अस्पताल"
+    },
+    "hours": {
+      "description": "मरीज़ केवल इन घंटों के भीतर ही स्लॉट बुक कर सकते हैं। अलग-अलग सत्रों के लिए एक से ज़्यादा समय-खंड जोड़ें।",
+      "copyMonday": "सोमवार का समय सभी कार्यदिवसों पर लगाएँ",
+      "notAvailable": "उपलब्ध नहीं",
+      "windowStart": "{{day}} समय-खंड {{number}} शुरू",
+      "windowEnd": "{{day}} समय-खंड {{number}} समाप्त",
+      "removeWindow": "{{day}} समय-खंड {{number}} हटाएँ",
+      "to": "से",
+      "addHoursOn": "{{day}} को समय जोड़ें",
+      "addHours": "समय जोड़ें"
+    },
+    "verification": {
+      "title": "सत्यापन",
+      "verified": "सत्यापित।",
+      "verifiedOn": "{{date}} को सत्यापित।",
+      "bookable": "मरीज़ आपको बुक कर सकते हैं।",
+      "bookableAtFee": "मरीज़ आपको {{fee}} पर बुक कर सकते हैं।",
+      "verifiedSummary": "{{verified}} {{bookable}}",
+      "unverified": "आपका अस्पताल या Arogya Mitra एडमिन आपके पंजीकरण का सत्यापन करता है।",
+      "note": "टिप्पणी: {{note}}"
+    },
+    "couldNotSave": "सहेजा नहीं जा सका",
+    "practiceCard": "प्रैक्टिस",
+    "fields": {
+      "specialization": "विशेषज्ञता *",
+      "specializationPlaceholder": "जैसे Cardiology",
+      "qualification": "योग्यता *",
+      "qualificationPlaceholder": "जैसे MBBS, MD (Medicine)",
+      "licenseNumber": "मेडिकल पंजीकरण संख्या *",
+      "licenseNumberHint": "जैसी NMC या आपकी राज्य मेडिकल काउंसिल ने जारी की है।",
+      "hprId": "HPR ID (वैकल्पिक)",
+      "hprIdHint": "आपकी ABDM हेल्थकेयर प्रोफ़ेशनल्स रजिस्ट्री ID।",
+      "experience": "अनुभव (वर्ष)",
+      "bio": "आपके बारे में",
+      "bioHint_one": "मरीज़ों को दिखता है। {{count}} अक्षर बाकी।",
+      "bioHint_other": "मरीज़ों को दिखता है। {{count}} अक्षर बाकी।",
+      "fee": "परामर्श फ़ीस (₹)",
+      "slotLength": "स्लॉट की अवधि",
+      "slotLengthHint": "हर बुक होने वाला अपॉइंटमेंट कितना लंबा है।",
+      "minutes_one": "{{count}} मिनट",
+      "minutes_other": "{{count}} मिनट",
+      "timeZone": "आपके समय का टाइम ज़ोन",
+      "clinicName": "क्लिनिक का नाम",
+      "street": "सड़क / गली",
+      "city": "शहर",
+      "state": "राज्य",
+      "pinCode": "PIN कोड"
+    },
+    "reverifyWarning": "पंजीकरण संख्या या अस्पताल बदलने पर आपकी प्रोफ़ाइल दोबारा सत्यापन के लिए जाएगी। स्वीकृति मिलने तक आपको बुकिंग नहीं मिलेगी और आप पर्चा नहीं लिख पाएँगे।",
+    "consultationCard": "परामर्श",
+    "offerVideo": "वीडियो परामर्श की सुविधा दें",
+    "offerVideoHint": "मरीज़ आपका स्लॉट बुक करते समय वीडियो चुन सकते हैं। टेली-परामर्श टेलीमेडिसिन प्रैक्टिस गाइडलाइंस 2020 (सहमति, पहचान की जाँच, दवा सूचियाँ) के अनुसार होते हैं।",
+    "weeklyHours": "साप्ताहिक समय",
+    "clinicCard": "क्लिनिक (वैकल्पिक)",
+    "created": "प्रोफ़ाइल बन गई",
+    "allSaved": "सभी बदलाव सहेजे गए",
+    "discard": "बदलाव रद्द करें",
+    "reverify": {
+      "title": "प्रोफ़ाइल दोबारा सत्यापन के लिए भेजें?",
+      "goBack": "वापस जाएँ",
+      "confirm": "सहेजें और दोबारा सत्यापित कराएँ",
+      "changedLicense": "आपने अपनी पंजीकरण संख्या बदली है। आपका सत्यापन फिर से लंबित हो जाएगा।",
+      "changedHospital": "आपने अपना अस्पताल बदला है। आपका सत्यापन फिर से लंबित हो जाएगा।",
+      "changedBoth": "आपने अपनी पंजीकरण संख्या और अस्पताल बदले हैं। आपका सत्यापन फिर से लंबित हो जाएगा।",
+      "consequence": "दोबारा स्वीकृति मिलने तक मरीज़ आपको बुक नहीं कर सकते और आप पर्चा नहीं लिख सकते। मौजूदा अपॉइंटमेंट पर इसका असर नहीं पड़ेगा।"
+    }
+  }
+}

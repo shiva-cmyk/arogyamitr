@@ -179,3 +179,150 @@ def test_endpoint_requires_internal_token(monkeypatch):
     )
     assert ok.status_code == 200
     assert ok.json()["lab_results"][0]["code"] == "hemoglobin"
+
+
+# --- Patient language (en / hi / te) ---------------------------------------
+
+EN_SUMMARY = (
+    "5 test result(s) read; 4 could be compared with the lab's own reference "
+    "range. Above range: HbA1c 6.6 % (lab range 4–5.6). Below range: "
+    "Hemoglobin 11.2 g/dL (lab range 12–15)."
+)
+EN_NOTICE = (
+    "These results are transcribed from your report for your understanding. "
+    "They are not a diagnosis; please discuss them with your doctor."
+)
+
+# Every safety rule of the original explanation prompt, verbatim.
+SAFETY_RULES = [
+    "Do NOT diagnose, name a disease as present, predict outcomes, or suggest\n  medicines or doses.",
+    "Mention that one result alone rarely tells the full story and that their\n  doctor should interpret it with their history.",
+    "You are given ONLY validated results.",
+    "If all results are within range, say so briefly.",
+    "No headings, no markdown tables.",
+]
+
+
+def _explanation_prompt(llm):
+    # calls[0] is extraction, calls[1] is the explanation.
+    return llm.calls[1][0]["text"]
+
+
+def test_english_output_is_unchanged_by_default():
+    llm = FakeLLM(EXTRACTED)
+    result = analyze_document(b64(REPORT_TEXT), "text/plain", llm=llm)
+
+    assert result["language"] == "en"
+    assert result["summary"] == EN_SUMMARY
+    assert result["medical_notice"] == EN_NOTICE
+    assert result["warnings"] == [
+        "Some values could not be matched to the document text and were "
+        "not evaluated: Vitamin D"
+    ]
+    prompt = _explanation_prompt(llm)
+    assert prompt.startswith(document_extractor.EXPLANATION_INSTRUCTIONS + "\n\nResults:\n")
+    assert "Language:" not in prompt
+
+    assert analyze_document(
+        b64(REPORT_TEXT), "text/plain", language="en", llm=FakeLLM(EXTRACTED)
+    )["summary"] == EN_SUMMARY
+
+
+@pytest.mark.parametrize(
+    "language,script,above,below",
+    [
+        ("hi", "Devanagari", "सीमा से ऊपर", "सीमा से नीचे"),
+        ("te", "Telugu script", "పరిధి కంటే ఎక్కువ", "పరిధి కంటే తక్కువ"),
+    ],
+)
+def test_translated_summary_keeps_the_same_numbers(language, script, above, below):
+    llm = FakeLLM(EXTRACTED)
+    result = analyze_document(
+        b64(REPORT_TEXT), "text/plain", language=language, llm=llm
+    )
+
+    summary = result["summary"]
+    assert result["language"] == language
+    assert summary != EN_SUMMARY
+    assert summary.startswith("5 ")
+    assert " 4 " in summary
+    assert f"{above}: HbA1c 6.6 % (" in summary
+    assert "4–5.6" in summary
+    assert f"{below}: Hemoglobin 11.2 g/dL (" in summary
+    assert "12–15" in summary
+    # Lab results themselves are never translated.
+    assert {r["flag"] for r in result["lab_results"]} == {
+        "LOW", "HIGH", "WITHIN_RANGE", "NOT_EVALUATED"
+    }
+
+    assert result["medical_notice"] != EN_NOTICE
+    assert "diagnosis" in result["medical_notice"]
+    assert result["warnings"][0].endswith(": Vitamin D")
+    assert "could not be matched" not in result["warnings"][0]
+
+    prompt = _explanation_prompt(llm)
+    assert prompt.startswith(document_extractor.EXPLANATION_INSTRUCTIONS)
+    for rule in SAFETY_RULES:
+        assert rule in prompt
+    assert script in prompt
+    assert "digits" in prompt
+    assert "in brackets" in prompt
+    assert "Every rule above still applies in full" in prompt
+    assert prompt.index("Language:") > prompt.index("Do NOT diagnose")
+
+
+@pytest.mark.parametrize("language", ["hi", "te"])
+def test_translated_templates_for_empty_and_all_normal(language):
+    from app.services.document_extractor import build_summary
+
+    assert build_summary([], language) != build_summary([])
+
+    normal = [
+        {"display_name": "HDL", "value": 48.0, "unit": "mg/dL",
+         "reference_min": 40.0, "reference_max": None, "flag": "WITHIN_RANGE"},
+        {"display_name": "TC", "value": 182.0, "unit": "mg/dL",
+         "reference_min": None, "reference_max": 200.0, "flag": "WITHIN_RANGE"},
+    ]
+    english = build_summary(normal)
+    translated = build_summary(normal, language)
+    assert english == (
+        "2 test result(s) read; 2 could be compared with the lab's own "
+        "reference range. All compared values are within the lab's reference ranges."
+    )
+    assert translated.count("2") == english.count("2")
+    assert translated != english
+
+
+@pytest.mark.parametrize("language", ["hi", "te"])
+def test_translated_vision_warning(language):
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    result = analyze_document(
+        b64(png), "image/png", allow_vision=True, language=language,
+        llm=FakeLLM(EXTRACTED[:1]),
+    )
+    assert result["warnings"] and "check each value" not in result["warnings"][0]
+
+
+def test_unknown_language_is_rejected_by_the_service():
+    with pytest.raises(ValueError):
+        analyze_document(b64(REPORT_TEXT), "text/plain", language="fr", llm=FakeLLM([]))
+
+
+def test_endpoint_validates_and_passes_language(monkeypatch):
+    monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+    llm = FakeLLM(EXTRACTED[:1])
+    monkeypatch.setattr(document_extractor, "get_llm", lambda: llm)
+    client = TestClient(app)
+    body = {"document_base64": b64(REPORT_TEXT), "mime_type": "text/plain"}
+
+    assert client.post("/extract-lab-results", json={**body, "language": "fr"}).status_code == 422
+
+    default = client.post("/extract-lab-results", json=body)
+    assert default.status_code == 200
+    assert default.json()["language"] == "en"
+
+    hindi = client.post("/extract-lab-results", json={**body, "language": "hi"})
+    assert hindi.status_code == 200
+    assert hindi.json()["language"] == "hi"
+    assert "सीमा से नीचे: Hemoglobin 11.2 g/dL" in hindi.json()["summary"]
+    assert "Devanagari" in llm.calls[-1][0]["text"]

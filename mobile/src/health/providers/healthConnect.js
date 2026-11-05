@@ -3,6 +3,7 @@
 // required lazily and only on Android.
 import { Linking } from "react-native";
 
+import { appError } from "../../lib/errors";
 import { HC_RECORD_TYPES, mapHealthConnectDailySteps, mapHealthConnectRecords } from "../mappers/healthConnect";
 import { ALL_VITAL_TYPES } from "../vitalTypes";
 
@@ -30,7 +31,7 @@ export const createHealthConnectProvider = () => {
 
     const init = async () => {
         if (!initialized) initialized = await hc().initialize();
-        if (!initialized) throw new Error("Health Connect could not be started on this phone.");
+        if (!initialized) throw appError("health:availability.hcStartFailed", "Health Connect could not be started on this phone.");
     };
 
     const getPermissions = async () => {
@@ -89,15 +90,21 @@ export const createHealthConnectProvider = () => {
                         available: false,
                         canInstall: true,
                         reason: "Health Connect needs an update. Update it from the Play Store, then come back.",
+                        reasonKey: "health:availability.hcUpdate",
                     };
                 }
                 return {
                     available: false,
                     canInstall: true,
                     reason: "Install Health Connect from the Play Store to sync your watch.",
+                    reasonKey: "health:availability.hcInstall",
                 };
             } catch {
-                return { available: false, reason: "Health Connect isn't available in this build of the app." };
+                return {
+                    available: false,
+                    reason: "Health Connect isn't available in this build of the app.",
+                    reasonKey: "health:availability.hcNotInBuild",
+                };
             }
         },
 

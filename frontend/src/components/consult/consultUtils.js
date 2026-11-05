@@ -45,33 +45,36 @@ export const MESSAGE_MAX_LENGTH = 2000;
 
 export const messagesKey = (appointmentId) => ["appointment-messages", appointmentId];
 
-// Friendly text for camera / microphone errors from getUserMedia.
-export const mediaErrorMessage = (error) => {
+// Translation key for a camera / microphone error from getUserMedia.
+export const mediaErrorKey = (error) => {
     switch (error?.name) {
         case "NotAllowedError":
         case "SecurityError":
-            return "Camera and microphone access is blocked. Allow access in your browser's site settings (the camera icon in the address bar), then try again.";
+            return "consult:media.blocked";
         case "NotFoundError":
         case "OverconstrainedError":
-            return "No camera or microphone was found. Connect one and try again.";
+            return "consult:media.notFound";
         case "NotReadableError":
         case "AbortError":
-            return "Your camera or microphone is being used by another app. Close it and try again.";
+            return "consult:media.inUse";
+        case "NotSupportedError":
+            return "consult:media.notSupported";
         default:
-            return "We couldn't start your camera and microphone. Try again, or use a different browser.";
+            return "consult:media.generic";
     }
 };
 
-export const STATUS_TEXT = {
-    idle: "Not connected",
-    joining: "Joining the consultation…",
-    waiting: "Waiting for the other person to join",
-    connecting: "Connecting video…",
-    connected: "Connected",
-    reconnecting: "Connection interrupted. Reconnecting…",
-    failed: "Connection failed",
-    ended: "The consultation has been completed",
-    replaced: "You joined this call from another tab or device",
-    left: "You left the call",
-    error: "Couldn't join the consultation",
+// Translation keys for each call status.
+export const STATUS_KEYS = {
+    idle: "consult:status.idle",
+    joining: "consult:status.joining",
+    waiting: "consult:status.waiting",
+    connecting: "consult:status.connecting",
+    connected: "consult:status.connected",
+    reconnecting: "consult:status.reconnecting",
+    failed: "consult:status.failed",
+    ended: "consult:status.ended",
+    replaced: "consult:status.replaced",
+    left: "consult:status.left",
+    error: "consult:status.error",
 };

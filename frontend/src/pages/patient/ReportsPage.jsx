@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { ExternalLink, FileText, Trash2, Upload } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Trans, useTranslation } from "react-i18next";
 
 import { api, openProtectedFile } from "../../lib/api";
-import { formatDate, humanize, isoDate } from "../../lib/format";
+import { formatDate, formatNumber, isoDate } from "../../lib/format";
+import { reportTypeLabel } from "../../lib/labels";
 import {
     Alert,
     Badge,
@@ -34,28 +36,29 @@ const REPORT_TYPES = [
     "DISCHARGE_SUMMARY",
     "OTHER",
 ];
-const TYPE_LABELS = { X_RAY: "X-ray", CT_SCAN: "CT scan", ECG: "ECG", MRI: "MRI" };
-const typeLabel = (type) => TYPE_LABELS[type] || humanize(type);
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg"];
 
-const fileSize = (bytes) => {
+const fileSize = (t, bytes) => {
     if (!bytes && bytes !== 0) return "";
-    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < 1024 * 1024) return t("reports.sizeKb", { size: formatNumber(Math.max(1, Math.round(bytes / 1024))) });
+    return t("reports.sizeMb", {
+        size: formatNumber(bytes / (1024 * 1024), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    });
 };
 
-const checkFile = (file) => {
-    if (!file) return "Choose a PDF, PNG or JPEG file";
+const checkFile = (t, file) => {
+    if (!file) return t("reports.errors.chooseFile");
     if (!ACCEPTED_TYPES.includes(file.type) && !/\.(pdf|png|jpe?g)$/i.test(file.name)) {
-        return "Only PDF, PNG and JPEG files can be uploaded";
+        return t("reports.errors.fileType");
     }
-    if (file.size > MAX_BYTES) return `This file is ${fileSize(file.size)}. The limit is 10 MB.`;
+    if (file.size > MAX_BYTES) return t("reports.errors.tooBig", { size: fileSize(t, file.size) });
     return null;
 };
 
 const UploadDialog = ({ onClose }) => {
+    const { t } = useTranslation("patient");
     const queryClient = useQueryClient();
     const [file, setFile] = useState(null);
     const [form, setForm] = useState({
@@ -89,12 +92,12 @@ const UploadDialog = ({ onClose }) => {
     const submit = (event) => {
         event.preventDefault();
         const found = {};
-        const fileError = checkFile(file);
+        const fileError = checkFile(t, file);
         if (fileError) found.file = fileError;
-        if (!form.reportType) found.reportType = "Choose the type of report";
-        if (form.title.trim().length < 2) found.title = "Give the report a short title";
-        if (!form.reportDate) found.reportDate = "Enter the date on the report";
-        else if (form.reportDate > isoDate(0)) found.reportDate = "The report date can't be in the future";
+        if (!form.reportType) found.reportType = t("reports.errors.type");
+        if (form.title.trim().length < 2) found.title = t("reports.errors.title");
+        if (!form.reportDate) found.reportDate = t("reports.errors.date");
+        else if (form.reportDate > isoDate(0)) found.reportDate = t("reports.errors.futureDate");
         setErrors(found);
         if (Object.keys(found).length === 0) upload.mutate();
     };
@@ -103,19 +106,19 @@ const UploadDialog = ({ onClose }) => {
 
     return (
         <Modal
-            title="Upload a report"
+            title={t("reports.upload.title")}
             onClose={onClose}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button variant="secondary" onClick={onClose}>{t("common:actions.cancel")}</Button>
                     <Button type="submit" form="report-upload" loading={upload.isPending}>
-                        <Upload size={16} aria-hidden /> Upload
+                        <Upload size={16} aria-hidden /> {t("common:actions.upload")}
                     </Button>
                 </>
             }
         >
             <form id="report-upload" className="stack" onSubmit={submit} noValidate>
-                <Field label="File" hint="PDF, PNG or JPEG, up to 10 MB." error={shown.file}>
+                <Field label={t("reports.upload.file")} hint={t("reports.upload.fileHint")} error={shown.file}>
                     {(a11y) => (
                         <input
                             {...a11y}
@@ -125,7 +128,7 @@ const UploadDialog = ({ onClose }) => {
                             onChange={(e) => {
                                 const chosen = e.target.files?.[0] || null;
                                 setFile(chosen);
-                                setErrors((current) => ({ ...current, file: chosen ? checkFile(chosen) : undefined }));
+                                setErrors((current) => ({ ...current, file: chosen ? checkFile(t, chosen) : undefined }));
                                 if (chosen && !form.title) {
                                     setForm((current) => ({ ...current, title: chosen.name.replace(/\.[^.]+$/, "") }));
                                 }
@@ -133,18 +136,18 @@ const UploadDialog = ({ onClose }) => {
                         />
                     )}
                 </Field>
-                {file && !shown.file && <span className="subtle">{file.name} · {fileSize(file.size)}</span>}
+                {file && !shown.file && <span className="subtle">{file.name} · {fileSize(t, file.size)}</span>}
                 <Select
-                    label="Report type"
-                    placeholder="Select"
-                    options={REPORT_TYPES.map((type) => ({ value: type, label: typeLabel(type) }))}
+                    label={t("reports.upload.type")}
+                    placeholder={t("reports.upload.select")}
+                    options={REPORT_TYPES.map((type) => ({ value: type, label: reportTypeLabel(type) }))}
                     value={form.reportType}
                     onChange={set("reportType")}
                     error={shown.reportType}
                 />
-                <TextField label="Title" maxLength={200} value={form.title} onChange={set("title")} error={shown.title} />
+                <TextField label={t("reports.upload.titleLabel")} maxLength={200} value={form.title} onChange={set("title")} error={shown.title} />
                 <TextField
-                    label="Report date"
+                    label={t("reports.upload.date")}
                     type="date"
                     max={isoDate(0)}
                     value={form.reportDate}
@@ -152,21 +155,21 @@ const UploadDialog = ({ onClose }) => {
                     error={shown.reportDate}
                 />
                 <TextArea
-                    label="Description (optional)"
+                    label={t("reports.upload.description")}
                     maxLength={1000}
                     value={form.description}
                     onChange={set("description")}
                     error={shown.description}
                 />
                 <TextArea
-                    label="Private notes (optional)"
+                    label={t("reports.upload.notes")}
                     maxLength={1000}
                     value={form.notes}
                     onChange={set("notes")}
                     error={shown.notes}
                 />
                 {upload.isError && (
-                    <Alert tone="danger" title="Upload failed">{upload.error.message}</Alert>
+                    <Alert tone="danger" title={t("reports.upload.failed")}>{upload.error.message}</Alert>
                 )}
             </form>
         </Modal>
@@ -174,6 +177,7 @@ const UploadDialog = ({ onClose }) => {
 };
 
 const DeleteDialog = ({ report, onClose }) => {
+    const { t } = useTranslation("patient");
     const queryClient = useQueryClient();
     const remove = useMutation({
         mutationFn: () => api(`/reports/${report._id}`, { method: "DELETE" }),
@@ -185,28 +189,36 @@ const DeleteDialog = ({ report, onClose }) => {
 
     return (
         <Modal
-            title="Delete this report?"
+            title={t("reports.delete.title")}
             onClose={onClose}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose}>Keep it</Button>
+                    <Button variant="secondary" onClick={onClose}>{t("reports.delete.keep")}</Button>
                     <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
-                        Delete permanently
+                        {t("reports.delete.confirm")}
                     </Button>
                 </>
             }
         >
             <p>
-                <strong>{report.title}</strong> ({typeLabel(report.reportType)},{" "}
-                {formatDate(report.reportDate)}) and its file will be removed for good. Doctors
-                you've shared records with will no longer see it.
+                <Trans
+                    t={t}
+                    i18nKey="reports.delete.body"
+                    values={{
+                        title: report.title,
+                        type: reportTypeLabel(report.reportType),
+                        date: formatDate(report.reportDate),
+                    }}
+                    components={{ strong: <strong /> }}
+                />
             </p>
-            {remove.isError && <Alert tone="danger" title="Couldn't delete">{remove.error.message}</Alert>}
+            {remove.isError && <Alert tone="danger" title={t("reports.delete.failed")}>{remove.error.message}</Alert>}
         </Modal>
     );
 };
 
 const ReportItem = ({ report, onDelete }) => {
+    const { t } = useTranslation("patient");
     const [opening, setOpening] = useState(false);
     const [openError, setOpenError] = useState(null);
 
@@ -216,7 +228,7 @@ const ReportItem = ({ report, onDelete }) => {
         try {
             await openProtectedFile(report.fileUrl);
         } catch (error) {
-            setOpenError(error.message || "Could not open the file");
+            setOpenError(error.message || t("common:errors.fileOpen"));
         } finally {
             setOpening(false);
         }
@@ -230,14 +242,14 @@ const ReportItem = ({ report, onDelete }) => {
             <div className="stack-sm" style={{ gap: 2, flex: 1, minWidth: 200 }}>
                 <strong>{report.title}</strong>
                 <div className="row" style={{ gap: "var(--space-2)" }}>
-                    <Badge tone="brand">{typeLabel(report.reportType)}</Badge>
+                    <Badge tone="brand">{reportTypeLabel(report.reportType)}</Badge>
                     <span className="subtle">{formatDate(report.reportDate)}</span>
-                    {report.fileSize ? <span className="subtle">{fileSize(report.fileSize)}</span> : null}
+                    {report.fileSize ? <span className="subtle">{fileSize(t, report.fileSize)}</span> : null}
                 </div>
                 {report.description && <span className="muted">{report.description}</span>}
                 <ReportAnalysisPanel report={report} />
                 {report.hospitalId?.hospitalName && (
-                    <span className="subtle">From {report.hospitalId.hospitalName}</span>
+                    <span className="subtle">{t("reports.from", { hospital: report.hospitalId.hospitalName })}</span>
                 )}
                 {openError && <span className="error" role="alert" style={{ color: "var(--danger-600)" }}>{openError}</span>}
             </div>
@@ -245,15 +257,15 @@ const ReportItem = ({ report, onDelete }) => {
                 {(isUploaded || isWebLink) && (
                     isUploaded ? (
                         <Button variant="secondary" size="sm" loading={opening} onClick={open}>
-                            <ExternalLink size={16} aria-hidden /> Open
+                            <ExternalLink size={16} aria-hidden /> {t("common:actions.open")}
                         </Button>
                     ) : (
                         <a className="btn btn-secondary btn-sm" href={report.fileUrl} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink size={16} aria-hidden /> Open
+                            <ExternalLink size={16} aria-hidden /> {t("common:actions.open")}
                         </a>
                     )
                 )}
-                <Button variant="ghost" size="sm" onClick={() => onDelete(report)} aria-label={`Delete ${report.title}`}>
+                <Button variant="ghost" size="sm" onClick={() => onDelete(report)} aria-label={t("reports.delete.aria", { title: report.title })}>
                     <Trash2 size={16} aria-hidden />
                 </Button>
             </div>
@@ -262,6 +274,7 @@ const ReportItem = ({ report, onDelete }) => {
 };
 
 export const ReportsPage = () => {
+    const { t } = useTranslation("patient");
     const reports = useReports();
     const profile = useProfile();
     const [uploading, setUploading] = useState(false);
@@ -270,12 +283,12 @@ export const ReportsPage = () => {
     return (
         <div className="stack">
             <PageHeader
-                title="Medical reports"
-                description="Keep your test results and scans in one place. Only you, and doctors you choose, can see them."
+                title={t("reports.title")}
+                description={t("reports.description")}
                 actions={
                     profile.data && (
                         <Button onClick={() => setUploading(true)}>
-                            <Upload size={16} aria-hidden /> Upload report
+                            <Upload size={16} aria-hidden /> {t("reports.uploadReport")}
                         </Button>
                     )
                 }
@@ -287,9 +300,9 @@ export const ReportsPage = () => {
                         empty={
                             <EmptyState
                                 icon={FileText}
-                                title="No reports yet"
-                                description="Upload a blood test, scan or discharge summary to keep it handy."
-                                action={<Button onClick={() => setUploading(true)}>Upload your first report</Button>}
+                                title={t("reports.empty.title")}
+                                description={t("reports.empty.body")}
+                                action={<Button onClick={() => setUploading(true)}>{t("reports.empty.action")}</Button>}
                             />
                         }
                     >

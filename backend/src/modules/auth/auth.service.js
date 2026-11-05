@@ -37,7 +37,15 @@ const getDummyHash = () => {
 
 // ---------- Registration ----------
 
-const registerUser = async ({ name, email, password, role, phone, acceptPrivacyNotice }) => {
+const registerUser = async ({
+    name,
+    email,
+    password,
+    role,
+    phone,
+    acceptPrivacyNotice,
+    preferredLanguage,
+}) => {
     const normalizedEmail = normalizeEmail(email);
 
     const existingUser = await User.findOne({
@@ -58,6 +66,7 @@ const registerUser = async ({ name, email, password, role, phone, acceptPrivacyN
         password: hashedPassword,
         role: role || "PATIENT",
         phone: phone?.trim(),
+        ...(preferredLanguage && { preferredLanguage }),
         ...(acceptPrivacyNotice === true && {
             consentToTermsAt: new Date(),
             privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
@@ -71,6 +80,7 @@ const registerUser = async ({ name, email, password, role, phone, acceptPrivacyN
         role: user.role,
         phone: user.phone,
         isActive: user.isActive,
+        preferredLanguage: user.preferredLanguage,
         createdAt: user.createdAt,
         consentToTermsAt: user.consentToTermsAt,
         privacyNoticeVersion: user.privacyNoticeVersion,
@@ -181,6 +191,23 @@ const getCurrentUser = async (userId) => {
     }
 
     return user;
+};
+
+// ---------- Preferences ----------
+
+// PUT /api/auth/preferences. Input is validated by the controller.
+const updatePreferences = async (userId, { preferredLanguage }) => {
+    const user = await User.findOneAndUpdate(
+        { _id: userId, deletedAt: null },
+        { $set: { preferredLanguage } },
+        { returnDocument: "after", runValidators: true }
+    );
+
+    if (!user) {
+        throw httpError("User not found", 404);
+    }
+
+    return publicUser(user);
 };
 
 // ---------- Password change ----------
@@ -304,6 +331,7 @@ module.exports = {
     registerUser,
     loginUser,
     getCurrentUser,
+    updatePreferences,
     changePassword,
     requestPasswordReset,
     confirmPasswordReset,

@@ -1,25 +1,18 @@
 import { useState } from "react";
 import { LocateFixed, MapPinOff, Siren } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../../../lib/api";
 import { Alert, Button, Card, TextArea } from "../../../components/ui";
 import { isProfileMissing, keys } from "../patientData";
 import { EMERGENCY_TYPES } from "./emergencyUtils";
 
+// Location failures, by kind. Each body ends with the 108/112 fallback.
 const GEO_ERRORS = {
-    unsupported: {
-        title: "Your device can't share its location here",
-        body: "This browser doesn't support location, or the page isn't on a secure connection. Call 108 or 112 and tell them where you are.",
-    },
-    denied: {
-        title: "Location access is blocked",
-        body: "We need your location to send an ambulance. Allow location for this site in your browser or phone settings, then press Try again. If you can't, call 108 or 112 now.",
-    },
-    unavailable: {
-        title: "We couldn't find your location",
-        body: "Turn on GPS / location services or move near a window, then press Try again. If it keeps failing, call 108 or 112 now.",
-    },
+    unsupported: { titleKey: "geoError.unsupportedTitle", bodyKey: "geoError.unsupportedBody" },
+    denied: { titleKey: "geoError.deniedTitle", bodyKey: "geoError.deniedBody" },
+    unavailable: { titleKey: "geoError.unavailableTitle", bodyKey: "geoError.unavailableBody" },
 };
 
 const getPosition = (options) =>
@@ -48,6 +41,7 @@ const locate = async () => {
 const createEmergency = (body) => api("/emergencies", { method: "POST", body });
 
 export const SosRequest = ({ onCreated }) => {
+    const { t } = useTranslation("emergency");
     const queryClient = useQueryClient();
     const [emergencyType, setEmergencyType] = useState("MEDICAL");
     const [description, setDescription] = useState("");
@@ -108,8 +102,7 @@ export const SosRequest = ({ onCreated }) => {
             <Card>
                 <div className="stack" style={{ alignItems: "center", textAlign: "center" }}>
                     <p className="muted" style={{ maxWidth: 460 }}>
-                        Pressing SOS shares your location with the nearest emergency hospital so they
-                        can send an ambulance. If you're in danger right now, call 108 or 112 as well.
+                        {t("request.intro")}
                     </p>
 
                     <button
@@ -132,45 +125,48 @@ export const SosRequest = ({ onCreated }) => {
                             gap: "var(--space-2)",
                             boxShadow: "0 0 0 10px var(--danger-50), var(--shadow)",
                             opacity: busy ? 0.85 : 1,
+                            textAlign: "center",
+                            lineHeight: 1.15,
+                            padding: "var(--space-3)",
                         }}
                     >
                         <Siren size={48} aria-hidden />
-                        {phase === "idle" ? (problem ? "TRY AGAIN" : "SOS") : "SENDING"}
+                        {phase === "idle" ? (problem ? t("request.buttonTryAgain") : t("request.buttonSos")) : t("request.buttonSending")}
                     </button>
 
                     <div id="sos-status" role="status" aria-live="assertive" className="stack-sm" style={{ alignItems: "center" }}>
                         {phase === "locating" && (
                             <span className="row" style={{ justifyContent: "center" }}>
                                 <span className="spinner" aria-hidden />
-                                <LocateFixed size={18} aria-hidden /> Finding your location… (allow location if asked)
+                                <LocateFixed size={18} aria-hidden /> {t("request.locating")}
                             </span>
                         )}
                         {phase === "sending" && (
                             <span className="row" style={{ justifyContent: "center" }}>
-                                <span className="spinner" aria-hidden /> Sending your SOS to the nearest hospital…
+                                <span className="spinner" aria-hidden /> {t("request.sending")}
                             </span>
                         )}
                         {phase === "idle" && !problem && (
-                            <span className="subtle">Press once. Help is alerted immediately.</span>
+                            <span className="subtle">{t("request.pressOnce")}</span>
                         )}
                     </div>
                 </div>
             </Card>
 
             {geoProblem && (
-                <Alert tone="danger" icon={MapPinOff} title={geoProblem.title}>
-                    {geoProblem.body}
+                <Alert tone="danger" icon={MapPinOff} title={t(geoProblem.titleKey)}>
+                    {t(geoProblem.bodyKey)}
                 </Alert>
             )}
             {problem?.kind === "send" && (
-                <Alert tone="danger" title="Your SOS could not be sent">
-                    {problem.message} Press Try again, and call 108 or 112 now.
+                <Alert tone="danger" title={t("request.sendFailedTitle")}>
+                    {t("request.sendFailedBody", { message: problem.message })}
                 </Alert>
             )}
 
-            <Card title="Tell us more (optional)">
+            <Card title={t("request.moreTitle")}>
                 <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} disabled={busy}>
-                    <legend style={{ fontWeight: 600, marginBottom: "var(--space-2)" }}>What's happening?</legend>
+                    <legend style={{ fontWeight: 600, marginBottom: "var(--space-2)" }}>{t("request.whatsHappening")}</legend>
                     <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "var(--space-2)" }}>
                         {EMERGENCY_TYPES.map((type) => (
                             <button
@@ -181,15 +177,15 @@ export const SosRequest = ({ onCreated }) => {
                                 onClick={() => setEmergencyType(type.value)}
                                 style={{ minHeight: 44 }}
                             >
-                                {type.label}
+                                {t(type.labelKey)}
                             </button>
                         ))}
                     </div>
                 </fieldset>
                 <div style={{ marginTop: "var(--space-4)" }}>
                     <TextArea
-                        label="Anything the ambulance team should know?"
-                        placeholder="e.g. Elderly person, 3rd floor, no lift"
+                        label={t("request.notesLabel")}
+                        placeholder={t("request.notesPlaceholder")}
                         maxLength={1000}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
@@ -197,13 +193,13 @@ export const SosRequest = ({ onCreated }) => {
                     />
                 </div>
                 <p className="subtle" style={{ marginTop: "var(--space-2)" }}>
-                    Choose these before pressing SOS. They're sent with your request.
+                    {t("request.chooseFirst")}
                 </p>
             </Card>
 
             {phase === "idle" && problem && (
                 <Button variant="danger" size="lg" block onClick={send}>
-                    Try sending SOS again
+                    {t("request.retryButton")}
                 </Button>
             )}
         </div>

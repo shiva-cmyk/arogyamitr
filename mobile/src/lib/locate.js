@@ -51,17 +51,10 @@ export const locateForSos = async () => {
     }
 };
 
+// SAFETY-CRITICAL text (sos:location.*): every message ends by telling the
+// patient to call 108 / 112.
 export const LOCATION_ERRORS = {
-    denied: {
-        title: "Location access is blocked",
-        body: "We need your location to send an ambulance. Allow location for Arogya Mitra in phone Settings and try again. If you can't, call 108 or 112 now.",
-    },
-    off: {
-        title: "Location is turned off",
-        body: "Turn on Location in your phone's quick settings, then press Try again. If you can't, call 108 or 112 now.",
-    },
-    unavailable: {
-        title: "We couldn't find your location",
-        body: "Move near a window or outdoors, then press Try again. If it keeps failing, call 108 or 112 now and tell them where you are.",
-    },
+    denied: { titleKey: "sos:location.deniedTitle", bodyKey: "sos:location.deniedBody" },
+    off: { titleKey: "sos:location.offTitle", bodyKey: "sos:location.offBody" },
+    unavailable: { titleKey: "sos:location.unavailableTitle", bodyKey: "sos:location.unavailableBody" },
 };

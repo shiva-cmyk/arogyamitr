@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     Ambulance,
@@ -13,7 +14,8 @@ import {
 } from "lucide-react";
 
 import { api } from "../../lib/api";
-import { ageFrom, formatTime, humanize } from "../../lib/format";
+import { ageFrom, formatTime } from "../../lib/format";
+import { emergencyTypeLabel, genderLabel } from "../../lib/labels";
 import { Badge, Button, EmptyState, Modal, Spinner, StatusBadge } from "../../components/ui";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { GpsShare } from "./GpsShare";
@@ -35,7 +37,7 @@ import {
 // or moves, and tell the user why.
 const STALE_STATUSES = [403, 404, 409];
 
-const patientName = (emergency) => emergency.patientId?.userId?.name || "Unknown patient";
+const patientName = (emergency, t) => emergency.patientId?.userId?.name || t("hospital:shared.unknownPatient");
 
 // Live timer that turns amber after 2 minutes and red after 5.
 const Elapsed = ({ since, label }) => {
@@ -54,6 +56,7 @@ const Elapsed = ({ since, label }) => {
 // Time left to answer before the SOS escalates to the next hospital.
 // `skewMs` is server minus browser clock, so it matches the server's sweep.
 const OfferCountdown = ({ expiresAt, skewMs = 0 }) => {
+    const { t } = useTranslation("hospital");
     const now = useNow(1000);
     const expires = new Date(expiresAt).getTime();
 
@@ -64,7 +67,7 @@ const OfferCountdown = ({ expiresAt, skewMs = 0 }) => {
     if (left <= 0) {
         return (
             <p className="offer-countdown offer-countdown-over" role="status">
-                Time&apos;s up: passing to the next hospital unless you accept now.
+                {t("cards.timeUp")}
             </p>
         );
     }
@@ -73,29 +76,53 @@ const OfferCountdown = ({ expiresAt, skewMs = 0 }) => {
 
     return (
         <p className={`offer-countdown ${urgent ? "offer-countdown-urgent" : ""}`}>
-            <span aria-hidden>Answer within </span>
-            <span className="mono" aria-hidden>
-                {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+            <span aria-hidden>
+                <Trans
+                    t={t}
+                    i18nKey="cards.answerWithin"
+                    values={{ time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` }}
+                    components={{ time: <span className="mono" /> }}
+                />
             </span>
             {/* Announced once a minute and in the final 15 s, not every tick. */}
             <span className="visually-hidden" aria-live="polite">
-                {urgent || left % 60 === 0 ? `${left} seconds left to answer before this SOS goes to the next hospital` : ""}
+                {urgent || left % 60 === 0 ? t("cards.secondsLeft", { count: left }) : ""}
             </span>
         </p>
     );
 };
 
 // Estimated arrival, always labelled as an estimate.
-const EtaLine = ({ emergency }) =>
-    emergency.etaMinutes ? (
+const EtaLine = ({ emergency }) => {
+    const { t } = useTranslation("hospital");
+
+    return emergency.etaMinutes ? (
         <p style={{ fontWeight: 700 }}>
-            ETA about {emergency.etaMinutes} min to the {emergency.etaTarget === "HOSPITAL" ? "hospital" : "patient"}{" "}
-            <span className="subtle" style={{ fontWeight: 400 }}>(estimate: straight line at 30 km/h)</span>
+            {emergency.etaTarget === "HOSPITAL"
+                ? t("cards.etaHospital", { count: emergency.etaMinutes })
+                : t("cards.etaPatient", { count: emergency.etaMinutes })}{" "}
+            <span className="subtle" style={{ fontWeight: 400 }}>{t("cards.etaNote")}</span>
         </p>
     ) : null;
+};
+
+// A phone link with its icon; ignores the children Trans passes in.
+const PhoneLink = ({ phone }) => (
+    <a href={telLink(phone)}>
+        <Phone size={13} aria-hidden /> {phone}
+    </a>
+);
+
+const ageGenderText = (t, age, gender) => {
+    if (age !== null && gender) return t("cards.ageGender", { count: age, gender: genderLabel(gender) });
+    if (age !== null) return t("cards.age", { count: age });
+    if (gender) return genderLabel(gender);
+    return t("cards.ageGenderUnknown");
+};
 
 // What an emergency team needs before the patient arrives.
 const PatientSummary = ({ patient, raisedBy }) => {
+    const { t } = useTranslation("hospital");
     const user = patient?.userId || {};
     const age = ageFrom(patient?.dateOfBirth);
     const allergies = (patient?.allergies || []).filter(Boolean);
@@ -105,27 +132,23 @@ const PatientSummary = ({ patient, raisedBy }) => {
     return (
         <div className="stack-sm">
             <div className="row" style={{ gap: "var(--space-2)" }}>
-                <strong style={{ fontSize: "1.15rem" }}>{user.name || "Unknown patient"}</strong>
-                <span className="muted">
-                    {[age !== null ? `${age} yrs` : null, patient?.gender ? humanize(patient.gender) : null]
-                        .filter(Boolean)
-                        .join(" · ") || "Age/gender not recorded"}
-                </span>
+                <strong style={{ fontSize: "1.15rem" }}>{user.name || t("shared.unknownPatient")}</strong>
+                <span className="muted">{ageGenderText(t, age, patient?.gender)}</span>
             </div>
 
             {raisedBy?.name && (
                 <div className="alert alert-info" role="note">
                     <span>
-                        Raised by <strong>{raisedBy.name}</strong> for {user.name || "this patient"}
-                        {raisedBy.phone && (
-                            <>
-                                {" · "}
-                                <a href={telLink(raisedBy.phone)}>
-                                    <Phone size={13} aria-hidden /> {raisedBy.phone}
-                                </a>
-                            </>
-                        )}
-                        . The location is the guardian's phone.
+                        <Trans
+                            t={t}
+                            i18nKey={raisedBy.phone ? "cards.raisedByPhone" : "cards.raisedBy"}
+                            values={{
+                                name: raisedBy.name,
+                                patient: user.name || t("cards.thisPatient"),
+                                phone: raisedBy.phone,
+                            }}
+                            components={{ strong: <strong />, phone: <PhoneLink phone={raisedBy.phone} /> }}
+                        />
                     </span>
                 </div>
             )}
@@ -133,27 +156,27 @@ const PatientSummary = ({ patient, raisedBy }) => {
             {allergies.length > 0 ? (
                 <div className="allergy-box row" style={{ gap: "var(--space-2)" }}>
                     <ShieldAlert size={18} aria-hidden />
-                    <span>ALLERGIES: {allergies.join(", ")}</span>
+                    <span>{t("cards.allergies", { list: allergies.join(", ") })}</span>
                 </div>
             ) : (
-                <span className="subtle">Allergies: none recorded</span>
+                <span className="subtle">{t("cards.allergiesNone")}</span>
             )}
 
             <dl className="fact-grid">
                 <div>
-                    <dt>Blood group</dt>
-                    <dd style={{ fontSize: "1.1rem" }}>{patient?.bloodGroup || "Unknown"}</dd>
+                    <dt>{t("cards.bloodGroup")}</dt>
+                    <dd style={{ fontSize: "1.1rem" }}>{patient?.bloodGroup || t("common:state.unknown")}</dd>
                 </div>
                 <div>
-                    <dt>Conditions</dt>
-                    <dd>{conditions.length ? conditions.join(", ") : "None recorded"}</dd>
+                    <dt>{t("cards.conditions")}</dt>
+                    <dd>{conditions.length ? conditions.join(", ") : t("cards.noneRecorded")}</dd>
                 </div>
                 <div>
-                    <dt>Patient phone</dt>
+                    <dt>{t("cards.patientPhone")}</dt>
                     <dd>{user.phone ? <a href={telLink(user.phone)}>{user.phone}</a> : "—"}</dd>
                 </div>
                 <div>
-                    <dt>Emergency contact</dt>
+                    <dt>{t("cards.emergencyContact")}</dt>
                     <dd>
                         {contact?.name || contact?.phone ? (
                             <>
@@ -179,6 +202,7 @@ const PatientSummary = ({ patient, raisedBy }) => {
 };
 
 const LocationBlock = ({ emergency, hospitalCoordinates, ambulanceCoordinates }) => {
+    const { t } = useTranslation("hospital");
     const patientCoordinates = emergency.patientLocation?.coordinates;
     const km = distanceKm(hospitalCoordinates, patientCoordinates);
 
@@ -186,11 +210,11 @@ const LocationBlock = ({ emergency, hospitalCoordinates, ambulanceCoordinates })
         <div className="stack-sm">
             <div className="row-between">
                 <span className="row" style={{ gap: 6, fontWeight: 600 }}>
-                    <MapPin size={16} aria-hidden /> {formatDistance(km)}
+                    <MapPin size={16} aria-hidden /> {formatDistance(km, t)}
                 </span>
                 {patientCoordinates && (
                     <a href={mapsLink(patientCoordinates)} target="_blank" rel="noopener noreferrer">
-                        Open directions
+                        {t("cards.openDirections")}
                     </a>
                 )}
             </div>
@@ -203,12 +227,26 @@ const LocationBlock = ({ emergency, hospitalCoordinates, ambulanceCoordinates })
     );
 };
 
+const Reported = ({ description }) => {
+    const { t } = useTranslation("hospital");
+
+    return (
+        <Trans
+            t={t}
+            i18nKey="cards.reported"
+            values={{ description }}
+            components={{ strong: <strong /> }}
+        />
+    );
+};
+
 // ---------- Incoming ----------
 
 export const IncomingCard = ({ emergency, hospitalCoordinates, clockSkewMs, notify }) => {
+    const { t } = useTranslation("hospital");
     const queryClient = useQueryClient();
     const [confirmReject, setConfirmReject] = useState(false);
-    const name = patientName(emergency);
+    const name = patientName(emergency, t);
 
     const respond = useMutation({
         mutationFn: (action) =>
@@ -218,8 +256,8 @@ export const IncomingCard = ({ emergency, hospitalCoordinates, clockSkewMs, noti
             notify(
                 action === "ACCEPT" ? "success" : "info",
                 action === "ACCEPT"
-                    ? `Accepted SOS for ${name}. Next: assign an ambulance.`
-                    : `Declined SOS for ${name}. It has been passed to the next nearest hospital.`
+                    ? t("cards.incoming.acceptedNotice", { name })
+                    : t("cards.incoming.declinedNotice", { name })
             );
             // Keep the buttons disabled until the inbox shows the new state.
             return queryClient.invalidateQueries({ queryKey: INBOX_KEY });
@@ -230,8 +268,8 @@ export const IncomingCard = ({ emergency, hospitalCoordinates, clockSkewMs, noti
                 notify(
                     "warning",
                     error.status === 403
-                        ? `The SOS for ${name} is no longer offered to your hospital.`
-                        : `The SOS for ${name} was already answered or has changed: ${error.message}`
+                        ? t("cards.incoming.noLongerOffered", { name })
+                        : t("cards.incoming.alreadyAnswered", { name, error: error.message })
                 );
                 queryClient.invalidateQueries({ queryKey: INBOX_KEY });
             }
@@ -242,22 +280,22 @@ export const IncomingCard = ({ emergency, hospitalCoordinates, clockSkewMs, noti
     const inlineError = respond.error && !STALE_STATUSES.includes(respond.error.status) && !confirmReject;
 
     return (
-        <article className="card card-tight sos-card stack" aria-label={`Incoming SOS from ${name}`}>
+        <article className="card card-tight sos-card stack" aria-label={t("cards.incoming.ariaLabel", { name })}>
             <div className="row-between" style={{ alignItems: "flex-start" }}>
                 <div className="stack-sm">
                     <span className="row" style={{ gap: 6, color: "var(--danger-600)", fontWeight: 800 }}>
-                        <Siren size={20} aria-hidden /> INCOMING SOS
+                        <Siren size={20} aria-hidden /> {t("cards.incoming.heading")}
                     </span>
-                    <Badge tone="danger">{humanize(emergency.emergencyType || "MEDICAL")}</Badge>
+                    <Badge tone="danger">{emergencyTypeLabel(emergency.emergencyType || "MEDICAL")}</Badge>
                 </div>
-                <Elapsed since={emergency.createdAt} label="waiting" />
+                <Elapsed since={emergency.createdAt} label={t("cards.incoming.waiting")} />
             </div>
 
             <OfferCountdown expiresAt={emergency.offerExpiresAt} skewMs={clockSkewMs} />
 
             {emergency.description && (
                 <p style={{ fontSize: "1.05rem" }}>
-                    <strong>Reported:</strong> {emergency.description}
+                    <Reported description={emergency.description} />
                 </p>
             )}
 
@@ -278,7 +316,7 @@ export const IncomingCard = ({ emergency, hospitalCoordinates, clockSkewMs, noti
                     disabled={busy}
                     onClick={() => respond.mutate("ACCEPT")}
                 >
-                    <Check size={20} aria-hidden /> Accept
+                    <Check size={20} aria-hidden /> {t("cards.incoming.accept")}
                 </Button>
                 <Button
                     size="lg"
@@ -290,24 +328,23 @@ export const IncomingCard = ({ emergency, hospitalCoordinates, clockSkewMs, noti
                         setConfirmReject(true);
                     }}
                 >
-                    <X size={20} aria-hidden /> Reject
+                    <X size={20} aria-hidden /> {t("cards.incoming.reject")}
                 </Button>
             </div>
 
             {confirmReject && (
                 <ConfirmDialog
-                    title={`Decline SOS from ${name}?`}
-                    confirmLabel="Decline and pass on"
+                    title={t("cards.incoming.declineTitle", { name })}
+                    confirmLabel={t("cards.incoming.declineConfirm")}
                     pending={busy}
                     error={respond.error}
                     onConfirm={() => respond.mutate("REJECT")}
                     onClose={() => setConfirmReject(false)}
                 >
                     <p>
-                        The request will be <strong>passed immediately to the next nearest verified hospital</strong>.
-                        If no other hospital is available, the patient is told to call 108 / 112.
+                        <Trans t={t} i18nKey="cards.incoming.declineBody" components={{ strong: <strong /> }} />
                     </p>
-                    <p className="muted">You can&apos;t take it back once declined.</p>
+                    <p className="muted">{t("cards.incoming.declineFinal")}</p>
                 </ConfirmDialog>
             )}
         </article>
@@ -317,30 +354,32 @@ export const IncomingCard = ({ emergency, hospitalCoordinates, clockSkewMs, noti
 // ---------- Active ----------
 
 const STEPS = [
-    { status: "HOSPITAL_ACCEPTED", label: "Accepted", at: "hospitalAcceptedAt" },
-    { status: "AMBULANCE_ASSIGNED", label: "Ambulance assigned", at: "ambulanceAssignedAt" },
-    { status: "AMBULANCE_DISPATCHED", label: "Dispatched", at: "ambulanceDispatchedAt" },
-    { status: "ARRIVING", label: "Arriving", at: "arrivingAt" },
-    { status: "PATIENT_PICKED_UP", label: "Picked up", at: "patientPickedUpAt" },
-    { status: "HOSPITAL_ARRIVED", label: "At hospital", at: "hospitalArrivedAt" },
-    { status: "COMPLETED", label: "Completed", at: "completedAt" },
+    { status: "HOSPITAL_ACCEPTED", labelKey: "cards.steps.accepted", at: "hospitalAcceptedAt" },
+    { status: "AMBULANCE_ASSIGNED", labelKey: "cards.steps.ambulanceAssigned", at: "ambulanceAssignedAt" },
+    { status: "AMBULANCE_DISPATCHED", labelKey: "cards.steps.dispatched", at: "ambulanceDispatchedAt" },
+    { status: "ARRIVING", labelKey: "cards.steps.arriving", at: "arrivingAt" },
+    { status: "PATIENT_PICKED_UP", labelKey: "cards.steps.pickedUp", at: "patientPickedUpAt" },
+    { status: "HOSPITAL_ARRIVED", labelKey: "cards.steps.atHospital", at: "hospitalArrivedAt" },
+    { status: "COMPLETED", labelKey: "cards.steps.completed", at: "completedAt" },
 ];
 
-// The single next action for each status.
+// The single next action for each status. `labelKey` is the button,
+// `doneKey` the notice shown once it succeeds.
 const NEXT_ACTION = {
-    HOSPITAL_ACCEPTED: { kind: "assign", label: "Assign ambulance", done: "Ambulance assigned" },
-    AMBULANCE_ASSIGNED: { kind: "dispatch", label: "Dispatch ambulance", done: "Ambulance dispatched" },
-    AMBULANCE_DISPATCHED: { kind: "status", status: "ARRIVING", label: "Ambulance arriving at patient", done: "Marked arriving" },
-    ARRIVING: { kind: "status", status: "PATIENT_PICKED_UP", label: "Patient picked up", done: "Patient picked up" },
-    PATIENT_PICKED_UP: { kind: "status", status: "HOSPITAL_ARRIVED", label: "Arrived at hospital", done: "Arrived at hospital" },
-    HOSPITAL_ARRIVED: { kind: "status", status: "COMPLETED", label: "Complete emergency", done: "Emergency completed", confirm: true },
+    HOSPITAL_ACCEPTED: { kind: "assign", labelKey: "cards.next.assign", doneKey: "cards.done.assign" },
+    AMBULANCE_ASSIGNED: { kind: "dispatch", labelKey: "cards.next.dispatch", doneKey: "cards.done.dispatch" },
+    AMBULANCE_DISPATCHED: { kind: "status", status: "ARRIVING", labelKey: "cards.next.arriving", doneKey: "cards.done.arriving" },
+    ARRIVING: { kind: "status", status: "PATIENT_PICKED_UP", labelKey: "cards.next.pickedUp", doneKey: "cards.done.pickedUp" },
+    PATIENT_PICKED_UP: { kind: "status", status: "HOSPITAL_ARRIVED", labelKey: "cards.next.arrived", doneKey: "cards.done.arrived" },
+    HOSPITAL_ARRIVED: { kind: "status", status: "COMPLETED", labelKey: "cards.next.complete", doneKey: "cards.done.complete", confirm: true },
 };
 
 const StepTrail = ({ emergency }) => {
+    const { t } = useTranslation("hospital");
     const currentIndex = STEPS.findIndex((s) => s.status === emergency.status);
 
     return (
-        <ol className="steps" aria-label="Progress">
+        <ol className="steps" aria-label={t("cards.steps.ariaLabel")}>
             {STEPS.map((step, index) => {
                 const done = index < currentIndex;
                 const current = index === currentIndex;
@@ -351,7 +390,7 @@ const StepTrail = ({ emergency }) => {
                         aria-current={current ? "step" : undefined}
                     >
                         {done && <Check size={12} aria-hidden />}
-                        {step.label}
+                        {t(step.labelKey)}
                         {(done || current) && emergency[step.at] && (
                             <span style={{ fontWeight: 400 }}>{formatTime(emergency[step.at])}</span>
                         )}
@@ -363,6 +402,7 @@ const StepTrail = ({ emergency }) => {
 };
 
 const AssignAmbulanceDialog = ({ name, pending, error, onAssign, onClose }) => {
+    const { t } = useTranslation("hospital");
     const ambulances = useAmbulances({ refetchOnMount: "always" });
     const [choice, setChoice] = useState("");
     const close = useStableCallback(() => !pending && onClose());
@@ -370,38 +410,38 @@ const AssignAmbulanceDialog = ({ name, pending, error, onAssign, onClose }) => {
 
     return (
         <Modal
-            title={`Assign ambulance for ${name}`}
+            title={t("cards.assign.title", { name })}
             onClose={close}
             footer={
                 <>
                     <Button variant="secondary" onClick={close} disabled={pending}>
-                        Cancel
+                        {t("common:actions.cancel")}
                     </Button>
                     <Button loading={pending} disabled={!choice} onClick={() => onAssign(choice)}>
-                        Assign
+                        {t("cards.assign.confirm")}
                     </Button>
                 </>
             }
         >
             {ambulances.isPending ? (
-                <Spinner label="Loading ambulances…" />
+                <Spinner label={t("cards.assign.loading")} />
             ) : ambulances.isError ? (
                 <p role="alert" style={{ color: "var(--danger-600)" }}>
                     {ambulances.error.message}{" "}
                     <Button size="sm" variant="secondary" onClick={() => ambulances.refetch()}>
-                        Retry
+                        {t("common:actions.retry")}
                     </Button>
                 </p>
             ) : available.length === 0 ? (
                 <EmptyState
                     icon={Ambulance}
-                    title="No ambulance is available"
-                    description="All ambulances are assigned, on a trip or offline."
-                    action={<Link to="/hospital/ambulances">Manage ambulances</Link>}
+                    title={t("cards.assign.noneTitle")}
+                    description={t("cards.assign.noneDescription")}
+                    action={<Link to="/hospital/ambulances">{t("cards.assign.manage")}</Link>}
                 />
             ) : (
                 <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0 }}>
-                    <legend className="visually-hidden">Available ambulances</legend>
+                    <legend className="visually-hidden">{t("cards.assign.legend")}</legend>
                     {available.map((a) => (
                         <label key={a._id} className="choice">
                             <input
@@ -431,9 +471,10 @@ const AssignAmbulanceDialog = ({ name, pending, error, onAssign, onClose }) => {
 };
 
 export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
+    const { t } = useTranslation("hospital");
     const queryClient = useQueryClient();
     const [dialog, setDialog] = useState(null); // "assign" | "confirm"
-    const name = patientName(emergency);
+    const name = patientName(emergency, t);
     const ambulance = emergency.ambulanceId && typeof emergency.ambulanceId === "object" ? emergency.ambulanceId : null;
     const next = NEXT_ACTION[emergency.status];
 
@@ -449,7 +490,7 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
         },
         onSuccess: (_, variables) => {
             setDialog(null);
-            notify("success", `${name}: ${variables.done}.`);
+            notify("success", t(variables.doneKey, { name }));
             return Promise.all([
                 queryClient.invalidateQueries({ queryKey: INBOX_KEY }),
                 queryClient.invalidateQueries({ queryKey: AMBULANCES_KEY }),
@@ -472,14 +513,14 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
     const missingAmbulance = next && next.kind !== "assign" && !ambulance;
 
     return (
-        <article className="card card-tight active-card stack" aria-label={`Active emergency for ${name}`}>
+        <article className="card card-tight active-card stack" aria-label={t("cards.active.ariaLabel", { name })}>
             <div className="row-between" style={{ alignItems: "flex-start" }}>
                 <div className="stack-sm">
                     <StatusBadge status={emergency.status} />
                     <strong style={{ fontSize: "1.1rem" }}>{name}</strong>
-                    <span className="muted">{humanize(emergency.emergencyType || "MEDICAL")}</span>
+                    <span className="muted">{emergencyTypeLabel(emergency.emergencyType || "MEDICAL")}</span>
                 </div>
-                <Elapsed since={emergency.createdAt} label="since SOS" />
+                <Elapsed since={emergency.createdAt} label={t("cards.active.sinceSos")} />
             </div>
 
             <StepTrail emergency={emergency} />
@@ -496,14 +537,14 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
                         onClick={runNext}
                     >
                         {next.kind === "assign" ? <Ambulance size={20} aria-hidden /> : <CheckCircle2 size={20} aria-hidden />}
-                        {next.label}
+                        {t(next.labelKey)}
                     </Button>
                     {missingAmbulance && (
-                        <span className="subtle">No ambulance on record for this emergency. Refresh to resync.</span>
+                        <span className="subtle">{t("cards.active.missingAmbulance")}</span>
                     )}
                     {step.error && !dialog && (
                         <p role="alert" style={{ color: "var(--danger-600)", fontWeight: 600 }}>
-                            Couldn&apos;t update: {step.error.message}
+                            {t("cards.active.updateFailed", { error: step.error.message })}
                         </p>
                     )}
                 </div>
@@ -519,7 +560,7 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
                         </span>
                         {ambulance.driverPhone && (
                             <a href={telLink(ambulance.driverPhone)}>
-                                <Phone size={14} aria-hidden /> {ambulance.driverName || "Driver"}
+                                <Phone size={14} aria-hidden /> {ambulance.driverName || t("cards.active.driver")}
                             </a>
                         )}
                     </div>
@@ -528,11 +569,11 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
             )}
 
             <details>
-                <summary style={{ cursor: "pointer", fontWeight: 600 }}>Patient details and map</summary>
+                <summary style={{ cursor: "pointer", fontWeight: 600 }}>{t("cards.active.details")}</summary>
                 <div className="stack" style={{ marginTop: "var(--space-3)" }}>
                     {emergency.description && (
                         <p>
-                            <strong>Reported:</strong> {emergency.description}
+                            <Reported description={emergency.description} />
                         </p>
                     )}
                     <PatientSummary patient={emergency.patientId} raisedBy={emergency.raisedBy} />
@@ -556,17 +597,21 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
 
             {dialog === "confirm" && (
                 <ConfirmDialog
-                    title={`Complete emergency for ${name}?`}
+                    title={t("cards.complete.title", { name })}
                     tone="primary"
-                    confirmLabel="Complete"
+                    confirmLabel={t("cards.complete.confirm")}
                     pending={step.isPending}
                     error={step.error}
                     onConfirm={() => step.mutate(next)}
                     onClose={() => setDialog(null)}
                 >
                     <p>
-                        This closes the emergency and makes ambulance{" "}
-                        <strong className="mono">{ambulance?.vehicleNumber}</strong> available again.
+                        <Trans
+                            t={t}
+                            i18nKey="cards.complete.body"
+                            values={{ vehicle: ambulance?.vehicleNumber || "—" }}
+                            components={{ strong: <strong className="mono" /> }}
+                        />
                     </p>
                 </ConfirmDialog>
             )}

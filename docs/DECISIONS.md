@@ -189,3 +189,20 @@ _Made 5 Nov 2026 while building ABDM readiness (P5-4). See [ABDM_INTEGRATION.md]
   - HRV is SDNN on iOS and RMSSD on Android, both stored as `HRV`.
 - **Background sync** runs about every 15 minutes, within platform limits.
 - **Urgent push:** iOS urgent alerts use `time-sensitive`, because true critical alerts need an Apple entitlement.
+
+## D17. English, Hindi and Telugu everywhere, chosen per user
+
+**Decision:**
+- **Libraries:** i18next + react-i18next on web (browser language detector) and mobile (expo-localization). One JSON file per namespace per language; on the web English is bundled and Hindi/Telugu load on demand.
+- **Preference:** `User.preferredLanguage` (`en`|`hi`|`te`, default `en`), set by `PUT /api/auth/preferences` (any role) or at registration, returned by login, refresh and `/auth/me`. After sign-in the account's language is applied, unless the user picked one on the sign-in page in that tab; that choice is then saved to the account.
+- **Server texts** (notifications, push, SMS) are rendered in the recipient's language when sent and stored already translated. A dependant's go out in the guardian's language; SMS to a non-user emergency contact uses the patient's. Free text (names, medicines, notes, reasons) is never translated. Emails stay English for now.
+- **Data stays language-neutral:** enum values, `VitalAlert.message`, SOS cancel reasons and prescription suggestions are stored in English; clients translate at display time (vital alerts from `type` + `reading`).
+- **AI report explanations** are generated in the patient's language: the unchanged English safety prompt plus a language block. Lab names, units and codes stay English; the summary and notices are templated per language.
+- **Formatting:** Intl with `en-IN` / `hi-IN` / `te-IN`, Latin digits and Indian grouping, in the browser's time zone (server texts use India time).
+- **Quality gates:** locale parity (web script, mobile Jest), a used-key check, and a raw-JSX-text lint rule (web) / parser test (mobile).
+
+**Why:**
+- Many patients in the launch region read Hindi or Telugu more easily than English, and safety texts (SOS, 108/112, critical alerts, consent) must be understood the first time.
+- Language-neutral records stay readable by every clinician and pharmacist whatever their UI language.
+
+**Open:** every Hindi/Telugu string needs review by native-speaking clinicians before launch (`frontend/src/locales/README.md` lists the safety-critical keys). Hindi/Telugu SMS are Unicode (70 characters per segment) and need per-language DLT templates with MSG91. AI explanations have no post-generation safety filter in any language.

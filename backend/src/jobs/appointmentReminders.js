@@ -1,6 +1,7 @@
 const Appointment = require("../modules/appointments/appointment.model");
 const Patient = require("../modules/patients/patient.model");
 const { notify } = require("../modules/notifications/notification.service");
+const { msg } = require("../i18n");
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -9,13 +10,13 @@ const WINDOWS = [
         field: "reminder24hSentAt",
         withinMs: 24 * HOUR_MS,
         type: "REMINDER_24H",
-        title: "Reminder: you have an appointment tomorrow",
+        title: "appointment.reminder24h.title",
     },
     {
         field: "reminder1hSentAt",
         withinMs: HOUR_MS,
         type: "REMINDER_1H",
-        title: "Reminder: your appointment starts within the hour",
+        title: "appointment.reminder1h.title",
     },
 ];
 
@@ -53,8 +54,8 @@ const runReminderSweep = async (now = new Date()) => {
 
             await notify(patient?.userId, {
                 type: window.type,
-                title: window.title,
-                body: `Appointment at ${appointment.appointmentDate.toISOString()}`,
+                title: msg(window.title),
+                body: msg("appointment.reminder.body", { date: appointment.appointmentDate }),
                 priority: "HIGH",
                 data: { appointmentId: appointment._id },
             });

@@ -44,7 +44,9 @@
   --chart-grid: #e2e8f0;
   --chart-band: rgb(21 128 61 / 10%);
 
-  --font: "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif;
+  /* Devanagari and Telugu fall back to the platform's Indic fonts. */
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", "Nirmala UI",
+    "Noto Sans Devanagari", "Noto Sans Telugu", "Kohinoor Devanagari", "Kohinoor Telugu", sans-serif;
   --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 
   color-scheme: light;
@@ -215,6 +217,48 @@ a {
   top: 0;
   z-index: 10;
 }
+
+.topbar-actions { flex-wrap: nowrap; min-width: 0; }
+
+.language-switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  color: var(--text-muted);
+}
+.language-switcher .select { width: auto; min-width: 0; }
+.language-switcher .hint { flex-basis: 100%; }
+/* Top-bar variant: one line, the save-failure note floats below. */
+.language-switcher-compact { flex-wrap: nowrap; position: relative; }
+.language-switcher-compact .select {
+  min-height: 34px;
+  padding: 4px 6px;
+  font-size: 0.9rem;
+}
+.language-switcher-compact .hint {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 220px;
+  margin-top: 4px;
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.82rem;
+  z-index: 30;
+}
+@media (max-width: 480px) {
+  .language-switcher-compact label svg { display: none; }
+  .topbar-actions { gap: 4px; }
+  .topbar { gap: var(--space-2); }
+}
+
+/* Indic scripts need a little more line height for vowel signs. */
+html:lang(hi) body, html:lang(te) body { line-height: 1.6; }
+/* Hindi/Telugu labels run longer: let buttons wrap instead of overflowing. */
+html:lang(hi) .btn, html:lang(te) .btn { white-space: normal; text-align: center; }
 
 .content {
   padding: var(--space-5);

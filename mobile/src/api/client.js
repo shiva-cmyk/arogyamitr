@@ -10,12 +10,16 @@
 // - A refresh that fails because the network is down does NOT sign the
 //   patient out: they may be offline in an emergency.
 
+// `code` marks errors written by the app rather than the server, so the UI
+// can show them in the patient's language ("network", "sessionExpired",
+// "requestFailed"). Server messages are shown as returned.
 export class ApiError extends Error {
-    constructor(status, message, errors) {
+    constructor(status, message, errors, code) {
         super(message);
         this.name = "ApiError";
         this.status = status;
         this.errors = errors || {};
+        if (code) this.code = code;
     }
 }
 
@@ -49,7 +53,7 @@ export const createApiClient = ({
         try {
             return await fetchImpl(url, { ...init, signal: init.signal || controller?.signal });
         } catch (error) {
-            throw new ApiError(0, NETWORK_ERROR_MESSAGE);
+            throw new ApiError(0, NETWORK_ERROR_MESSAGE, undefined, "network");
         } finally {
             if (timer) clearTimeout(timer);
         }
@@ -125,14 +129,15 @@ export const createApiClient = ({
             }
 
             await expireSession();
-            throw new ApiError(401, "Your session has expired. Please sign in again.");
+            throw new ApiError(401, "Your session has expired. Please sign in again.", undefined, "sessionExpired");
         }
 
         if (!response.ok || payload.success === false) {
             throw new ApiError(
                 response.status,
                 payload.message || `Request failed (${response.status})`,
-                payload.errors
+                payload.errors,
+                payload.message ? undefined : "requestFailed"
             );
         }
 

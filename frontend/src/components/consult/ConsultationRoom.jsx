@@ -15,16 +15,23 @@ import {
     WifiOff,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../../lib/api";
 import { formatDateTime, formatRelative, formatTime } from "../../lib/format";
 import { Alert, Badge, Button, Card, QueryState, TextArea } from "../ui";
 import { MessagesPanel } from "./MessagesPanel";
-import { STATUS_TEXT, mediaErrorMessage } from "./consultUtils";
+import { STATUS_KEYS, mediaErrorKey } from "./consultUtils";
 import { useCallSession, useLocalMedia } from "./useConsultCall";
 import "./consult.css";
 
 const consultationKey = (appointmentId) => ["consultation", appointmentId];
+
+// The other person's name, or "Doctor" / "Patient" when it's missing.
+const otherNameOf = (role, appointment, t) =>
+    role === "PATIENT"
+        ? appointment.doctorName || t("doctorFallback")
+        : appointment.patientName || t("patientFallback");
 
 const VideoView = ({ stream, muted, label, className }) => {
     const ref = useRef(null);
@@ -64,56 +71,67 @@ const useTrackToggles = (stream) => {
     };
 };
 
-const MediaToggles = ({ toggles }) => (
-    <>
-        <Button
-            variant="secondary"
-            disabled={!toggles.hasMic}
-            onClick={toggles.toggleMic}
-        >
-            {toggles.micOn ? <Mic size={18} aria-hidden /> : <MicOff size={18} aria-hidden />}
-            {toggles.micOn ? "Mute" : "Unmute"}
-        </Button>
-        <Button
-            variant="secondary"
-            disabled={!toggles.hasCam}
-            onClick={toggles.toggleCam}
-        >
-            {toggles.camOn ? <Video size={18} aria-hidden /> : <VideoOff size={18} aria-hidden />}
-            {toggles.camOn ? "Stop camera" : "Start camera"}
-        </Button>
-    </>
-);
+const MediaToggles = ({ toggles }) => {
+    const { t } = useTranslation("consult");
 
-const RelayWarning = () => (
-    <Alert tone="warning" icon={WifiOff} title="Video may not connect on some networks">
-        No relay (TURN) server is set up, so the call needs a direct connection. Office, hospital
-        and some mobile networks block this. If the call doesn't connect, try another network
-        (for example, your phone's mobile data) or use Messages.
-    </Alert>
-);
+    return (
+        <>
+            <Button
+                variant="secondary"
+                disabled={!toggles.hasMic}
+                onClick={toggles.toggleMic}
+            >
+                {toggles.micOn ? <Mic size={18} aria-hidden /> : <MicOff size={18} aria-hidden />}
+                {toggles.micOn ? t("controls.mute") : t("controls.unmute")}
+            </Button>
+            <Button
+                variant="secondary"
+                disabled={!toggles.hasCam}
+                onClick={toggles.toggleCam}
+            >
+                {toggles.camOn ? <Video size={18} aria-hidden /> : <VideoOff size={18} aria-hidden />}
+                {toggles.camOn ? t("controls.stopCamera") : t("controls.startCamera")}
+            </Button>
+        </>
+    );
+};
 
-const ConsentCheckbox = ({ doctorName, checked, onChange, recordedAt }) => (
-    <label className="row consult-check">
-        <input
-            type="checkbox"
-            checked={checked || Boolean(recordedAt)}
-            disabled={Boolean(recordedAt)}
-            onChange={(event) => onChange(event.target.checked)}
-        />
-        <span>
-            I consent to a video consultation with {doctorName}.
-            <span className="subtle" style={{ display: "block" }}>
-                The doctor may ask you to visit in person if needed. The consultation is recorded in
-                your medical record (no audio or video is stored).
-                {recordedAt ? ` Consent recorded ${formatDateTime(recordedAt)}.` : ""}
+const RelayWarning = () => {
+    const { t } = useTranslation("consult");
+
+    return (
+        <Alert tone="warning" icon={WifiOff} title={t("relayWarning.title")}>
+            {t("relayWarning.body")}
+        </Alert>
+    );
+};
+
+const ConsentCheckbox = ({ doctorName, checked, onChange, recordedAt }) => {
+    const { t } = useTranslation("consult");
+
+    return (
+        <label className="row consult-check">
+            <input
+                type="checkbox"
+                checked={checked || Boolean(recordedAt)}
+                disabled={Boolean(recordedAt)}
+                onChange={(event) => onChange(event.target.checked)}
+            />
+            <span>
+                {doctorName ? t("consent.label", { name: doctorName }) : t("consent.labelNoName")}
+                <span className="subtle" style={{ display: "block" }}>
+                    {recordedAt
+                        ? t("consent.detailsRecorded", { date: formatDateTime(recordedAt) })
+                        : t("consent.details")}
+                </span>
             </span>
-        </span>
-    </label>
-);
+        </label>
+    );
+};
 
 // Camera/microphone preview, permissions and (for patients) consent.
 const PreCall = ({ info, media, toggles, onJoin }) => {
+    const { t } = useTranslation("consult");
     const queryClient = useQueryClient();
     const { role, appointment, consultation } = info;
     const isPatient = role === "PATIENT";
@@ -150,10 +168,10 @@ const PreCall = ({ info, media, toggles, onJoin }) => {
             <div className="stack">
                 <div className="consult-stage">
                     {media.stream ? (
-                        <VideoView stream={media.stream} muted label="Your camera preview" className="consult-video consult-mirror" />
+                        <VideoView stream={media.stream} muted label={t("preCall.previewLabel")} className="consult-video consult-mirror" />
                     ) : (
                         <div className="consult-placeholder" role="status">
-                            {media.pending ? "Asking for your camera and microphone…" : "Camera is off"}
+                            {media.pending ? t("preCall.askingMedia") : t("preCall.cameraOff")}
                         </div>
                     )}
                 </div>
@@ -163,16 +181,16 @@ const PreCall = ({ info, media, toggles, onJoin }) => {
                     </div>
                 )}
                 {media.error && (
-                    <Alert tone="danger" title="Camera or microphone unavailable">
+                    <Alert tone="danger" title={t("media.title")}>
                         <div className="stack-sm">
-                            <span>{mediaErrorMessage(media.error)}</span>
+                            <span>{t(mediaErrorKey(media.error))}</span>
                             <span className="row">
                                 <Button size="sm" variant="secondary" onClick={media.retry}>
-                                    <RefreshCw size={16} aria-hidden /> Try again
+                                    <RefreshCw size={16} aria-hidden /> {t("media.tryAgain")}
                                 </Button>
                                 {!withoutMedia && (
                                     <Button size="sm" variant="ghost" onClick={() => setWithoutMedia(true)}>
-                                        Join without camera or microphone
+                                        {t("media.joinWithout")}
                                     </Button>
                                 )}
                             </span>
@@ -181,25 +199,24 @@ const PreCall = ({ info, media, toggles, onJoin }) => {
                 )}
             </div>
 
-            <Card title="Ready to join?">
+            <Card title={t("preCall.readyTitle")}>
                 <div className="stack">
                     <p>
-                        {isPatient ? appointment.doctorName : appointment.patientName} ·{" "}
-                        {formatDateTime(appointment.appointmentDate)}
+                        {t("preCall.summary", {
+                            name: (isPatient ? appointment.doctorName : appointment.patientName) || "",
+                            date: formatDateTime(appointment.appointmentDate),
+                        })}
                     </p>
                     {ice.data && ice.data.relay === false && <RelayWarning />}
                     {isPatient ? (
                         <ConsentCheckbox
-                            doctorName={appointment.doctorName || "the doctor"}
+                            doctorName={appointment.doctorName}
                             checked={consent}
                             onChange={setConsent}
                             recordedAt={recordedAt}
                         />
                     ) : (
-                        <p className="subtle">
-                            Once the patient joins, confirm their identity on camera before starting the
-                            consultation.
-                        </p>
+                        <p className="subtle">{t("preCall.doctorIdentityNote")}</p>
                     )}
                     {recordConsent.error && <Alert tone="danger">{recordConsent.error.message}</Alert>}
                     <Button
@@ -209,9 +226,9 @@ const PreCall = ({ info, media, toggles, onJoin }) => {
                         loading={recordConsent.isPending}
                         onClick={join}
                     >
-                        <Video size={20} aria-hidden /> Join video call
+                        <Video size={20} aria-hidden /> {t("joinVideoCall")}
                     </Button>
-                    {!consentReady && <span className="subtle">Tick the consent box to join.</span>}
+                    {!consentReady && <span className="subtle">{t("consent.tickToJoin")}</span>}
                 </div>
             </Card>
         </div>
@@ -219,6 +236,7 @@ const PreCall = ({ info, media, toggles, onJoin }) => {
 };
 
 const DoctorPanel = ({ info, peerPresent, onCompleted }) => {
+    const { t } = useTranslation("consult");
     const queryClient = useQueryClient();
     const { appointment, consultation } = info;
     const id = String(appointment._id);
@@ -253,7 +271,7 @@ const DoctorPanel = ({ info, peerPresent, onCompleted }) => {
     });
 
     return (
-        <Card title="Consultation">
+        <Card title={t("doctorPanel.title")}>
             <div className="stack">
                 <label className="row consult-check">
                     <input
@@ -263,21 +281,21 @@ const DoctorPanel = ({ info, peerPresent, onCompleted }) => {
                         onChange={(event) => event.target.checked && confirm.mutate()}
                     />
                     <span>
-                        I have confirmed the patient's identity
+                        {t("doctorPanel.identityConfirmed")}
                         <span className="subtle" style={{ display: "block" }}>
                             {confirmedAt
-                                ? `Confirmed ${formatTime(confirmedAt)}.`
+                                ? t("doctorPanel.identityConfirmedAt", { time: formatTime(confirmedAt) })
                                 : patientSeen
-                                  ? "Check their name, age and a photo ID on camera."
-                                  : "Available once the patient joins."}
+                                  ? t("doctorPanel.identityHowTo")
+                                  : t("doctorPanel.identityAfterJoin")}
                         </span>
                     </span>
                 </label>
                 {confirm.error && <Alert tone="danger">{confirm.error.message}</Alert>}
 
                 <TextArea
-                    label="Consultation notes"
-                    hint="Private to you. Saved with the consultation record."
+                    label={t("doctorPanel.notesLabel")}
+                    hint={t("doctorPanel.notesHint")}
                     maxLength={2000}
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
@@ -285,9 +303,11 @@ const DoctorPanel = ({ info, peerPresent, onCompleted }) => {
                 />
                 <div className="row">
                     <Button variant="secondary" size="sm" loading={save.isPending} onClick={() => save.mutate()}>
-                        Save notes
+                        {t("doctorPanel.saveNotes")}
                     </Button>
-                    {save.isSuccess && !save.isPending && <span className="subtle" role="status">Saved</span>}
+                    {save.isSuccess && !save.isPending && (
+                        <span className="subtle" role="status">{t("common:state.saved")}</span>
+                    )}
                 </div>
 
                 <Button
@@ -296,10 +316,10 @@ const DoctorPanel = ({ info, peerPresent, onCompleted }) => {
                     disabled={callStarted && !confirmedAt}
                     onClick={() => complete.mutate()}
                 >
-                    <CheckCircle2 size={18} aria-hidden /> Complete consultation
+                    <CheckCircle2 size={18} aria-hidden /> {t("doctorPanel.complete")}
                 </Button>
                 {callStarted && !confirmedAt && (
-                    <span className="subtle">Confirm the patient's identity before completing.</span>
+                    <span className="subtle">{t("doctorPanel.confirmBeforeComplete")}</span>
                 )}
                 {complete.error && <Alert tone="danger">{complete.error.message}</Alert>}
             </div>
@@ -308,34 +328,35 @@ const DoctorPanel = ({ info, peerPresent, onCompleted }) => {
 };
 
 const CompletedPanel = ({ info, links }) => {
+    const { t } = useTranslation("consult");
     const isDoctor = info.role === "DOCTOR";
 
     return (
         <Card>
             <div className="stack" style={{ alignItems: "center", textAlign: "center" }}>
                 <CheckCircle2 size={40} aria-hidden style={{ color: "var(--success-600)" }} />
-                <h2>Consultation completed</h2>
+                <h2>{t("completed.title")}</h2>
                 {isDoctor ? (
                     <>
-                        <p className="muted">Write the prescription now while the consultation is fresh.</p>
+                        <p className="muted">{t("completed.doctorBody")}</p>
                         <div className="row" style={{ justifyContent: "center" }}>
-                            <Link to={links.back} className="btn btn-secondary">Back to appointments</Link>
+                            <Link to={links.back} className="btn btn-secondary">{t("backToAppointments")}</Link>
                             <Link to={links.prescribe(info.appointment._id)} className="btn btn-primary">
-                                <ClipboardPen size={18} aria-hidden /> Write prescription
+                                <ClipboardPen size={18} aria-hidden /> {t("completed.writePrescription")}
                             </Link>
                         </div>
                     </>
                 ) : (
                     <>
                         <p className="muted">
-                            {info.appointment.doctorName || "Your doctor"} has completed the consultation. If a
-                            prescription is issued, it appears under Prescriptions. You can still send messages
-                            for 7 days.
+                            {info.appointment.doctorName
+                                ? t("completed.patientBody", { name: info.appointment.doctorName })
+                                : t("completed.patientBodyNoName")}
                         </p>
                         <div className="row" style={{ justifyContent: "center" }}>
-                            <Link to={links.back} className="btn btn-secondary">Back to appointments</Link>
+                            <Link to={links.back} className="btn btn-secondary">{t("backToAppointments")}</Link>
                             {links.prescriptions && (
-                                <Link to={links.prescriptions} className="btn btn-primary">Prescriptions</Link>
+                                <Link to={links.prescriptions} className="btn btn-primary">{t("completed.prescriptions")}</Link>
                             )}
                         </div>
                     </>
@@ -354,8 +375,9 @@ const STATUS_TONE = {
 
 // The live call. Mounted fresh (by key) for every join.
 const InCall = ({ info, stream, toggles, links, onRejoin }) => {
+    const { t } = useTranslation("consult");
     const { role, appointment } = info;
-    const otherName = role === "PATIENT" ? appointment.doctorName || "Doctor" : appointment.patientName || "Patient";
+    const otherName = otherNameOf(role, appointment, t);
     const [completed, setCompleted] = useState(false);
     const call = useCallSession({ appointmentId: String(appointment._id), role, stream, active: true });
 
@@ -364,7 +386,12 @@ const InCall = ({ info, stream, toggles, links, onRejoin }) => {
     }
 
     const statusText =
-        call.status === "waiting" ? `Waiting for ${otherName} to join` : STATUS_TEXT[call.status];
+        call.status === "waiting"
+            ? t("call.waitingFor", { name: otherName })
+            : STATUS_KEYS[call.status]
+              ? t(STATUS_KEYS[call.status])
+              : undefined;
+    const callMessage = call.messageKey ? t(call.messageKey) : call.message;
     const showRejoin = ["left", "replaced", "error"].includes(call.status);
 
     return (
@@ -372,25 +399,25 @@ const InCall = ({ info, stream, toggles, links, onRejoin }) => {
             <div className="stack">
                 <div className="consult-stage">
                     {call.remoteStream ? (
-                        <VideoView stream={call.remoteStream} label={`Video of ${otherName}`} className="consult-video" />
+                        <VideoView stream={call.remoteStream} label={t("call.videoOf", { name: otherName })} className="consult-video" />
                     ) : (
                         <div className="consult-placeholder">
                             {!call.peerPresent
-                                ? `${otherName} hasn't joined yet`
+                                ? t("call.notJoinedYet", { name: otherName })
                                 : call.status === "connected"
-                                  ? `Connected. ${otherName}'s camera and microphone are off.`
-                                  : `Connecting to ${otherName}…`}
+                                  ? t("call.connectedNoMedia", { name: otherName })
+                                  : t("call.connectingTo", { name: otherName })}
                         </div>
                     )}
                     {stream && !showRejoin && (
-                        <VideoView stream={stream} muted label="Your camera" className="consult-self consult-mirror" />
+                        <VideoView stream={stream} muted label={t("call.yourCamera")} className="consult-self consult-mirror" />
                     )}
                 </div>
 
                 <div className="consult-statusbar">
                     <span role="status" aria-live="polite">
                         <Badge tone={STATUS_TONE[call.status]}>{statusText}</Badge>
-                        {call.message && <span className="subtle"> {call.message}</span>}
+                        {callMessage && <span className="subtle"> {callMessage}</span>}
                     </span>
                 </div>
 
@@ -399,10 +426,10 @@ const InCall = ({ info, stream, toggles, links, onRejoin }) => {
                 {showRejoin ? (
                     <div className="consult-controls">
                         <Link to={links.back} className="btn btn-secondary">
-                            <ArrowLeft size={18} aria-hidden /> Back to appointments
+                            <ArrowLeft size={18} aria-hidden /> {t("backToAppointments")}
                         </Link>
                         <Button onClick={onRejoin}>
-                            <Video size={18} aria-hidden /> {call.status === "replaced" ? "Use this tab" : "Rejoin"}
+                            <Video size={18} aria-hidden /> {call.status === "replaced" ? t("call.useThisTab") : t("call.rejoin")}
                         </Button>
                     </div>
                 ) : (
@@ -410,11 +437,11 @@ const InCall = ({ info, stream, toggles, links, onRejoin }) => {
                         <MediaToggles toggles={toggles} />
                         {call.status === "failed" && (
                             <Button variant="secondary" onClick={call.retry}>
-                                <RefreshCw size={18} aria-hidden /> Reconnect
+                                <RefreshCw size={18} aria-hidden /> {t("call.reconnect")}
                             </Button>
                         )}
                         <Button variant="danger" onClick={call.hangUp}>
-                            <PhoneOff size={18} aria-hidden /> Leave call
+                            <PhoneOff size={18} aria-hidden /> {t("call.leave")}
                         </Button>
                     </div>
                 )}
@@ -427,16 +454,13 @@ const InCall = ({ info, stream, toggles, links, onRejoin }) => {
                     <Card tight>
                         <div className="stack-sm">
                             <strong>
-                                <ShieldCheck size={16} aria-hidden style={{ verticalAlign: "-3px" }} /> Teleconsultation
+                                <ShieldCheck size={16} aria-hidden style={{ verticalAlign: "-3px" }} /> {t("patientNotice.title")}
                             </strong>
-                            <span className="subtle">
-                                Video goes directly between you and {otherName}; it is not recorded. Not for
-                                emergencies: call 108 or 112.
-                            </span>
+                            <span className="subtle">{t("patientNotice.body", { name: otherName })}</span>
                         </div>
                     </Card>
                 )}
-                <Card title="Messages" tight>
+                <Card title={t("messages.title")} tight>
                     <MessagesPanel appointmentId={String(appointment._id)} otherName={otherName} compact />
                 </Card>
             </div>
@@ -469,8 +493,9 @@ const Room = ({ info, links }) => {
 
 // Why the room isn't open, plus messages so the two sides can still talk.
 const RoomClosed = ({ info, links }) => {
+    const { t } = useTranslation("consult");
     const { window: timing, appointment, role } = info;
-    const otherName = role === "PATIENT" ? appointment.doctorName || "Doctor" : appointment.patientName || "Patient";
+    const otherName = otherNameOf(role, appointment, t);
     const early = timing.reason?.code === "TOO_EARLY";
 
     return (
@@ -479,15 +504,18 @@ const RoomClosed = ({ info, links }) => {
                 <div className="stack">
                     <Alert tone={early ? "info" : "warning"} icon={Clock} title={timing.reason?.message}>
                         {early
-                            ? `The room opens at ${formatTime(timing.opensAt)} (${formatRelative(timing.opensAt)}). This page updates automatically.`
-                            : `Appointment time: ${formatDateTime(appointment.appointmentDate)}.`}
+                            ? t("closed.opensAt", {
+                                  time: formatTime(timing.opensAt),
+                                  relative: formatRelative(timing.opensAt),
+                              })
+                            : t("closed.appointmentTime", { date: formatDateTime(appointment.appointmentDate) })}
                     </Alert>
                     <Link to={links.back} className="btn btn-secondary" style={{ alignSelf: "flex-start" }}>
-                        <ArrowLeft size={18} aria-hidden /> Back to appointments
+                        <ArrowLeft size={18} aria-hidden /> {t("backToAppointments")}
                     </Link>
                 </div>
             </Card>
-            <Card title="Messages" tight>
+            <Card title={t("messages.title")} tight>
                 <MessagesPanel appointmentId={String(appointment._id)} otherName={otherName} compact />
             </Card>
         </div>

@@ -1,0 +1,81 @@
+{
+  "app": {
+    "name": "Arogya Mitra"
+  },
+  "actions": {
+    "tryAgain": "Try again",
+    "open": "Open",
+    "cancel": "Cancel"
+  },
+  "state": {
+    "loading": "Loading…",
+    "checking": "Checking…"
+  },
+  "nav": {
+    "home": "Home",
+    "vitals": "Vitals",
+    "sos": "SOS",
+    "sosLabel": "Emergency SOS",
+    "inbox": "Inbox",
+    "inboxLabel": "Notifications",
+    "settings": "Settings",
+    "appointments": "Appointments",
+    "prescriptions": "Prescriptions"
+  },
+  "language": {
+    "label": "Language",
+    "choose": "Choose your language",
+    "saveFailed": "Couldn't save your language choice to your account. It will be used on this phone, and we'll try again next time you sign in."
+  },
+  "errors": {
+    "loadFailedTitle": "Couldn't load this",
+    "network": "Can't reach the server. Check your connection and try again.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "requestFailed": "Request failed ({{status}})",
+    "unknown": "Something went wrong. Please try again."
+  },
+  "time": {
+    "never": "never",
+    "justNow": "just now",
+    "minutesAgo_one": "{{count}} min ago",
+    "minutesAgo_other": "{{count}} min ago",
+    "hoursAgo_one": "{{count}} h ago",
+    "hoursAgo_other": "{{count}} h ago"
+  },
+  "units": {
+    "steps_one": "{{value}} step",
+    "steps_other": "{{value}} steps",
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
+    "valueUnit": "{{value}} {{unit}}",
+    "bloodPressure": "{{systolic}}/{{diastolic}} {{unit}}"
+  },
+  "doctor": {
+    "name": "Dr. {{name}}",
+    "fallback": "Doctor"
+  },
+  "vital": {
+    "HEART_RATE": "Heart rate",
+    "RESTING_HEART_RATE": "Resting heart rate",
+    "SPO2": "Blood oxygen (SpO₂)",
+    "BLOOD_PRESSURE": "Blood pressure (BP)",
+    "TEMPERATURE": "Temperature",
+    "RESPIRATORY_RATE": "Breathing rate",
+    "HRV": "Heart rate variability (HRV)",
+    "STEPS": "Steps",
+    "SLEEP": "Sleep",
+    "WEIGHT": "Weight",
+    "BLOOD_GLUCOSE": "Blood sugar (glucose)"
+  },
+  "status": {
+    "PENDING": "Pending",
+    "CONFIRMED": "Confirmed",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled",
+    "REJECTED": "Rejected",
+    "ACTIVE": "Active",
+    "EXPIRED": "Expired"
+  },
+  "disclaimer": {
+    "medical": "Readings from watches and home devices help your doctor see trends. They are not a diagnosis. If you feel unwell, call 108 / 112 or use SOS."
+  }
+}

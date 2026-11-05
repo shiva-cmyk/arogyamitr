@@ -19,6 +19,8 @@ Expo SDK 58 (React Native 0.88, React 19.3), JavaScript, Expo Router. Node **22.
 | Inbox | Notifications, live over Socket.IO. Tapping one opens the related screen and marks it read. |
 | Settings | Health permissions per type, plus history and background access. Connect / review permissions, an auto-sync toggle, open Health Connect / Health, push status, privacy policy and sign out. Developers also get a demo-data toggle. |
 
+Languages: English, Hindi (हिन्दी) and Telugu (తెలుగు), with wording kept in step with the web app (`frontend/src/locales`). See [Languages](#languages).
+
 Accessibility: every control has an `accessibilityLabel` or role, touch targets are at least 48 dp, status changes are announced through live regions, and nothing relies on colour alone. Layouts are single-column and fit 320 dp-wide phones.
 
 ## Architecture
@@ -48,6 +50,18 @@ src/health/
   backgroundSync.js      expo-background-task definition + registration
   HealthSyncContext.js   UI state
 ```
+
+### Languages
+
+- `i18next` + `react-i18next`, set up in `src/i18n/`. Translations live in `src/locales/{en,hi,te}/{common,auth,sos,home,health,care,settings}.json` and are all bundled, so every language works offline (SOS included).
+- **Which language:** the choice saved on the phone (AsyncStorage `am.language`) → the account's `preferredLanguage` after sign-in or session restore → the phone's language if it is Hindi or Telugu (`expo-localization`) → English.
+- **Switching** (Settings, and on the sign-in screen): each language is shown in its own script. The change applies at once, is saved on the phone and, when signed in, sent with `PUT /api/auth/preferences`. A choice made while signed out, or one the server couldn't save, is sent at the next sign-in (`src/i18n/languageSync.js`).
+- Dates and numbers use `Intl` with `en-IN` / `hi-IN` / `te-IN`: Latin digits and Indian grouping (12,34,567). 108 / 112, SOS, units and numbers stay as digits and symbols in every language.
+- Plurals use `_one` / `_other` keys with `count`. Hermes may lack `Intl.PluralRules`, so `src/i18n/pluralRules.js` installs a small CLDR fallback for en/hi/te.
+- Messages the app writes itself are translated (`src/lib/errors.js`); messages from the server are shown as returned.
+- iOS permission prompts (location, HealthKit) are translated through `app.config.js` `locales` (`src/locales/native/*.json`). On Android 13+ the app also appears in the system's per-app language settings.
+- Tests: `localeParity.test.js` (same keys, plural forms and `{{placeholders}}` in every language; 108/112 kept in SOS text), `noRawText.test.js` (fails on hard-coded English in `src/app` and `src/components`), `language.test.js` (language choice and sync, plural rules, formatting).
+- **Adding a string:** add the key to all three languages (the parity test fails otherwise) and use `t("namespace:key")`; never join translated fragments, use one key with `{{placeholders}}`.
 
 ### Health sync
 
@@ -125,7 +139,7 @@ src/health/
 cd mobile
 cp .env.example .env      # set EXPO_PUBLIC_API_URL (Android emulator: http://10.0.2.2:5000)
 npm install
-npm test                  # Jest (jest-expo): mappers, sync engine, retry, API client, SOS helpers
+npm test                  # Jest (jest-expo): mappers, sync engine, retry, API client, SOS helpers, i18n
 ```
 
 Start the backend (`cd backend && npm run demo` gives demo accounts; sign in as `patient@demo.arogya` / `Demo@12345`).
@@ -239,4 +253,4 @@ Nothing here has been run on a phone or simulator yet. Unit tests and `expo expo
 - **Anchored queries.** HealthKit anchors and Health Connect `getChanges` tokens would also pick up deletions and edits. Today, a reading deleted on the phone stays on the server.
 - **Offline SOS queue / SMS fallback** when there is no data connection. Today the app tells the patient to call 108 / 112.
 - **Booking and records upload** from the app. Today these stay on the web.
-- **Hindi and other Indian languages** (i18n).
+- **More Indian languages.** English, Hindi and Telugu ship today. Hindi and Telugu text should still be reviewed by native speakers with clinical experience, and on real phones (long Telugu words in tabs and the SOS button).

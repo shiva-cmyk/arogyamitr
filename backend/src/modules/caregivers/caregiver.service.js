@@ -13,6 +13,7 @@ const { VitalAlert } = require("../vitals/vital.model");
 const { summarizeVitals } = require("../vitals/vital.service");
 const { getMedicationOverview, computeAdherence } = require("../medications/medication.service");
 const { notify } = require("../notifications/notification.service");
+const { msg } = require("../../i18n");
 const { pickFields } = require("../../utils/pickFields");
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -131,8 +132,8 @@ const inviteCaregiver = async (userId, input = {}) => {
     if (invitee) {
         await notify(invitee._id, {
             type: "CAREGIVER_INVITATION",
-            title: `${me.name} invited you to be their caregiver`,
-            body: "Open Family to accept or decline.",
+            title: msg("caregiver.invitation.title", { name: me.name }),
+            body: msg("caregiver.invitation.body"),
             data: { linkId: link._id },
         });
     }
@@ -208,10 +209,10 @@ const respondToInvitation = async (userId, linkId, action) => {
 
     await notify(updated.patientUserId, {
         type: action === "accept" ? "CAREGIVER_ACCEPTED" : "CAREGIVER_DECLINED",
-        title:
-            action === "accept"
-                ? `${me.name} is now your caregiver`
-                : `${me.name} declined your caregiver invitation`,
+        title: msg(
+            action === "accept" ? "caregiver.accepted.title" : "caregiver.declined.title",
+            { name: me.name }
+        ),
         data: { linkId: updated._id },
     });
 
@@ -248,9 +249,10 @@ const revokeLink = async (userId, linkId) => {
     const me = await getUserOrThrow(userId);
     await notify(other, {
         type: "CAREGIVER_LINK_ENDED",
-        title: isPatient
-            ? `${me.name} stopped sharing their health updates with you`
-            : `${me.name} is no longer your caregiver`,
+        title: msg(
+            isPatient ? "caregiver.linkEnded.byPatient.title" : "caregiver.linkEnded.byCaregiver.title",
+            { name: me.name }
+        ),
         data: { linkId: updated._id },
     });
 

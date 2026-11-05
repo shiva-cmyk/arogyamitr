@@ -30,7 +30,8 @@ export const useLocalMedia = (enabled = true) => {
 
         if (!media?.getUserMedia) {
             Promise.resolve().then(() =>
-                finish(null, { name: "NotSupportedError", message: "This browser can't make video calls." })
+                // Shown via mediaErrorKey() as consult:media.notSupported.
+                finish(null, { name: "NotSupportedError" })
             );
         } else {
             media
@@ -66,6 +67,7 @@ const INITIAL = {
     remoteStream: null,
     relay: null,
     message: null,
+    messageKey: null,
     code: null,
 };
 

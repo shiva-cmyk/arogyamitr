@@ -14,12 +14,12 @@ const ProfilePage = lazyPage(() => import("./ProfilePage"), "ProfilePage");
 const ConsultationPage = lazyPage(() => import("./ConsultationPage"), "ConsultationPage");
 
 export const nav = [
-    { path: "", label: "Today", icon: LayoutDashboard },
-    { path: "appointments", label: "Appointments", icon: CalendarDays },
-    { path: "prescriptions", label: "Prescriptions", icon: ClipboardList },
-    { path: "patients", label: "My patients", icon: Users },
-    { path: "alerts", label: "Vital alerts", icon: BellRing },
-    { path: "profile", label: "Profile", icon: UserCog },
+    { path: "", labelKey: "doctor:nav.today", icon: LayoutDashboard },
+    { path: "appointments", labelKey: "doctor:nav.appointments", icon: CalendarDays },
+    { path: "prescriptions", labelKey: "doctor:nav.prescriptions", icon: ClipboardList },
+    { path: "patients", labelKey: "doctor:nav.patients", icon: Users },
+    { path: "alerts", labelKey: "doctor:nav.alerts", icon: BellRing },
+    { path: "profile", labelKey: "doctor:nav.profile", icon: UserCog },
 ];
 
 export const routes = [

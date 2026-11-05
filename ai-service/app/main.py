@@ -1,6 +1,6 @@
 import hmac
 import os
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -52,6 +52,9 @@ class ExtractLabResultsRequest(BaseModel):
     # Scans/photos can't be redacted; only send them with explicit consent.
     allow_vision: bool = False
     explain: bool = True
+    # Language for the patient-facing summary, explanation, warnings and
+    # notice. Lab values, units and test names are not translated.
+    language: Literal["en", "hi", "te"] = "en"
 
 
 @app.post("/extract-lab-results", dependencies=[Depends(require_internal_token)])
@@ -63,6 +66,7 @@ def extract_lab_results(request: ExtractLabResultsRequest):
             redact_terms=request.redact_terms,
             allow_vision=request.allow_vision,
             explain=request.explain,
+            language=request.language,
         )
     except DocumentError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

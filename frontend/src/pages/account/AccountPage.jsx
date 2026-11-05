@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { KeyRound, LogOut, MonitorSmartphone, ShieldCheck } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Trans, useTranslation } from "react-i18next";
 
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -21,6 +22,7 @@ import {
 const SESSIONS_KEY = ["auth", "sessions"];
 
 const ChangePassword = () => {
+    const { t } = useTranslation("account");
     const { startSession } = useAuth();
     const queryClient = useQueryClient();
     const empty = { currentPassword: "", newPassword: "", confirm: "" };
@@ -46,7 +48,7 @@ const ChangePassword = () => {
     const submit = (event) => {
         event.preventDefault();
         if (form.newPassword !== form.confirm) {
-            setLocalErrors({ confirm: "The new passwords don't match" });
+            setLocalErrors({ confirm: t("password.mismatch") });
             return;
         }
         setLocalErrors({});
@@ -56,16 +58,14 @@ const ChangePassword = () => {
     const errors = { ...(change.error?.errors || {}), ...localErrors };
 
     return (
-        <Card title="Change password">
+        <Card title={t("password.title")}>
             <form className="stack" onSubmit={submit} noValidate style={{ maxWidth: 420 }}>
-                {change.isSuccess && (
-                    <Alert tone="success">Password changed. You've been signed out on your other devices.</Alert>
-                )}
+                {change.isSuccess && <Alert tone="success">{t("password.success")}</Alert>}
                 {change.isError && !Object.keys(change.error.errors || {}).length && (
                     <Alert tone="danger">{change.error.message}</Alert>
                 )}
                 <TextField
-                    label="Current password"
+                    label={t("password.current")}
                     type="password"
                     autoComplete="current-password"
                     value={form.currentPassword}
@@ -74,17 +74,17 @@ const ChangePassword = () => {
                     required
                 />
                 <TextField
-                    label="New password"
+                    label={t("password.new")}
                     type="password"
                     autoComplete="new-password"
                     value={form.newPassword}
                     onChange={set("newPassword")}
                     error={errors.newPassword}
-                    hint="At least 8 characters, with a letter and a number."
+                    hint={t("password.hint")}
                     required
                 />
                 <TextField
-                    label="Confirm new password"
+                    label={t("password.confirm")}
                     type="password"
                     autoComplete="new-password"
                     value={form.confirm}
@@ -94,7 +94,7 @@ const ChangePassword = () => {
                 />
                 <div>
                     <Button type="submit" loading={change.isPending}>
-                        <KeyRound size={16} aria-hidden /> Change password
+                        <KeyRound size={16} aria-hidden /> {t("password.submit")}
                     </Button>
                 </div>
             </form>
@@ -103,33 +103,31 @@ const ChangePassword = () => {
 };
 
 const SignOutEverywhereDialog = ({ onClose }) => {
+    const { t } = useTranslation("account");
     const { logoutEverywhere } = useAuth();
     const signOut = useMutation({ mutationFn: logoutEverywhere });
 
     return (
         <Modal
-            title="Sign out on all devices?"
+            title={t("signOutEverywhere.title")}
             onClose={onClose}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button variant="secondary" onClick={onClose}>{t("common:actions.cancel")}</Button>
                     <Button variant="danger" loading={signOut.isPending} onClick={() => signOut.mutate()}>
-                        Sign out everywhere
+                        {t("signOutEverywhere.confirm")}
                     </Button>
                 </>
             }
         >
-            <p>
-                Every phone, tablet and browser signed in to your account, including this one, will be signed
-                out. Do this if you lost a device or think someone else has your password; then change your
-                password.
-            </p>
+            <p>{t("signOutEverywhere.body")}</p>
             {signOut.isError && <Alert tone="danger">{signOut.error.message}</Alert>}
         </Modal>
     );
 };
 
 const Sessions = () => {
+    const { t } = useTranslation("account");
     const queryClient = useQueryClient();
     const [confirmAll, setConfirmAll] = useState(false);
     const sessions = useQuery({ queryKey: SESSIONS_KEY, queryFn: () => api("/auth/sessions") });
@@ -141,16 +139,16 @@ const Sessions = () => {
 
     return (
         <Card
-            title="Where you're signed in"
+            title={t("sessions.title")}
             actions={
                 <Button variant="secondary" onClick={() => setConfirmAll(true)}>
-                    <LogOut size={16} aria-hidden /> Sign out everywhere
+                    <LogOut size={16} aria-hidden /> {t("signOutEverywhere.confirm")}
                 </Button>
             }
         >
             <QueryState
                 query={sessions}
-                empty={<EmptyState icon={MonitorSmartphone} title="No active sessions" />}
+                empty={<EmptyState icon={MonitorSmartphone} title={t("sessions.empty")} />}
             >
                 {(items) => (
                     <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -159,10 +157,13 @@ const Sessions = () => {
                                 <div className="stack-sm" style={{ gap: 2, flex: 1, minWidth: 200 }}>
                                     <span className="row" style={{ gap: 8 }}>
                                         <strong>{session.device}</strong>
-                                        {session.current && <Badge tone="brand">This device</Badge>}
+                                        {session.current && <Badge tone="brand">{t("sessions.thisDevice")}</Badge>}
                                     </span>
                                     <span className="subtle">
-                                        Active {formatRelative(session.lastUsedAt)} · Signed in {formatDateTime(session.createdAt)}
+                                        {t("sessions.activity", {
+                                            lastUsed: formatRelative(session.lastUsedAt),
+                                            signedIn: formatDateTime(session.createdAt),
+                                        })}
                                     </span>
                                 </div>
                                 {!session.current && (
@@ -172,7 +173,7 @@ const Sessions = () => {
                                         loading={revoke.isPending && revoke.variables === session.id}
                                         onClick={() => revoke.mutate(session.id)}
                                     >
-                                        Sign out
+                                        {t("sessions.signOutDevice")}
                                     </Button>
                                 )}
                             </li>
@@ -188,23 +189,22 @@ const Sessions = () => {
 
 // Shared by every role: /<role>/account.
 export const AccountPage = () => {
+    const { t } = useTranslation("account");
     const { user, logout } = useAuth();
 
     return (
         <div className="stack">
             <PageHeader
-                title="Account & security"
-                description={`Signed in as ${user?.email}. Manage your password and the devices signed in to your account.`}
+                title={t("title")}
+                description={t("description", { email: user?.email })}
                 actions={
                     <Button variant="secondary" onClick={logout}>
-                        <LogOut size={16} aria-hidden /> Sign out
+                        <LogOut size={16} aria-hidden /> {t("common:actions.signOut")}
                     </Button>
                 }
             />
-            <Alert tone="info" icon={ShieldCheck} title="Keeping your account safe">
-                Don&apos;t reuse a password from another site. If you see a device you don&apos;t recognise,
-                sign it out and change your password. Read how we protect your data in the{" "}
-                <Link to="/privacy-notice">privacy notice</Link>.
+            <Alert tone="info" icon={ShieldCheck} title={t("safety.title")}>
+                <Trans t={t} i18nKey="safety.body" components={{ noticeLink: <Link to="/privacy-notice" /> }} />
             </Alert>
             <ChangePassword />
             <Sessions />

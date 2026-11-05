@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { Alert, Linking, Platform, StyleSheet, Switch, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Alert, Linking, StyleSheet, Switch, Text, View } from "react-native";
 
 import { useAuth } from "../../auth/AuthContext";
+import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 import { Banner, Button, Card, Muted, Row, Screen } from "../../components/ui";
 import { API_URL, PRIVACY_POLICY_URL } from "../../config";
 import { canUseDemoData } from "../../health";
+import { availabilityText, providerName } from "../../health/healthText";
 import { useHealthSync } from "../../health/HealthSyncContext";
-import { ALL_VITAL_TYPES, VITAL_TYPES } from "../../health/vitalTypes";
-import { formatRelative } from "../../lib/format";
+import { ALL_VITAL_TYPES } from "../../health/vitalTypes";
+import { formatRelative, vitalLabel } from "../../lib/format";
 import { colors, space, TOUCH } from "../../theme";
 
 const ToggleRow = ({ label, hint, value, onValueChange }) => (
@@ -27,6 +30,7 @@ const ToggleRow = ({ label, hint, value, onValueChange }) => (
 );
 
 const HealthCard = () => {
+    const { t } = useTranslation("health");
     const {
         prefs,
         provider,
@@ -39,6 +43,7 @@ const HealthCard = () => {
         setUseDemoData,
     } = useHealthSync();
     const [busy, setBusy] = useState(false);
+    // { tone, key } (the app's own text) or { tone, text } (from the OS).
     const [message, setMessage] = useState(null);
 
     const onConnect = async () => {
@@ -46,92 +51,87 @@ const HealthCard = () => {
         setMessage(null);
         const result = await connect();
         setBusy(false);
-        setMessage(result.error ? { tone: "warning", text: result.error } : { tone: "success", text: "Connected. Your readings will sync automatically." });
+        if (result.errorKey) setMessage({ tone: "warning", key: result.errorKey });
+        else if (result.error) setMessage({ tone: "warning", text: result.error });
+        else setMessage({ tone: "success", key: "health:settings.connected" });
     };
 
     const granted = permissions?.granted || [];
-    const platformName = Platform.OS === "ios" ? "Apple Health" : "Health Connect";
+    const name = providerName(provider, t);
+    const allowedText = (allowed) => (allowed ? t("settings.allowed") : t("settings.notAllowed"));
+
+    let statusText = t("settings.statusNotConnected");
+    if (!availability) statusText = t("common:state.checking");
+    else if (!availability.available) statusText = t("settings.statusUnavailable");
+    else if (prefs?.syncEnabled) statusText = t("settings.statusSyncing");
+
+    const permissionText = (type) => {
+        if (permissions?.readAccessIsHidden) return granted.length ? t("settings.asked") : t("settings.notAsked");
+        return allowedText(granted.includes(type));
+    };
+
+    const confirmDemoData = (on) =>
+        on
+            ? Alert.alert(t("settings.demoConfirmTitle"), t("settings.demoConfirmBody"), [
+                { text: t("common:actions.cancel"), style: "cancel" },
+                { text: t("settings.demoConfirm"), onPress: () => setUseDemoData(true) },
+            ])
+            : setUseDemoData(false);
 
     return (
-        <Card title="Health data">
-            <Row label="Source" value={provider?.label || platformName} />
-            <Row
-                label="Status"
-                value={
-                    !availability
-                        ? "Checking…"
-                        : !availability.available
-                            ? "Not available"
-                            : prefs?.syncEnabled
-                                ? "Syncing"
-                                : "Not connected"
-                }
-            />
-            {availability && !availability.available ? <Banner tone="warning">{availability.reason}</Banner> : null}
+        <Card title={t("settings.title")}>
+            <Muted>{t("settings.explainer")}</Muted>
+            <Row label={t("settings.source")} value={name} />
+            <Row label={t("settings.status")} value={statusText} />
+            {availability && !availability.available ? <Banner tone="warning">{availabilityText(availability, t)}</Banner> : null}
             {availability?.canInstall && provider?.installUrl ? (
-                <Button title="Get Health Connect" variant="secondary" onPress={() => Linking.openURL(provider.installUrl)} />
+                <Button title={t("settings.getHealthConnect")} variant="secondary" onPress={() => Linking.openURL(provider.installUrl)} />
             ) : null}
-            {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+            {message ? <Banner tone={message.tone}>{message.key ? t(message.key) : message.text}</Banner> : null}
 
             {availability?.available ? (
                 <>
                     <Button
-                        title={granted.length ? "Review permissions" : `Connect ${provider?.label || platformName}`}
+                        title={granted.length ? t("settings.reviewPermissions") : t("settings.connect", { provider: name })}
                         onPress={onConnect}
                         loading={busy}
-                        accessibilityHint="Asks your phone for permission to read health data"
+                        accessibilityHint={t("settings.connectHint")}
                     />
                     {prefs ? (
                         <ToggleRow
-                            label="Sync automatically"
-                            hint="About every 15 minutes in the background, when your phone allows it"
+                            label={t("settings.autoSync")}
+                            hint={t("settings.autoSyncHint")}
                             value={Boolean(prefs.syncEnabled)}
                             onValueChange={setSyncEnabled}
                         />
                     ) : null}
 
-                    <Text style={styles.subhead}>Permissions</Text>
-                    {permissions?.readAccessIsHidden ? (
-                        <Muted>
-                            Apple doesn't tell apps which types you allowed. To check or change them, open the Health app,
-                            then Profile, Apps, Arogya Mitra.
-                        </Muted>
-                    ) : null}
+                    <Text style={styles.subhead}>{t("settings.permissions")}</Text>
+                    {permissions?.readAccessIsHidden ? <Muted>{t("settings.appleHidden")}</Muted> : null}
                     {ALL_VITAL_TYPES.map((type) => (
-                        <Row
-                            key={type}
-                            label={VITAL_TYPES[type].label}
-                            value={permissions?.readAccessIsHidden ? (granted.length ? "Asked" : "Not asked") : granted.includes(type) ? "Allowed" : "Not allowed"}
-                        />
+                        <Row key={type} label={vitalLabel(type)} value={permissionText(type)} />
                     ))}
                     {permissions && !permissions.readAccessIsHidden ? (
                         <>
-                            <Row label="Older history (30+ days)" value={permissions.historyAccess ? "Allowed" : "Not allowed"} />
-                            <Row label="Read in background" value={permissions.backgroundAccess ? "Allowed" : "Not allowed"} />
+                            <Row label={t("settings.history")} value={allowedText(permissions.historyAccess)} />
+                            <Row label={t("settings.background")} value={allowedText(permissions.backgroundAccess)} />
                         </>
                     ) : null}
                     {permissions && !permissions.readAccessIsHidden && !permissions.backgroundAccess && granted.length > 0 ? (
-                        <Muted>Without background access, readings sync when you open the app.</Muted>
+                        <Muted>{t("settings.noBackground")}</Muted>
                     ) : null}
-                    <Button title={`Open ${provider?.label || platformName}`} variant="ghost" onPress={() => provider?.openSettings()} />
-                    <Button title="Refresh status" variant="ghost" onPress={refreshStatus} />
-                    <Muted>Last successful sync: {formatRelative(syncState?.lastSuccessAt)}</Muted>
+                    <Button title={t("settings.openProvider", { provider: name })} variant="ghost" onPress={() => provider?.openSettings()} />
+                    <Button title={t("settings.refresh")} variant="ghost" onPress={refreshStatus} />
+                    <Muted>{t("settings.lastSuccess", { time: formatRelative(syncState?.lastSuccessAt) })}</Muted>
                 </>
             ) : null}
 
             {canUseDemoData() ? (
                 <ToggleRow
-                    label="Demo data (developers only)"
-                    hint="Sends made-up readings tagged DEMO_MOCK. Never use with a real patient account."
+                    label={t("settings.demoLabel")}
+                    hint={t("settings.demoHint")}
                     value={Boolean(prefs?.useDemoData)}
-                    onValueChange={(on) =>
-                        on
-                            ? Alert.alert("Use demo data?", "Made-up readings will be uploaded to this account.", [
-                                { text: "Cancel", style: "cancel" },
-                                { text: "Use demo data", onPress: () => setUseDemoData(true) },
-                            ])
-                            : setUseDemoData(false)
-                    }
+                    onValueChange={confirmDemoData}
                 />
             ) : null}
         </Card>
@@ -139,14 +139,15 @@ const HealthCard = () => {
 };
 
 export default function Settings() {
+    const { t } = useTranslation("settings");
     const { user, logout, pushStatus, retryPush } = useAuth();
     const [signingOut, setSigningOut] = useState(false);
 
     const confirmSignOut = () =>
-        Alert.alert("Sign out?", "Watch sync and notifications stop on this phone until you sign in again.", [
-            { text: "Stay signed in", style: "cancel" },
+        Alert.alert(t("signOut.title"), t("signOut.body"), [
+            { text: t("signOut.stay"), style: "cancel" },
             {
-                text: "Sign out",
+                text: t("signOut.confirm"),
                 style: "destructive",
                 onPress: async () => {
                     setSigningOut(true);
@@ -155,36 +156,43 @@ export default function Settings() {
             },
         ]);
 
+    let pushText = t("common:state.checking");
+    if (pushStatus?.token) pushText = t("notifications.on");
+    else if (pushStatus) pushText = t("notifications.off");
+    const pushProblem = pushStatus?.errorKey ? t(pushStatus.errorKey) : pushStatus?.error;
+
     return (
         <Screen>
-            <Card title="Account">
-                <Row label="Name" value={user?.name} />
-                <Row label="Email" value={user?.email} />
+            <Card title={t("common:language.label")}>
+                <LanguageSwitcher />
+                <Muted style={{ fontSize: 13 }}>{t("language.hint")}</Muted>
+            </Card>
+
+            <Card title={t("account.title")}>
+                <Row label={t("account.name")} value={user?.name} />
+                <Row label={t("account.email")} value={user?.email} />
             </Card>
 
             <HealthCard />
 
-            <Card title="Notifications">
-                <Row label="Push notifications" value={pushStatus?.token ? "On" : pushStatus ? "Off" : "Checking…"} />
-                {pushStatus?.error ? <Muted>{pushStatus.error}</Muted> : null}
-                {pushStatus?.error ? (
+            <Card title={t("notifications.title")}>
+                <Row label={t("notifications.push")} value={pushText} />
+                {pushProblem ? <Muted>{pushProblem}</Muted> : null}
+                {pushProblem ? (
                     <>
-                        <Button title="Try again" variant="secondary" onPress={retryPush} />
-                        <Button title="Open phone settings" variant="ghost" onPress={() => Linking.openSettings()} />
+                        <Button title={t("common:actions.tryAgain")} variant="secondary" onPress={retryPush} />
+                        <Button title={t("notifications.openPhoneSettings")} variant="ghost" onPress={() => Linking.openSettings()} />
                     </>
                 ) : null}
             </Card>
 
-            <Card title="Privacy">
-                <Muted>
-                    Your health readings are shared only with doctors you allow (Privacy & sharing on the website), and you
-                    can revoke access any time.
-                </Muted>
-                <Button title="Privacy policy" variant="ghost" onPress={() => Linking.openURL(PRIVACY_POLICY_URL)} />
+            <Card title={t("privacy.title")}>
+                <Muted>{t("privacy.body")}</Muted>
+                <Button title={t("privacy.policy")} variant="ghost" onPress={() => Linking.openURL(PRIVACY_POLICY_URL)} />
             </Card>
 
-            <Button title="Sign out" variant="secondary" onPress={confirmSignOut} loading={signingOut} />
-            <Muted style={{ fontSize: 12, textAlign: "center" }}>Server: {API_URL}</Muted>
+            <Button title={t("signOut.button")} variant="secondary" onPress={confirmSignOut} loading={signingOut} />
+            <Muted style={{ fontSize: 12, textAlign: "center" }}>{t("server", { url: API_URL })}</Muted>
         </Screen>
     );
 }

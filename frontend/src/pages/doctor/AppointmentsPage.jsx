@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CalendarClock, CalendarX2, History, Inbox, Search } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { Card, EmptyState, PageHeader, QueryState, Tabs } from "../../components/ui";
 import { AppointmentList, ProfileGate, VerificationBanner } from "./shared";
@@ -14,41 +15,43 @@ import {
     usePrescriptions,
 } from "./doctorData";
 
+// Text for each tab lives under doctor:appointments.tabs.<value>.*
 const TABS = [
     {
         value: "requests",
-        label: "Requests",
         statuses: ["PENDING"],
         sort: byDateAsc,
-        empty: { icon: Inbox, title: "No pending requests", description: "New booking requests appear here for you to confirm or reject." },
+        icon: Inbox,
+        hasDescription: true,
     },
     {
         value: "upcoming",
-        label: "Upcoming",
         statuses: ["CONFIRMED"],
         sort: byDateAsc,
-        empty: { icon: CalendarClock, title: "No confirmed appointments", description: "Confirmed bookings show here until you complete them." },
+        icon: CalendarClock,
+        hasDescription: true,
     },
     {
         value: "past",
-        label: "Completed",
         statuses: ["COMPLETED"],
         sort: byDateDesc,
-        empty: { icon: History, title: "No completed consultations yet" },
+        icon: History,
+        hasDescription: false,
     },
     {
         value: "closed",
-        label: "Cancelled / rejected",
         statuses: ["CANCELLED", "REJECTED"],
         sort: byDateDesc,
-        empty: { icon: CalendarX2, title: "Nothing cancelled or rejected" },
+        icon: CalendarX2,
+        hasDescription: false,
     },
 ];
 
 const AppointmentsContent = ({ profile }) => {
+    const { t } = useTranslation("doctor");
     const [params, setParams] = useSearchParams();
     const [search, setSearch] = useState("");
-    const tab = TABS.find((t) => t.value === params.get("tab")) || TABS[0];
+    const tab = TABS.find((item) => item.value === params.get("tab")) || TABS[0];
 
     const appointments = useAppointments();
     const patients = usePatients();
@@ -65,15 +68,18 @@ const AppointmentsContent = ({ profile }) => {
 
     const counts = useMemo(() => {
         const result = {};
-        TABS.forEach((t) => {
-            result[t.value] = (appointments.data || []).filter((a) => t.statuses.includes(a.status)).length;
+        TABS.forEach((item) => {
+            result[item.value] = (appointments.data || []).filter((a) => item.statuses.includes(a.status)).length;
         });
         return result;
     }, [appointments.data]);
 
-    const tabs = TABS.map((t) => ({
-        value: t.value,
-        label: counts[t.value] ? `${t.label} (${counts[t.value]})` : t.label,
+    const tabLabel = (value) => t(`appointments.tabs.${value}.label`);
+    const tabs = TABS.map((item) => ({
+        value: item.value,
+        label: counts[item.value]
+            ? t("appointments.tabWithCount", { label: tabLabel(item.value), count: counts[item.value] })
+            : tabLabel(item.value),
     }));
 
     const term = search.trim().toLowerCase();
@@ -87,13 +93,13 @@ const AppointmentsContent = ({ profile }) => {
                         <Tabs
                             tabs={tabs}
                             value={tab.value}
-                            label="Appointment status"
+                            label={t("appointments.statusTabs")}
                             onChange={(value) => setParams({ tab: value }, { replace: true })}
                         />
                     </div>
                     <div className="field" style={{ maxWidth: 360 }}>
                         <label htmlFor="appointment-search" className="visually-hidden">
-                            Search by patient or reason
+                            {t("appointments.searchLabel")}
                         </label>
                         <div className="row" style={{ gap: "var(--space-2)", flexWrap: "nowrap" }}>
                             <Search size={18} aria-hidden className="muted" />
@@ -101,7 +107,7 @@ const AppointmentsContent = ({ profile }) => {
                                 id="appointment-search"
                                 className="input"
                                 type="search"
-                                placeholder="Search patient or reason"
+                                placeholder={t("appointments.searchPlaceholder")}
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
                             />
@@ -114,14 +120,14 @@ const AppointmentsContent = ({ profile }) => {
                                 .filter(
                                     (a) =>
                                         !term ||
-                                        patientName(a.patientId).toLowerCase().includes(term) ||
+                                        patientName(a.patientId, t).toLowerCase().includes(term) ||
                                         (a.reason || "").toLowerCase().includes(term)
                                 )
                                 .sort(tab.sort);
 
                             return (
                                 <AppointmentList
-                                    label={`${tab.label} appointments`}
+                                    label={t(`appointments.tabs.${tab.value}.listLabel`)}
                                     appointments={visible}
                                     showDate
                                     canPrescribe={profile.isVerified}
@@ -129,9 +135,20 @@ const AppointmentsContent = ({ profile }) => {
                                     prescribedIds={prescribedIds}
                                     empty={
                                         term ? (
-                                            <EmptyState icon={Search} title={`No matches for “${search.trim()}”`} />
+                                            <EmptyState
+                                                icon={Search}
+                                                title={t("appointments.noMatches", { term: search.trim() })}
+                                            />
                                         ) : (
-                                            <EmptyState {...tab.empty} />
+                                            <EmptyState
+                                                icon={tab.icon}
+                                                title={t(`appointments.tabs.${tab.value}.emptyTitle`)}
+                                                description={
+                                                    tab.hasDescription
+                                                        ? t(`appointments.tabs.${tab.value}.emptyDescription`)
+                                                        : undefined
+                                                }
+                                            />
                                         )
                                     }
                                 />
@@ -144,12 +161,13 @@ const AppointmentsContent = ({ profile }) => {
     );
 };
 
-export const AppointmentsPage = () => (
-    <>
-        <PageHeader
-            title="Appointments"
-            description="Confirm requests, complete consultations and follow up with prescriptions."
-        />
-        <ProfileGate>{(profile) => <AppointmentsContent profile={profile} />}</ProfileGate>
-    </>
-);
+export const AppointmentsPage = () => {
+    const { t } = useTranslation("doctor");
+
+    return (
+        <>
+            <PageHeader title={t("appointments.title")} description={t("appointments.description")} />
+            <ProfileGate>{(profile) => <AppointmentsContent profile={profile} />}</ProfileGate>
+        </>
+    );
+};

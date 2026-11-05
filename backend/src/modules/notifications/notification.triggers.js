@@ -1,6 +1,8 @@
 // Domain events -> user notifications. Each trigger resolves who should be
 // told and never throws: a failed notification must not undo the action.
+// Texts are i18n messages, rendered by notify() in the recipient's language.
 const { notify } = require("./notification.service");
+const { msg, dateOnly } = require("../../i18n");
 
 const Patient = require("../patients/patient.model");
 const Doctor = require("../doctors/doctor.model");
@@ -20,17 +22,17 @@ const safely = (name, fn) => async (...args) => {
 const appointmentRequested = safely("appointmentRequested", async (appointment) => {
     await notify(await userIdOf(Doctor, appointment.doctorId), {
         type: "APPOINTMENT_REQUESTED",
-        title: "New appointment request",
-        body: `Requested for ${appointment.appointmentDate.toISOString()}`,
+        title: msg("appointment.requested.title"),
+        body: msg("appointment.requested.body", { date: appointment.appointmentDate }),
         data: { appointmentId: appointment._id },
     });
 });
 
 const STATUS_TEXT = {
-    CONFIRMED: "Your appointment is confirmed",
-    REJECTED: "Your appointment request was declined",
-    CANCELLED: "An appointment was cancelled",
-    COMPLETED: "Your consultation is complete",
+    CONFIRMED: "appointment.confirmed.title",
+    REJECTED: "appointment.rejected.title",
+    CANCELLED: "appointment.cancelled.title",
+    COMPLETED: "appointment.completed.title",
 };
 
 const appointmentStatusChanged = safely(
@@ -44,8 +46,8 @@ const appointmentStatusChanged = safely(
 
         await notify(recipient, {
             type: `APPOINTMENT_${appointment.status}`,
-            title: STATUS_TEXT[appointment.status] || "Appointment updated",
-            body: appointment.cancellationReason,
+            title: msg(STATUS_TEXT[appointment.status] || "appointment.updated.title"),
+            body: appointment.cancellationReason, // the person's own words, not translated
             data: { appointmentId: appointment._id },
         });
     }
@@ -54,8 +56,8 @@ const appointmentStatusChanged = safely(
 const prescriptionIssued = safely("prescriptionIssued", async (prescription) => {
     await notify(await userIdOf(Patient, prescription.patientId), {
         type: "PRESCRIPTION_ISSUED",
-        title: "New prescription from your doctor",
-        body: prescription.diagnosis,
+        title: msg("prescription.issued.title"),
+        body: prescription.diagnosis, // the doctor's words
         data: { prescriptionId: prescription._id },
     });
 });
@@ -63,8 +65,8 @@ const prescriptionIssued = safely("prescriptionIssued", async (prescription) => 
 const recordsShared = safely("recordsShared", async (grant) => {
     await notify(await userIdOf(Doctor, grant.doctorId), {
         type: "RECORDS_SHARED",
-        title: "A patient shared their health records with you",
-        body: `Access until ${grant.expiresAt.toISOString().slice(0, 10)}`,
+        title: msg("consent.recordsShared.title"),
+        body: msg("consent.recordsShared.body", { date: dateOnly(grant.expiresAt) }),
         data: { patientId: grant.patientId, grantId: grant._id },
     });
 });
@@ -72,18 +74,20 @@ const recordsShared = safely("recordsShared", async (grant) => {
 const emergencyIncoming = safely("emergencyIncoming", async (hospitalId, emergency) => {
     await notify(await userIdOf(Hospital, hospitalId), {
         type: "EMERGENCY_INCOMING",
-        title: `🚨 Incoming SOS: ${emergency.emergencyType}`,
-        body: emergency.description,
+        title: msg("emergency.incoming.title", {
+            type: msg(`emergency.type.${emergency.emergencyType || "OTHER"}`),
+        }),
+        body: emergency.description, // the patient's words
         priority: "CRITICAL",
         data: { emergencyId: emergency._id },
     });
 });
 
 const EMERGENCY_TEXT = {
-    HOSPITAL_ACCEPTED: "A hospital accepted your emergency",
-    AMBULANCE_DISPATCHED: "Your ambulance is on the way",
-    ARRIVING: "Your ambulance is arriving",
-    COMPLETED: "Emergency completed. Wishing you a quick recovery",
+    HOSPITAL_ACCEPTED: "emergency.hospitalAccepted.title",
+    AMBULANCE_DISPATCHED: "emergency.ambulanceDispatched.title",
+    ARRIVING: "emergency.arriving.title",
+    COMPLETED: "emergency.completed.title",
 };
 
 const emergencyUpdated = safely("emergencyUpdated", async (emergency) => {
@@ -95,8 +99,8 @@ const emergencyUpdated = safely("emergencyUpdated", async (emergency) => {
     ) {
         await notify(patientUserId, {
             type: "EMERGENCY_NO_HOSPITAL",
-            title: "No hospital is available nearby. Call 108 or 112 now",
-            body: "Your SOS is still open and we will keep it active.",
+            title: msg("emergency.noHospital.title"),
+            body: msg("emergency.noHospital.body"),
             priority: "CRITICAL",
             data: { emergencyId: emergency._id, call: ["108", "112"] },
         });
@@ -106,7 +110,7 @@ const emergencyUpdated = safely("emergencyUpdated", async (emergency) => {
     if (EMERGENCY_TEXT[emergency.status]) {
         await notify(patientUserId, {
             type: `EMERGENCY_${emergency.status}`,
-            title: EMERGENCY_TEXT[emergency.status],
+            title: msg(EMERGENCY_TEXT[emergency.status]),
             priority: "HIGH",
             data: { emergencyId: emergency._id },
         });
@@ -118,10 +122,8 @@ const verificationDecided = safely("verificationDecided", async (doc, kind) => {
 
     await notify(doc.userId, {
         type: approved ? `${kind}_VERIFIED` : `${kind}_REJECTED`,
-        title: approved
-            ? "Your profile has been verified"
-            : "Your verification was not approved",
-        body: doc.verificationNote,
+        title: msg(approved ? "verification.approved.title" : "verification.rejected.title"),
+        body: doc.verificationNote, // the reviewer's words
     });
 });
 

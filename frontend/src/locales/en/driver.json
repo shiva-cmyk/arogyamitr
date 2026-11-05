@@ -1,0 +1,122 @@
+{
+  "nav": {
+    "job": "My job"
+  },
+  "loading": "Loading your job…",
+  "notLinked": {
+    "title": "No ambulance is linked to this login",
+    "description": "Ask your hospital's emergency desk to link your driver login to an ambulance."
+  },
+  "connection": {
+    "live": "Live",
+    "offline": "Offline · checking every 15 s"
+  },
+  "refreshFailed": {
+    "title": "Couldn't refresh",
+    "body": "Showing the last update. Retrying automatically. ({{message}})"
+  },
+  "idle": {
+    "title": "No job right now",
+    "description": "This screen updates by itself. When your hospital assigns an emergency it appears here straight away."
+  },
+  "headline": {
+    "assignedTitle": "New job assigned",
+    "assignedDetail": "Get ready. Your hospital will dispatch you.",
+    "dispatchedTitle": "Drive to the patient",
+    "dispatchedDetail": "Tap Arriving when you are close.",
+    "arrivingTitle": "Arriving at the patient",
+    "arrivingDetail": "Tap Picked up once the patient is on board.",
+    "pickedUpTitle": "Patient on board",
+    "pickedUpDetail": "Drive to the hospital.",
+    "atHospitalTitle": "At the hospital",
+    "atHospitalDetail": "Hand over the patient, then tap Complete."
+  },
+  "eta": {
+    "toPatient_one": "About {{count}} minute to the patient",
+    "toPatient_other": "About {{count}} minutes to the patient",
+    "toHospital_one": "About {{count}} minute to the hospital",
+    "toHospital_other": "About {{count}} minutes to the hospital",
+    "note": "estimate (straight line at 30 km/h, not live traffic)"
+  },
+  "navigate": {
+    "toPatient": "Navigate to patient",
+    "toHospital": "Navigate to hospital"
+  },
+  "gps": {
+    "sectionLabel": "GPS sharing",
+    "unsupportedTitle": "This browser can't share GPS",
+    "unsupportedBody": "The patient and hospital won't see you moving. Use Chrome or Safari on your phone.",
+    "off": "GPS sharing off",
+    "offHint": "starts automatically when you are dispatched",
+    "blocked": "GPS blocked",
+    "tryAgain": "Try again",
+    "paused": "GPS sharing paused",
+    "on": "GPS sharing on",
+    "lastSent": "last sent {{time}}",
+    "lastSentAccuracy": "last sent {{time}} (±{{accuracy}} m)",
+    "waitingFix": "waiting for a GPS fix…",
+    "resume": "Resume GPS sharing",
+    "pause": "Pause GPS sharing",
+    "keepOpen": "Keep this screen open so your location keeps updating.",
+    "errors": {
+      "denied": "Location permission is blocked. Allow location for this site in your browser settings, then tap Try again.",
+      "unavailable": "This phone can't find its location right now. Move to open sky if you can.",
+      "timeout": "Getting a GPS fix is taking too long. Still trying…"
+    }
+  },
+  "steps": {
+    "label": "Trip progress",
+    "sectionLabel": "Trip status",
+    "locked": "The buttons unlock once your hospital dispatches you.",
+    "done": "Done",
+    "updateFailed": "Couldn't update: {{message}}",
+    "arriving": {
+      "label": "Arriving",
+      "hint": "Almost at the patient"
+    },
+    "pickedUp": {
+      "label": "Picked up",
+      "hint": "Patient is on board"
+    },
+    "atHospital": {
+      "label": "At hospital",
+      "hint": "Reached the hospital"
+    },
+    "complete": {
+      "label": "Complete",
+      "hint": "Handed over, job done"
+    }
+  },
+  "patient": {
+    "sectionLabel": "Patient",
+    "fallbackName": "Patient",
+    "bloodGroup": "Blood group",
+    "bloodGroupUnknown": "Unknown",
+    "reported": "Reported:",
+    "allergies": "ALLERGIES: {{list}}",
+    "noAllergies": "Allergies: none recorded",
+    "emergencyContact": "emergency contact"
+  },
+  "call": {
+    "patient": "Call patient",
+    "contact": "Call {{name}}",
+    "contactWithRelation": "Call {{name}} ({{relationship}})",
+    "hospital": "Call hospital",
+    "hospitalNamed": "Call {{hospital}}"
+  },
+  "map": {
+    "sectionLabel": "Map",
+    "label": "Map of the patient, your ambulance and the hospital",
+    "empty": "No location to show yet.",
+    "patient": "Patient",
+    "ambulance": "You (ambulance)",
+    "hospital": "Hospital"
+  },
+  "lastChecked": "Last checked {{time}}. Updates arrive live, with a check every 15 seconds as a backup.",
+  "confirmComplete": {
+    "title": "Complete this job?",
+    "goBack": "Go back",
+    "confirm": "Complete job",
+    "body": "Only complete once the patient has been handed over to the hospital team. Your ambulance becomes available for the next job."
+  }
+}

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { CalendarCheck2, Inbox } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../lib/auth";
 import { formatDate } from "../../lib/format";
@@ -16,20 +17,26 @@ import {
     useProfile,
 } from "./doctorData";
 
-const greeting = () => {
+// Translation key for the time-of-day greeting.
+const greetingKey = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
+    if (hour < 12) return "dashboard.greetingMorning";
+    if (hour < 17) return "dashboard.greetingAfternoon";
+    return "dashboard.greetingEvening";
 };
 
-const StatLink = ({ to, label, value }) => (
-    <Link to={to} className="dr-stat-link" aria-label={`${label}: ${value}`}>
-        <Stat label={label} value={value} />
-    </Link>
-);
+const StatLink = ({ to, label, value }) => {
+    const { t } = useTranslation("doctor");
+
+    return (
+        <Link to={to} className="dr-stat-link" aria-label={t("dashboard.statAria", { label, value })}>
+            <Stat label={label} value={value} />
+        </Link>
+    );
+};
 
 const TodayContent = ({ profile }) => {
+    const { t } = useTranslation("doctor");
     const appointments = useAppointments();
     const patients = usePatients();
     const prescriptions = usePrescriptions();
@@ -69,17 +76,17 @@ const TodayContent = ({ profile }) => {
             <div className="dr-stats">
                 <StatLink
                     to="/doctor/appointments?tab=requests"
-                    label="Requests to review"
+                    label={t("dashboard.statRequests")}
                     value={appointments.isPending ? "…" : pending.length}
                 />
                 <StatLink
                     to="/doctor/appointments?tab=upcoming"
-                    label={`Today · ${remaining} still to see`}
+                    label={t("dashboard.statToday", { count: remaining })}
                     value={appointments.isPending ? "…" : today.length}
                 />
                 <StatLink
                     to="/doctor/patients"
-                    label="Patients sharing records"
+                    label={t("dashboard.statPatients")}
                     value={patients.isPending ? "…" : patients.isError ? "—" : patients.data.length}
                 />
             </div>
@@ -91,41 +98,44 @@ const TodayContent = ({ profile }) => {
 
             {appointments.isSuccess && (
                 <div className="grid-2" style={{ alignItems: "start" }}>
-                    <Card title={`Today's schedule`} actions={<span className="subtle">{formatDate(new Date())}</span>}>
+                    <Card
+                        title={t("dashboard.todaySchedule")}
+                        actions={<span className="subtle">{formatDate(new Date())}</span>}
+                    >
                         <AppointmentList
-                            label="Today's schedule"
+                            label={t("dashboard.todaySchedule")}
                             appointments={today}
                             {...listProps}
                             empty={
                                 <EmptyState
                                     icon={CalendarCheck2}
-                                    title="No confirmed appointments today"
-                                    description="Confirmed bookings for today show up here in time order."
+                                    title={t("dashboard.noTodayTitle")}
+                                    description={t("dashboard.noTodayDescription")}
                                 />
                             }
                         />
                     </Card>
 
                     <Card
-                        title="Requests needing action"
+                        title={t("dashboard.requestsTitle")}
                         actions={
                             pending.length > 0 && (
                                 <Link to="/doctor/appointments?tab=requests" className="btn btn-ghost btn-sm">
-                                    View all
+                                    {t("common:actions.viewAll")}
                                 </Link>
                             )
                         }
                     >
                         <AppointmentList
-                            label="Pending requests"
+                            label={t("dashboard.pendingRequests")}
                             appointments={pending.slice(0, 5)}
                             showDate
                             {...listProps}
                             empty={
                                 <EmptyState
                                     icon={Inbox}
-                                    title="You're all caught up"
-                                    description="New booking requests appear here."
+                                    title={t("dashboard.caughtUpTitle")}
+                                    description={t("dashboard.caughtUpDescription")}
                                 />
                             }
                         />
@@ -143,14 +153,22 @@ const startOfToday = () => {
 };
 
 export const Dashboard = () => {
+    const { t } = useTranslation("doctor");
     const { user } = useAuth();
     const profile = useProfile();
 
     return (
         <>
             <PageHeader
-                title={`${greeting()}, ${user?.name || "Doctor"}`}
-                description={profile.data?.specialization ? `${profile.data.specialization} · ${formatDate(new Date())}` : undefined}
+                title={t(greetingKey(), { name: user?.name || t("dashboard.doctorFallback") })}
+                description={
+                    profile.data?.specialization
+                        ? t("dashboard.subtitle", {
+                              specialization: profile.data.specialization,
+                              date: formatDate(new Date()),
+                          })
+                        : undefined
+                }
             />
             <ProfileGate>{(data) => <TodayContent profile={data} />}</ProfileGate>
         </>

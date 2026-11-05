@@ -1,5 +1,7 @@
 const axios = require("axios");
 
+const { normalizeLanguage } = require("../i18n");
+
 const aiUrl = () => process.env.AI_SERVICE_URL || "http://127.0.0.1:8000";
 
 // Shared secret so only this backend can call the AI service.
@@ -29,8 +31,10 @@ const checkAIServiceHealth = async () => {
 
 // Sends a document for lab-value extraction. Identifiers in `redactTerms`
 // are removed from the text before it reaches the model; images are sent
-// only when `allowVision` is true (the patient consented).
-const extractLabResults = async ({ buffer, mimeType, redactTerms, allowVision }) => {
+// only when `allowVision` is true (the patient consented). `language`
+// ("en" | "hi" | "te", default "en") is the reader's preferred language for
+// the plain-language explanation.
+const extractLabResults = async ({ buffer, mimeType, redactTerms, allowVision, language }) => {
     try {
         const response = await axios.post(
             `${aiUrl()}/extract-lab-results`,
@@ -39,6 +43,7 @@ const extractLabResults = async ({ buffer, mimeType, redactTerms, allowVision })
                 mime_type: mimeType,
                 redact_terms: redactTerms,
                 allow_vision: allowVision,
+                language: normalizeLanguage(language),
             },
             {
                 headers: internalHeaders(),

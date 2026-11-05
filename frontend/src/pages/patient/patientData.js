@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { api, queryString } from "../../lib/api";
+import i18n from "../../i18n";
 
 // Query keys for the patient area, so mutations can invalidate precisely.
 export const keys = {
@@ -62,7 +63,9 @@ export const useEmergencies = (options = {}) =>
     });
 
 // Doctor names arrive nested differently per endpoint.
-export const doctorName = (doctor) => doctor?.userId?.name || doctor?.name || "Doctor";
+// Callers must use useTranslation() so the fallback re-renders on a language change.
+export const doctorName = (doctor) =>
+    doctor?.userId?.name || doctor?.name || i18n.t("doctorFallback", { ns: "patient" });
 
 const OPEN_APPOINTMENT_STATUSES = ["PENDING", "CONFIRMED"];
 
@@ -96,6 +99,7 @@ export const useDebouncedValue = (value, delay = 350) => {
 // Field errors from an ApiError, or {} for anything else.
 export const fieldErrors = (error) => error?.errors || {};
 
+// Server search values; display names are `patient:doctors.specializations.<value>`.
 export const COMMON_SPECIALIZATIONS = [
     "General Medicine",
     "Cardiology",

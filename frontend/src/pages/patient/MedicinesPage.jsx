@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Check, Clock, Pause, Pencil, Pill, Play, Plus, SkipForward, Trash2, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../../lib/api";
-import { formatDate, formatTime } from "../../lib/format";
+import { formatDate, formatNumber, formatTime } from "../../lib/format";
+import { statusLabel } from "../../lib/labels";
 import {
     Alert,
     Badge,
@@ -20,7 +22,7 @@ import {
 import { RequireProfile } from "./PatientComponents";
 import { fieldErrors } from "./patientData";
 import {
-    DOSE_LABEL,
+    DOSE_LABEL_KEY,
     DOSE_TONE,
     useAdherence,
     useMedicationMutation,
@@ -28,18 +30,16 @@ import {
 } from "./careData";
 import "./care.css";
 
-const STATUS_TEXT = {
-    ACTIVE: "Active",
-    PAUSED: "Paused",
-    PRESCRIPTION_CANCELLED: "Stopped by doctor",
-    PRESCRIPTION_COMPLETED: "Course completed",
-};
+// Schedule states with their own wording (care.json `medicines.status.*`).
+const SCHEDULE_STATUSES = ["ACTIVE", "PAUSED", "PRESCRIPTION_CANCELLED", "PRESCRIPTION_COMPLETED"];
 
-const percentText = (value) => (value === null || value === undefined ? "—" : `${Math.round(value)}%`);
+const percentText = (value) =>
+    value === null || value === undefined ? "—" : formatNumber(Math.round(value) / 100, { style: "percent" });
 
 // ---------- Today ----------
 
 const DoseRow = ({ dose }) => {
+    const { t } = useTranslation("care");
     const log = useMedicationMutation((status) =>
         api("/medications/doses", {
             method: "POST",
@@ -48,7 +48,7 @@ const DoseRow = ({ dose }) => {
     );
 
     const open = dose.status === "DUE" || dose.status === "UPCOMING" || dose.status === "MISSED";
-    const label = `${dose.name} at ${dose.time}`;
+    const doseNames = { name: dose.name, time: dose.time };
 
     return (
         <li className={`dose dose-${dose.status.toLowerCase()}`}>
@@ -56,13 +56,13 @@ const DoseRow = ({ dose }) => {
             <div className="stack-sm" style={{ gap: 4 }}>
                 <div className="row-between">
                     <strong style={{ fontSize: "1.05rem" }}>{dose.name}</strong>
-                    <Badge tone={DOSE_TONE[dose.status]}>{DOSE_LABEL[dose.status]}</Badge>
+                    <Badge tone={DOSE_TONE[dose.status]}>{t(DOSE_LABEL_KEY[dose.status])}</Badge>
                 </div>
                 {(dose.dosage || dose.instructions) && (
                     <span className="muted">{[dose.dosage, dose.instructions].filter(Boolean).join(" · ")}</span>
                 )}
                 {dose.status === "TAKEN" && dose.takenAt && (
-                    <span className="subtle">Marked taken at {formatTime(dose.takenAt)}</span>
+                    <span className="subtle">{t("medicines.dose.markedTakenAt", { time: formatTime(dose.takenAt) })}</span>
                 )}
                 {log.isError && <span className="error" role="alert">{log.error.message}</span>}
                 {open ? (
@@ -72,9 +72,9 @@ const DoseRow = ({ dose }) => {
                             loading={log.isPending && log.variables === "TAKEN"}
                             disabled={log.isPending}
                             onClick={() => log.mutate("TAKEN")}
-                            aria-label={`Mark ${label} as taken`}
+                            aria-label={t("medicines.dose.markTakenLabel", doseNames)}
                         >
-                            <Check size={20} aria-hidden /> Taken
+                            <Check size={20} aria-hidden /> {t("medicines.dose.taken")}
                         </Button>
                         <Button
                             variant="secondary"
@@ -82,9 +82,9 @@ const DoseRow = ({ dose }) => {
                             loading={log.isPending && log.variables === "SKIPPED"}
                             disabled={log.isPending}
                             onClick={() => log.mutate("SKIPPED")}
-                            aria-label={`Skip ${label}`}
+                            aria-label={t("medicines.dose.skipLabel", doseNames)}
                         >
-                            <SkipForward size={20} aria-hidden /> Skip
+                            <SkipForward size={20} aria-hidden /> {t("medicines.dose.skip")}
                         </Button>
                     </div>
                 ) : (
@@ -95,7 +95,7 @@ const DoseRow = ({ dose }) => {
                             disabled={log.isPending}
                             onClick={() => log.mutate(dose.status === "TAKEN" ? "SKIPPED" : "TAKEN")}
                         >
-                            {dose.status === "TAKEN" ? "Undo: mark skipped" : "Actually taken"}
+                            {dose.status === "TAKEN" ? t("medicines.dose.undoTaken") : t("medicines.dose.actuallyTaken")}
                         </Button>
                     </div>
                 )}
@@ -105,24 +105,33 @@ const DoseRow = ({ dose }) => {
 };
 
 const TodayCard = ({ data }) => {
+    const { t } = useTranslation("care");
     const { today, summary, nextDose } = data;
 
     return (
-        <Card title={`Today · ${formatDate(`${data.date}T12:00:00`)}`}>
+        <Card title={t("medicines.today.title", { date: formatDate(`${data.date}T12:00:00`) })}>
             {today.length === 0 ? (
                 <EmptyState
                     icon={Pill}
-                    title="No doses today"
-                    description={nextDose ? `Next: ${nextDose.name} on ${formatDate(nextDose.scheduledFor)} at ${nextDose.time}.` : "Add a medicine to get reminders."}
+                    title={t("medicines.today.emptyTitle")}
+                    description={
+                        nextDose
+                            ? t("medicines.today.nextOn", {
+                                  name: nextDose.name,
+                                  date: formatDate(nextDose.scheduledFor),
+                                  time: nextDose.time,
+                              })
+                            : t("medicines.today.addToGetReminders")
+                    }
                 />
             ) : (
                 <div className="stack">
                     <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))" }}>
-                        <Stat label="Taken" value={`${summary.taken}/${summary.total}`} />
-                        <Stat label="Due now" value={summary.due} />
-                        <Stat label="Missed" value={summary.missed} />
+                        <Stat label={t("medicines.today.taken")} value={`${summary.taken}/${summary.total}`} />
+                        <Stat label={t("medicines.today.dueNow")} value={summary.due} />
+                        <Stat label={t("medicines.today.missed")} value={summary.missed} />
                     </div>
-                    <ul className="dose-list" aria-label="Today's doses">
+                    <ul className="dose-list" aria-label={t("medicines.today.listLabel")}>
                         {today.map((dose) => (
                             <DoseRow key={`${dose.scheduleId}-${dose.scheduledFor}`} dose={dose} />
                         ))}
@@ -136,6 +145,7 @@ const TodayCard = ({ data }) => {
 // ---------- Adherence ----------
 
 const Bar = ({ label, detail, value }) => {
+    const { t } = useTranslation("care");
     const tone = value === null ? "" : value >= 80 ? "" : value >= 50 ? "bar-mid" : "bar-low";
 
     return (
@@ -147,11 +157,15 @@ const Bar = ({ label, detail, value }) => {
             <div
                 className="bar-track"
                 role="meter"
-                aria-label={`${label} adherence`}
+                aria-label={t("adherence.meterLabel", { label })}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={value ?? 0}
-                aria-valuetext={`${percentText(value)}${detail ? `, ${detail}` : ""}`}
+                aria-valuetext={
+                    detail
+                        ? t("adherence.valueWithDetail", { percent: percentText(value), detail })
+                        : percentText(value)
+                }
             >
                 <div className={`bar-fill ${tone}`} style={{ width: `${value ?? 0}%` }} />
             </div>
@@ -161,10 +175,11 @@ const Bar = ({ label, detail, value }) => {
 };
 
 export const AdherenceView = ({ adherence }) => {
+    const { t } = useTranslation("care");
     const { overall, medicines, daily } = adherence;
 
     if (!overall.due) {
-        return <p className="subtle">No doses were due in this period yet.</p>;
+        return <p className="subtle">{t("adherence.noneDue")}</p>;
     }
 
     return (
@@ -172,25 +187,35 @@ export const AdherenceView = ({ adherence }) => {
             <div className="row" style={{ alignItems: "flex-end", gap: "var(--space-3)" }}>
                 <span className="big-percent">{percentText(overall.percent)}</span>
                 <span className="muted">
-                    of due doses taken ({overall.taken} of {overall.due}; {overall.skipped} skipped, {overall.missed} missed)
+                    {t("adherence.overall", {
+                        taken: overall.taken,
+                        due: overall.due,
+                        skipped: overall.skipped,
+                        missed: overall.missed,
+                    })}
                 </span>
             </div>
-            <ul className="bar-list" aria-label="Adherence by medicine">
+            <ul className="bar-list" aria-label={t("adherence.byMedicine")}>
                 {medicines.map((m) => (
                     <Bar
                         key={m.scheduleId}
                         label={`${m.name}${m.dosage ? ` ${m.dosage}` : ""}`}
                         value={m.percent}
-                        detail={`${m.taken} of ${m.due} taken`}
+                        detail={t("adherence.takenOfDue", { taken: m.taken, due: m.due })}
                     />
                 ))}
             </ul>
             {daily.length > 1 && (
                 <details>
-                    <summary>Day by day</summary>
+                    <summary>{t("adherence.dayByDay")}</summary>
                     <ul className="bar-list" style={{ marginTop: "var(--space-3)" }}>
                         {[...daily].reverse().map((d) => (
-                            <Bar key={d.date} label={formatDate(`${d.date}T12:00:00`)} value={d.percent} detail={`${d.taken} of ${d.due}`} />
+                            <Bar
+                                key={d.date}
+                                label={formatDate(`${d.date}T12:00:00`)}
+                                value={d.percent}
+                                detail={t("adherence.ofDue", { taken: d.taken, due: d.due })}
+                            />
                         ))}
                     </ul>
                 </details>
@@ -200,21 +225,19 @@ export const AdherenceView = ({ adherence }) => {
 };
 
 const AdherenceCard = () => {
+    const { t } = useTranslation("care");
     const [days, setDays] = useState(30);
     const adherence = useAdherence(days);
 
     return (
         <Card
-            title="How you're doing"
+            title={t("adherence.title")}
             actions={
                 <Tabs
-                    label="Period"
+                    label={t("adherence.period")}
                     value={days}
                     onChange={setDays}
-                    tabs={[
-                        { value: 7, label: "7 days" },
-                        { value: 30, label: "30 days" },
-                    ]}
+                    tabs={[7, 30].map((value) => ({ value, label: t("days", { count: value }) }))}
                 />
             }
         >
@@ -228,11 +251,12 @@ const AdherenceCard = () => {
 // ---------- Schedule editor ----------
 
 const TimesEditor = ({ times, onChange, error }) => {
+    const { t } = useTranslation("care");
     const [draft, setDraft] = useState("08:00");
 
     return (
         <div className="field">
-            <span id="times-label" style={{ fontWeight: 600 }}>Times of day</span>
+            <span id="times-label" style={{ fontWeight: 600 }}>{t("medicines.form.timesOfDay")}</span>
             <div className="time-chips" aria-labelledby="times-label">
                 {times.map((time) => (
                     <span key={time} className="time-chip">
@@ -240,17 +264,17 @@ const TimesEditor = ({ times, onChange, error }) => {
                         <Button
                             variant="ghost"
                             size="sm"
-                            aria-label={`Remove ${time}`}
-                            onClick={() => onChange(times.filter((t) => t !== time))}
+                            aria-label={t("medicines.form.removeTime", { time })}
+                            onClick={() => onChange(times.filter((other) => other !== time))}
                         >
                             <X size={14} />
                         </Button>
                     </span>
                 ))}
-                {times.length === 0 && <span className="subtle">No times yet</span>}
+                {times.length === 0 && <span className="subtle">{t("medicines.form.noTimes")}</span>}
             </div>
             <div className="row" style={{ gap: "var(--space-2)" }}>
-                <label htmlFor="new-time" className="visually-hidden">New time</label>
+                <label htmlFor="new-time" className="visually-hidden">{t("medicines.form.newTime")}</label>
                 <input id="new-time" type="time" className="input" style={{ width: "auto" }} value={draft} onChange={(e) => setDraft(e.target.value)} />
                 <Button
                     variant="secondary"
@@ -258,7 +282,7 @@ const TimesEditor = ({ times, onChange, error }) => {
                     disabled={!draft || times.includes(draft) || times.length >= 8}
                     onClick={() => onChange([...times, draft].sort())}
                 >
-                    <Plus size={16} aria-hidden /> Add time
+                    <Plus size={16} aria-hidden /> {t("medicines.form.addTime")}
                 </Button>
             </div>
             {error && <span className="error" role="alert">{error}</span>}
@@ -266,7 +290,16 @@ const TimesEditor = ({ times, onChange, error }) => {
     );
 };
 
+// "Prescribed by your doctor as "…" for "…"." with whichever parts exist.
+const prescribedKey = (schedule) => {
+    if (schedule.frequencyText && schedule.durationText) return "medicines.form.prescribedFrequencyDuration";
+    if (schedule.frequencyText) return "medicines.form.prescribedFrequency";
+    if (schedule.durationText) return "medicines.form.prescribedDuration";
+    return "medicines.form.prescribed";
+};
+
 const ScheduleModal = ({ schedule, onClose }) => {
+    const { t } = useTranslation("care");
     const editing = Boolean(schedule);
     const prescribed = schedule?.source?.kind === "PRESCRIPTION";
     const [form, setForm] = useState({
@@ -297,13 +330,13 @@ const ScheduleModal = ({ schedule, onClose }) => {
 
     return (
         <Modal
-            title={editing ? `Edit ${schedule.name}` : "Add a medicine"}
+            title={editing ? t("medicines.form.editTitle", { name: schedule.name }) : t("medicines.form.addTitle")}
             onClose={onClose}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button variant="secondary" onClick={onClose}>{t("common:actions.cancel")}</Button>
                     <Button loading={save.isPending} onClick={() => save.mutate()}>
-                        {editing ? "Save changes" : "Add medicine"}
+                        {editing ? t("common:actions.saveChanges") : t("medicines.form.addButton")}
                     </Button>
                 </>
             }
@@ -311,20 +344,23 @@ const ScheduleModal = ({ schedule, onClose }) => {
             {save.isError && !Object.keys(errors).length && <Alert tone="danger">{save.error.message}</Alert>}
             {prescribed && (
                 <p className="muted">
-                    Prescribed by your doctor{schedule.frequencyText ? ` as "${schedule.frequencyText}"` : ""}
-                    {schedule.durationText ? ` for "${schedule.durationText}"` : ""}. Only your doctor can change the medicine or dose.
+                    {t(prescribedKey(schedule), {
+                        frequency: schedule.frequencyText,
+                        duration: schedule.durationText,
+                    })}
                 </p>
             )}
-            <TextField label="Medicine name" value={form.name} onChange={set("name")} disabled={prescribed} error={errors.name} required />
-            <TextField label="Dose" hint="e.g. 1 tablet, 500 mg" value={form.dosage} onChange={set("dosage")} disabled={prescribed} error={errors.dosage} />
-            <TextField label="Instructions" hint="e.g. after food" value={form.instructions} onChange={set("instructions")} error={errors.instructions} />
+            <TextField label={t("medicines.form.name")} value={form.name} onChange={set("name")} disabled={prescribed} error={errors.name} required />
+            <TextField label={t("medicines.form.dose")} hint={t("medicines.form.doseHint")} value={form.dosage} onChange={set("dosage")} disabled={prescribed} error={errors.dosage} />
+            <TextField label={t("medicines.form.instructions")} hint={t("medicines.form.instructionsHint")} value={form.instructions} onChange={set("instructions")} error={errors.instructions} />
             <TimesEditor times={form.timesOfDay} onChange={(timesOfDay) => setForm((f) => ({ ...f, timesOfDay }))} error={errors.timesOfDay} />
-            <TextField label="Last day (optional)" type="date" value={form.endDate} onChange={set("endDate")} error={errors.endDate} />
+            <TextField label={t("medicines.form.lastDay")} type="date" value={form.endDate} onChange={set("endDate")} error={errors.endDate} />
         </Modal>
     );
 };
 
 const ScheduleRow = ({ schedule, onEdit }) => {
+    const { t } = useTranslation("care");
     const [confirmDelete, setConfirmDelete] = useState(false);
     const toggle = useMedicationMutation(() =>
         api(`/medications/${schedule._id}`, { method: "PUT", body: { active: !schedule.active } })
@@ -333,6 +369,7 @@ const ScheduleRow = ({ schedule, onEdit }) => {
         onSuccess: () => setConfirmDelete(false),
     });
     const stoppedByDoctor = !schedule.active && schedule.status !== "PAUSED";
+    const startDate = formatDate(`${schedule.startDate}T12:00:00`);
 
     return (
         <li className="list-item" style={{ alignItems: "flex-start", flexWrap: "wrap", gap: "var(--space-3)" }}>
@@ -341,22 +378,27 @@ const ScheduleRow = ({ schedule, onEdit }) => {
                     <strong>{schedule.name}</strong>
                     {schedule.dosage && <span className="muted">{schedule.dosage}</span>}
                     <Badge tone={schedule.active ? "success" : stoppedByDoctor ? "danger" : "warning"}>
-                        {STATUS_TEXT[schedule.status] || schedule.status}
+                        {SCHEDULE_STATUSES.includes(schedule.status)
+                            ? t(`medicines.status.${schedule.status}`)
+                            : statusLabel(schedule.status)}
                     </Badge>
-                    {schedule.source?.kind === "PRESCRIPTION" && <Badge tone="brand">Prescribed</Badge>}
+                    {schedule.source?.kind === "PRESCRIPTION" && <Badge tone="brand">{t("medicines.prescribedBadge")}</Badge>}
                 </div>
                 <span className="row" style={{ gap: 6 }}>
                     <Clock size={14} aria-hidden /> {schedule.timesOfDay.join(", ")}
                     <span className="subtle">
-                        · from {formatDate(`${schedule.startDate}T12:00:00`)}
-                        {schedule.endDate ? ` to ${formatDate(`${schedule.endDate}T12:00:00`)}` : ", no end date"}
+                        {schedule.endDate
+                            ? t("medicines.fromTo", { start: startDate, end: formatDate(`${schedule.endDate}T12:00:00`) })
+                            : t("medicines.fromNoEnd", { start: startDate })}
                     </span>
                 </span>
                 {schedule.instructions && <span className="subtle">{schedule.instructions}</span>}
                 {schedule.needsReview && (
-                    <Alert tone="warning" title="Please check this schedule">
-                        We couldn't read "{schedule.frequencyText}" / "{schedule.durationText}" exactly, so we used sensible defaults.
-                        Edit it to match what your doctor said.
+                    <Alert tone="warning" title={t("medicines.review.title")}>
+                        {t("medicines.review.text", {
+                            frequency: schedule.frequencyText,
+                            duration: schedule.durationText,
+                        })}
                     </Alert>
                 )}
                 {(toggle.isError || remove.isError) && (
@@ -364,30 +406,48 @@ const ScheduleRow = ({ schedule, onEdit }) => {
                 )}
             </div>
             <div className="row" style={{ gap: "var(--space-2)" }}>
-                <Button variant="secondary" size="sm" onClick={() => onEdit(schedule)} aria-label={`Edit ${schedule.name}`}>
-                    <Pencil size={16} aria-hidden /> Edit
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onEdit(schedule)}
+                    aria-label={t("medicines.editLabel", { name: schedule.name })}
+                >
+                    <Pencil size={16} aria-hidden /> {t("common:actions.edit")}
                 </Button>
                 {!stoppedByDoctor && (
                     <Button variant="secondary" size="sm" loading={toggle.isPending} onClick={() => toggle.mutate()}>
-                        {schedule.active ? <><Pause size={16} aria-hidden /> Pause</> : <><Play size={16} aria-hidden /> Resume</>}
+                        {schedule.active ? (
+                            <><Pause size={16} aria-hidden /> {t("medicines.pause")}</>
+                        ) : (
+                            <><Play size={16} aria-hidden /> {t("medicines.resume")}</>
+                        )}
                     </Button>
                 )}
-                <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(true)} aria-label={`Delete ${schedule.name}`}>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setConfirmDelete(true)}
+                    aria-label={t("medicines.deleteLabel", { name: schedule.name })}
+                >
                     <Trash2 size={16} aria-hidden />
                 </Button>
             </div>
             {confirmDelete && (
                 <Modal
-                    title={`Remove ${schedule.name}?`}
+                    title={t("medicines.remove.title", { name: schedule.name })}
                     onClose={() => setConfirmDelete(false)}
                     footer={
                         <>
-                            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>Keep it</Button>
-                            <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>Remove</Button>
+                            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+                                {t("medicines.remove.keep")}
+                            </Button>
+                            <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
+                                {t("common:actions.remove")}
+                            </Button>
                         </>
                     }
                 >
-                    <p>Reminders stop. Your past doses stay in your adherence history.</p>
+                    <p>{t("medicines.remove.text")}</p>
                 </Modal>
             )}
         </li>
@@ -395,22 +455,23 @@ const ScheduleRow = ({ schedule, onEdit }) => {
 };
 
 const SchedulesCard = ({ schedules }) => {
+    const { t } = useTranslation("care");
     const [editing, setEditing] = useState(null); // schedule | "new" | null
 
     return (
         <Card
-            title="My medicines"
+            title={t("medicines.list.title")}
             actions={
                 <Button size="sm" onClick={() => setEditing("new")}>
-                    <Plus size={16} aria-hidden /> Add medicine
+                    <Plus size={16} aria-hidden /> {t("medicines.form.addButton")}
                 </Button>
             }
         >
             {schedules.length === 0 ? (
                 <EmptyState
                     icon={Pill}
-                    title="No medicines yet"
-                    description="Medicines your doctor prescribes appear here automatically. You can also add your own."
+                    title={t("medicines.list.emptyTitle")}
+                    description={t("medicines.list.emptyText")}
                 />
             ) : (
                 <ul className="stack-sm" style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -427,39 +488,38 @@ const SchedulesCard = ({ schedules }) => {
 };
 
 const UpcomingCard = ({ data }) => {
+    const { t } = useTranslation("care");
     const later = data.today.filter((d) => d.status === "UPCOMING");
     const next = data.nextDose;
 
     return (
-        <Card title="Coming up">
+        <Card title={t("medicines.upcoming.title")}>
             {next ? (
                 <div className="stack-sm">
-                    <span className="muted">Next dose</span>
+                    <span className="muted">{t("medicines.upcoming.nextDose")}</span>
                     <strong style={{ fontSize: "1.2rem" }}>
                         {next.name} {next.dosage && <span className="muted">{next.dosage}</span>}
                     </strong>
-                    <span>
-                        {formatDate(next.scheduledFor)} at {next.time}
-                    </span>
-                    {later.length > 1 && <span className="subtle">{later.length} more doses later today.</span>}
+                    <span>{t("medicines.upcoming.dateAt", { date: formatDate(next.scheduledFor), time: next.time })}</span>
+                    {later.length > 1 && (
+                        <span className="subtle">{t("medicines.upcoming.moreLater", { count: later.length })}</span>
+                    )}
                 </div>
             ) : (
-                <p className="subtle">Nothing scheduled.</p>
+                <p className="subtle">{t("medicines.upcoming.nothing")}</p>
             )}
         </Card>
     );
 };
 
 export const MedicinesPage = () => {
+    const { t } = useTranslation("care");
     const medications = useMedications({ refetchInterval: 60000 });
 
     return (
         <div className="stack">
-            <PageHeader
-                title="Medicines"
-                description="Today's doses, reminders and how regularly you've taken them."
-            />
-            <RequireProfile what="medicine reminders">
+            <PageHeader title={t("medicines.title")} description={t("medicines.description")} />
+            <RequireProfile what="medicines">
                 <QueryState query={medications} isEmpty={(data) => !data}>
                     {(data) => (
                         <>
@@ -475,9 +535,7 @@ export const MedicinesPage = () => {
                     )}
                 </QueryState>
             </RequireProfile>
-            <p className="disclaimer">
-                Reminders help you stay on track. Never stop or change a medicine without talking to your doctor.
-            </p>
+            <p className="disclaimer">{t("medicines.safety")}</p>
             <MedicalDisclaimer />
         </div>
     );

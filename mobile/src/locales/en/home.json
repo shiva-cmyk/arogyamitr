@@ -1,0 +1,40 @@
+{
+  "greeting": "Namaste",
+  "greetingName": "Namaste, {{name}}",
+  "sos": {
+    "label": "SOS. Get an ambulance from the nearest hospital",
+    "activeLabel": "Open your active emergency",
+    "hint": "Opens the emergency screen",
+    "title": "SOS",
+    "activeTitle": "Emergency in progress",
+    "text": "Get an ambulance, or call 108 / 112.",
+    "activeText": "Tap to see live updates"
+  },
+  "alerts": {
+    "title": "Health alerts",
+    "critical": "If you feel unwell, call 108 / 112 or use SOS now.",
+    "warning": "Measured {{time}}. Please re-check."
+  },
+  "appointment": {
+    "title": "Next appointment",
+    "all": "All",
+    "allLabel": "See all appointments",
+    "none": "No upcoming appointments.",
+    "waiting": "Waiting for confirmation",
+    "confirmed": "Confirmed",
+    "hospitalWaiting": "{{hospital}} · waiting for confirmation",
+    "hospitalConfirmed": "{{hospital}} · confirmed"
+  },
+  "vitals": {
+    "title": "Latest vitals",
+    "details": "Details",
+    "detailsLabel": "See vitals details",
+    "none": "No readings yet. Connect your watch in Settings to sync automatically.",
+    "syncing": "Syncing from your watch…",
+    "lastSynced": "Last synced {{time}}",
+    "syncOff": "Watch sync is off."
+  },
+  "care": {
+    "title": "My care"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "appointments": {
+    "websiteNote": "अपॉइंटमेंट बुक करने या बदलने के लिए आरोग्य मित्र की वेबसाइट इस्तेमाल करें।",
+    "upcoming": "आने वाले",
+    "past": "पिछले",
+    "noUpcoming": "आने वाला कोई अपॉइंटमेंट नहीं है।",
+    "noPast": "कोई पिछला अपॉइंटमेंट नहीं है।",
+    "reason": "कारण: {{reason}}",
+    "note": "नोट: {{note}}"
+  },
+  "prescriptions": {
+    "none": "अभी कोई पर्चा नहीं है।",
+    "fallbackTitle": "पर्चा",
+    "meta": "{{doctor}} · {{date}}",
+    "metaWithStatus": "{{doctor}} · {{date}} · {{status}}"
+  },
+  "inbox": {
+    "markAll_one": "{{count}} सूचना को पढ़ा हुआ करें",
+    "markAll_other": "सभी {{count}} सूचनाओं को पढ़ा हुआ करें",
+    "empty": "अभी कोई सूचना नहीं है।",
+    "item": "{{title}}। {{body}} {{time}}",
+    "itemUnread": "बिना पढ़ी। {{title}}। {{body}} {{time}}",
+    "itemUrgent": "ज़रूरी। {{title}}। {{body}} {{time}}",
+    "itemUnreadUrgent": "बिना पढ़ी। ज़रूरी। {{title}}। {{body}} {{time}}"
+  }
+}
