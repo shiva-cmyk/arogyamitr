@@ -8,6 +8,7 @@ const { initSocket, closeSocketServer } = require("./config/socket");
 const connectDatabase = require("./config/database");
 const { startReminderScheduler } = require("./jobs/appointmentReminders");
 const { startErasureScheduler } = require("./jobs/privacyErasure");
+const { startRetentionScheduler } = require("./jobs/retentionPurge");
 const { startMedicationScheduler } = require("./jobs/medicationReminders");
 const {
     startEmergencyEscalationScheduler,
@@ -51,6 +52,8 @@ const startServer = async () => {
         // Moves unanswered SOS offers on to the next hospital.
         startEmergencyEscalationScheduler(),
         startErasureScheduler(),
+        // Deletes data whose legal retention period has ended.
+        startRetentionScheduler(),
     ];
 
     recoverStuckAnalyses()

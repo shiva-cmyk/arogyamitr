@@ -112,14 +112,14 @@ The same command encrypts legacy plaintext the first time encryption is enabled 
 | Data | Kept for | Why |
 |---|---|---|
 | Account, profile, reports, files, vitals, notifications | Until the account is erased | Service delivery; the person controls it |
-| Consultation records (appointments with doctor notes) and prescriptions | Retained after erasure, de-identified; delete after **3 years** from the last consultation (a purge job is still to do) | Indian Medical Council (Professional Conduct) Regulations 2002, reg. 1.3.1: doctors keep patient records for 3 years. DPDP s.8(7) allows retention required by law |
+| Consultation records (appointments with doctor notes) and prescriptions | Retained after erasure, de-identified; delete after **3 years** from the last consultation (daily purge job `jobs/retentionPurge.js`) | Indian Medical Council (Professional Conduct) Regulations 2002, reg. 1.3.1: doctors keep patient records for 3 years. DPDP s.8(7) allows retention required by law |
 | SOS records | As consultation records, location coarsened, description removed | Medico-legal record of the emergency response |
 | Video consultation records and consultation messages | As consultation records, attributed to the anonymised account | Part of the clinical record (Telemedicine Practice Guidelines 2020 require records of teleconsultations) |
 | Medication schedules and dose logs | As consultation records; schedules switched off, the patient's dose notes removed | Clinical record of treatment adherence |
 | Caregiver links and invitations, ABHA link sessions, the ABHA number on the profile | Deleted on erasure | Access relationships and identifiers, no clinical value |
 | Registered phones (push tokens) | Deleted on erasure; tokens never exported | Device credentials |
 | Managed family profiles | Erasure is refused while the account manages any; profiles added during the cooling-off period are erased with the account | Only reachable through the guardian |
-| Access log (who viewed a record) | **1 year** (purge job to do) | DPDP Rules 2025: logs kept for at least one year for security and breach investigation |
+| Access log (who viewed a record) | **1 year** (daily purge job `jobs/retentionPurge.js`) | DPDP Rules 2025: logs kept for at least one year for security and breach investigation |
 | Sessions | 30 days after their absolute expiry (TTL index); deleted on erasure | Detect reuse of expired sessions |
 | Login throttle records | 24 h after the last failure (TTL index) | Lockout |
 | Password reset tokens | 24 h after expiry (TTL index) | Single use |
