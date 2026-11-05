@@ -157,6 +157,13 @@ const doctorSchema = new mongoose.Schema(
             default: 15,
         },
 
+        // The doctor also consults over video (Telemedicine Practice
+        // Guidelines 2020). Patients choose the mode when booking.
+        offersVideo: {
+            type: Boolean,
+            default: false,
+        },
+
         // IANA time zone that consultationTimings are written in.
         timeZone: {
             type: String,

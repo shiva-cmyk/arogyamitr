@@ -89,6 +89,13 @@ const initSocket = (server, options = {}) => {
         // Personal notifications for every signed-in user.
         socket.join(`user:${user.userId}`);
 
+        // Video consultation signalling (registered before any await, so
+        // no early event is missed).
+        const {
+            registerConsultHandlers,
+        } = require("../modules/consultations/consultation.socket");
+        registerConsultHandlers(io, socket);
+
         // Hospitals receive new SOS requests on their own room.
         if (user.role === "HOSPITAL") {
             try {

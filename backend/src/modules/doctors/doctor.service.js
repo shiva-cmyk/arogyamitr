@@ -20,6 +20,7 @@ const EDITABLE_FIELDS = [
     "slotDurationMinutes",
     "timeZone",
     "hprId",
+    "offersVideo",
 ];
 
 // Stores the HPR id in its canonical form; "" or null clears it. The

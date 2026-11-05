@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarCheck, CalendarX } from "lucide-react";
+import { CalendarCheck, CalendarX, Hospital, Video } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "../../lib/api";
@@ -53,11 +53,46 @@ const DateChips = ({ value, onChange }) => {
     );
 };
 
+const MODES = [
+    { value: "IN_PERSON", label: "In person", icon: Hospital, hint: "Visit the clinic" },
+    { value: "VIDEO", label: "Video", icon: Video, hint: "From your phone or computer" },
+];
+
+// In person / Video, shown only when the doctor offers video.
+const ModeChoice = ({ value, onChange }) => (
+    <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <legend style={{ fontWeight: 600, marginBottom: "var(--space-2)" }}>Consultation type</legend>
+        <div className="slot-grid" role="radiogroup" aria-label="Consultation type" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+            {MODES.map(({ value: mode, label, icon: Icon, hint }) => (
+                <label key={mode} className="slot" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, cursor: "pointer", ...(value === mode ? { background: "var(--brand-600)", borderColor: "var(--brand-600)", color: "#fff" } : {}) }}>
+                    <input
+                        type="radio"
+                        name="consultation-mode"
+                        value={mode}
+                        checked={value === mode}
+                        onChange={() => onChange(mode)}
+                        className="visually-hidden"
+                    />
+                    <span><Icon size={16} aria-hidden style={{ verticalAlign: "-3px" }} /> {label}</span>
+                    <span style={{ fontSize: "0.75rem", fontWeight: 400 }}>{hint}</span>
+                </label>
+            ))}
+        </div>
+        {value === "VIDEO" && (
+            <span className="subtle">
+                You can join from the Appointments page 15 minutes before the time. You'll be asked to
+                consent to the video consultation before joining.
+            </span>
+        )}
+    </fieldset>
+);
+
 const BookingSuccess = ({ doctor, appointment, shared, onClose }) => (
     <div className="stack" style={{ alignItems: "center", textAlign: "center" }}>
         <CalendarCheck size={40} aria-hidden style={{ color: "var(--success-600)" }} />
         <h3>Appointment requested</h3>
         <p className="muted">
+            {appointment.mode === "VIDEO" ? "Video consultation with " : ""}
             {doctor.name} at {doctor.hospital?.hospitalName} on{" "}
             <strong>{formatDateTime(appointment.appointmentDate)}</strong>. You'll get a
             notification when the doctor confirms.
@@ -83,6 +118,7 @@ export const BookingModal = ({ doctor, onClose }) => {
     const [reason, setReason] = useState("");
     const [notes, setNotes] = useState("");
     const [shareRecords, setShareRecords] = useState(false);
+    const [mode, setMode] = useState("IN_PERSON");
     const [reasonError, setReasonError] = useState(null);
     const [slotTaken, setSlotTaken] = useState(false);
 
@@ -103,6 +139,7 @@ export const BookingModal = ({ doctor, onClose }) => {
                     reason: reason.trim(),
                     notes: notes.trim() || undefined,
                     shareRecords,
+                    ...(doctor.offersVideo ? { mode } : {}),
                 },
             }),
         onSuccess: () => {
@@ -173,6 +210,9 @@ export const BookingModal = ({ doctor, onClose }) => {
                     {doctor.specialization} · {doctor.hospital?.hospitalName}
                     {doctor.consultationFee ? ` · Fee ${formatCurrency(doctor.consultationFee)}` : ""}
                 </p>
+
+                {doctor.offersVideo && <ModeChoice value={mode} onChange={setMode} />}
+                {errors.mode && <p className="error" role="alert" style={{ color: "var(--danger-600)" }}>{errors.mode}</p>}
 
                 <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                     <legend style={{ fontWeight: 600, marginBottom: "var(--space-2)" }}>Date</legend>

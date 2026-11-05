@@ -137,6 +137,10 @@ const validateDoctorProfile = (data, isUpdate = false) => {
         errors.hprId = "HPR ID must be 14 digits, e.g. 71-1234-5678-9012";
     }
 
+    if (data.offersVideo !== undefined && typeof data.offersVideo !== "boolean") {
+        errors.offersVideo = "offersVideo must be true or false";
+    }
+
     if (data.timeZone !== undefined && !isValidTimeZone(data.timeZone)) {
         errors.timeZone = "Invalid IANA time zone, e.g. Asia/Kolkata";
     }

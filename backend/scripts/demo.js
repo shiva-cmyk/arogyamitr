@@ -6,11 +6,15 @@
 //
 // Demo accounts (password for all: Demo@12345)
 //   patient@demo.arogya   Patient (Asha Reddy)
-//   doctor@demo.arogya    Doctor  (Dr. Vikram Rao, Cardiology)
+//   doctor@demo.arogya    Doctor  (Dr. Vikram Rao, Cardiology, offers video)
 //   hospital@demo.arogya  Hospital (Banjara Heart & Multispeciality)
 //   caregiver@demo.arogya Caregiver (Ravi Reddy, Asha's husband)
 //   Asha manages a dependant, Lakshmi Reddy (her mother), who has no login.
 //   admin@demo.arogya     Platform admin
+//
+// The patient has a confirmed VIDEO follow-up with Dr. Vikram Rao starting
+// about 10 minutes after the demo starts, so the call room is already open
+// (it opens 15 minutes before). Sign in as both in two browsers to try it.
 const bcrypt = require("bcryptjs");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 
@@ -328,6 +332,7 @@ const seed = async () => {
                 slotDurationMinutes: 20,
                 // Sample ABDM Healthcare Professionals Registry id (format only).
                 hprId: index === 0 ? "71-0000-0000-0001" : undefined,
+                offersVideo: index === 0,
                 ...verified,
             })
         );
@@ -390,6 +395,19 @@ const seed = async () => {
         expiresAt: new Date(Date.now() + 30 * 86400000),
         createdVia: "APPOINTMENT",
         appointmentId: past._id,
+    });
+
+    // A confirmed video follow-up whose call window is open right away.
+    const videoStart = new Date(Math.ceil((Date.now() + 10 * 60000) / 60000) * 60000);
+    await Appointment.create({
+        patientId: patient._id,
+        doctorId: doctors[0]._id,
+        hospitalId: hospitals[0]._id,
+        appointmentDate: videoStart,
+        reason: "Follow-up: review lipid profile",
+        status: "CONFIRMED",
+        mode: "VIDEO",
+        durationMinutes: 20,
     });
 
     await seedHealthData({ patient, patientAccount });

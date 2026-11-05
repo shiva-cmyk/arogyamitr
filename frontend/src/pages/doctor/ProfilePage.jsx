@@ -52,6 +52,7 @@ const toForm = (profile) => {
         clinicPostalCode: address.postalCode || "",
         slotDurationMinutes: String(profile?.slotDurationMinutes || 15),
         timeZone: profile?.timeZone || "Asia/Kolkata",
+        offersVideo: Boolean(profile?.offersVideo),
         timings,
     };
 };
@@ -93,6 +94,7 @@ const toPayload = (form) => {
         consultationTimings: flattenTimings(form.timings).list,
         slotDurationMinutes: Number(form.slotDurationMinutes),
         timeZone: form.timeZone,
+        offersVideo: form.offersVideo,
     };
 };
 
@@ -532,6 +534,21 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                             options={timezoneOptions}
                         />
                     </div>
+                    <label className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap", cursor: "pointer" }}>
+                        <input
+                            type="checkbox"
+                            checked={form.offersVideo}
+                            onChange={(event) => update({ offersVideo: event.target.checked })}
+                            style={{ marginTop: 4, width: 18, height: 18, flexShrink: 0 }}
+                        />
+                        <span>
+                            Offer video consultations
+                            <span className="subtle" style={{ display: "block" }}>
+                                Patients can choose video when booking your slots. Teleconsultations follow the
+                                Telemedicine Practice Guidelines 2020 (consent, identity check, drug lists).
+                            </span>
+                        </span>
+                    </label>
                     <h3>Weekly hours</h3>
                     <TimingsEditor
                         timings={form.timings}

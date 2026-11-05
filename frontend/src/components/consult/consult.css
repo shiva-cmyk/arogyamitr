@@ -1,0 +1,138 @@
+/* Video consultation and appointment messages. Stacks below 960px and
+   works down to 375px wide. */
+
+.consult-layout {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .consult-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.consult-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: #0b1120;
+  color: #e5e7eb;
+}
+
+@media (max-width: 600px) {
+  /* Portrait phones send portrait video; keep the controls on screen. */
+  .consult-stage { aspect-ratio: 3 / 4; max-height: 55vh; }
+}
+
+.consult-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: #0b1120;
+}
+
+.consult-mirror { transform: scaleX(-1); }
+
+.consult-self {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  width: 28%;
+  min-width: 96px;
+  max-width: 220px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 2px solid rgb(255 255 255 / 70%);
+  border-radius: var(--radius);
+  background: #111827;
+  box-shadow: var(--shadow);
+}
+
+.consult-placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--space-4);
+  text-align: center;
+  color: #cbd5e1;
+}
+
+.consult-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+@media (max-width: 480px) {
+  .consult-controls > .btn { flex: 1 1 calc(50% - var(--space-2)); }
+}
+
+.consult-statusbar {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
+.consult-check {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+
+.consult-check input {
+  margin-top: 4px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.consult-thread {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.consult-thread-compact { max-height: 280px; }
+
+.consult-thread ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.consult-bubble {
+  max-width: 85%;
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.consult-bubble p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.consult-bubble.is-mine {
+  align-self: flex-end;
+  background: var(--brand-50);
+  border-color: var(--brand-100);
+}
+
+.consult-mode {
+  display: inline-flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}

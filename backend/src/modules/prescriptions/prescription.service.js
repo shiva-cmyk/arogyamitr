@@ -10,6 +10,9 @@ const {
     createSchedulesFromPrescription,
     deactivateSchedulesForPrescription,
 } = require("../medications/medication.service");
+const {
+    assertTelemedicinePrescription,
+} = require("../consultations/telemedicine.rules");
 
 // Create prescription
 const createPrescription = async (doctorUserId, data) => {
@@ -159,6 +162,10 @@ const createPrescription = async (doctorUserId, data) => {
         error.statusCode = 400;
         throw error;
     }
+
+    // Teleconsultations follow the guideline drug lists (O / A / B /
+    // prohibited). In-person appointments are unaffected.
+    await assertTelemedicinePrescription(appointment, data.medicines);
 
     // Create prescription
     const prescription = await Prescription.create({

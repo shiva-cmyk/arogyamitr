@@ -28,6 +28,7 @@ const CaredPersonPage = lazyPage(() => import("./CaredPersonPage"), "CaredPerson
 const SosPage = lazyPage(() => import("./emergency/SosPage"), "SosPage");
 // Shows the "Acting for <name>" banner on every patient page.
 const ActingForFrame = lazyPage(() => import("./ActingForFrame"), "ActingForFrame");
+const ConsultationPage = lazyPage(() => import("./ConsultationPage"), "ConsultationPage");
 
 export const nav = [
     { path: "", label: "Home", icon: House },
@@ -49,6 +50,7 @@ export const routes = [
     { path: "medicines", element: <MedicinesPage /> },
     { path: "doctors", element: <DoctorsPage /> },
     { path: "appointments", element: <AppointmentsPage /> },
+    { path: "appointments/:appointmentId/consult", element: <ConsultationPage /> },
     { path: "reports", element: <ReportsPage /> },
     { path: "prescriptions", element: <PrescriptionsPage /> },
     { path: "family", element: <FamilyPage /> },

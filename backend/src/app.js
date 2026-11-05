@@ -12,6 +12,8 @@ const reportRoutes = require("./modules/reports/report.routes");
 const prescriptionRoutes = require("./modules/prescriptions/prescription.routes");
 const ambulanceRoutes = require("./modules/ambulances/ambulance.routes");
 const appointmentRoutes = require("./modules/appointments/appointment.routes");
+const messageRoutes = require("./modules/messages/message.routes");
+const consultationRoutes = require("./modules/consultations/consultation.routes");
 const medicalReportRoutes = require("./modules/medicalReports/medicalReport.routes");
 const emergencyRoutes = require("./modules/emergencies/emergency.routes");
 const healthRoutes = require("./routes/health.routes");
@@ -148,6 +150,8 @@ app.use("/api/medications", medicationsRouter);
 app.use("/api/caregivers", caregiverRoutes);
 
 app.use("/api/appointments", appointmentRoutes);
+app.use("/api/appointments", messageRoutes);
+app.use("/api/consultations", consultationRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
 

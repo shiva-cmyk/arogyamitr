@@ -32,6 +32,8 @@ services:
       CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
       AI_SERVICE_URL: http://ai-service:8000
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:-}
     volumes:
       - uploads:/app/uploads
     ports:
