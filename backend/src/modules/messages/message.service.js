@@ -7,6 +7,7 @@ const Doctor = require("../doctors/doctor.model");
 const User = require("../auth/auth.model");
 const Notification = require("../notifications/notification.model");
 const { notify } = require("../notifications/notification.service");
+const { msg } = require("../../i18n");
 const { participantRole } = require("../consultations/consultation.access");
 const { emitToRoom } = require("../../config/socket");
 
@@ -155,8 +156,12 @@ const notifyRecipient = async (message, appointment, role) => {
 
         await notify(message.recipientUserId, {
             type: "MESSAGE_RECEIVED",
-            title: `New message from ${sender?.name || (role === "DOCTOR" ? "your doctor" : "your patient")}`,
-            body: "Open the appointment to read it.",
+            title: msg("message.received.title", {
+                sender:
+                    sender?.name ||
+                    msg(role === "DOCTOR" ? "message.received.yourDoctor" : "message.received.yourPatient"),
+            }),
+            body: msg("message.received.body"),
             data: { appointmentId: appointment._id, messageId: message._id },
         });
     } catch (error) {

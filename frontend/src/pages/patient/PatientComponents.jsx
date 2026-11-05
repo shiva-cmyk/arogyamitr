@@ -1,21 +1,33 @@
 import { Link } from "react-router-dom";
 import { UserRoundPlus } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { EmptyState, Spinner, ErrorState } from "../../components/ui";
 import { useProfile } from "./patientData";
 
-export const ProfileRequired = ({ what = "this" }) => (
-    <EmptyState
-        icon={UserRoundPlus}
-        title="Set up your health profile first"
-        description={`We need a few basic details before you can use ${what}. It takes about a minute.`}
-        action={
-            <Link className="btn btn-primary" to="/patient/profile">
-                Create my profile
-            </Link>
-        }
-    />
-);
+// `what` names the feature the patient tried to open, one of the keys under
+// `patient:profileRequired.description` (appointments, booking,
+// prescriptions, reports, sharing, health, medicines). Anything else gets a
+// generic sentence.
+const FEATURES = ["appointments", "booking", "prescriptions", "reports", "sharing", "health", "medicines"];
+
+export const ProfileRequired = ({ what }) => {
+    const { t } = useTranslation("patient");
+    const feature = FEATURES.includes(what) ? what : "generic";
+
+    return (
+        <EmptyState
+            icon={UserRoundPlus}
+            title={t("profileRequired.title")}
+            description={t(`profileRequired.description.${feature}`)}
+            action={
+                <Link className="btn btn-primary" to="/patient/profile">
+                    {t("profileRequired.create")}
+                </Link>
+            }
+        />
+    );
+};
 
 // Renders children only once the patient profile exists; otherwise guides
 // the patient to create it.

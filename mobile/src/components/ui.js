@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
     ActivityIndicator,
     Pressable,
@@ -8,6 +9,7 @@ import {
     View,
 } from "react-native";
 
+import { errorMessage } from "../lib/errors";
 import { colors, radius, space, toneColors, TOUCH } from "../theme";
 
 // Scrollable screen body with optional pull-to-refresh.
@@ -150,19 +152,29 @@ export const Row = ({ label, value, onPress, accessibilityLabel, accessibilityHi
     );
 };
 
-export const Loading = ({ label = "Loading…" }) => (
-    <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel={label}>
-        <ActivityIndicator color={colors.brand} />
-        <Text style={styles.muted}>{label}</Text>
-    </View>
-);
+export const Loading = ({ label }) => {
+    const { t } = useTranslation();
+    const text = label || t("common:state.loading");
+    return (
+        <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel={text}>
+            <ActivityIndicator color={colors.brand} />
+            <Text style={styles.muted}>{text}</Text>
+        </View>
+    );
+};
 
-export const ErrorState = ({ error, onRetry }) => (
-    <Banner tone="warning" title="Couldn't load this">
-        <Text style={{ color: colors.warning }}>{error?.message || String(error)}</Text>
-        {onRetry ? <Button title="Try again" variant="ghost" onPress={onRetry} style={{ alignSelf: "flex-start" }} /> : null}
-    </Banner>
-);
+// Server messages are shown as returned; the app's own errors are translated.
+export const ErrorState = ({ error, onRetry }) => {
+    const { t } = useTranslation();
+    return (
+        <Banner tone="warning" title={t("common:errors.loadFailedTitle")}>
+            <Text style={{ color: colors.warning }}>{errorMessage(error, t)}</Text>
+            {onRetry ? (
+                <Button title={t("common:actions.tryAgain")} variant="ghost" onPress={onRetry} style={{ alignSelf: "flex-start" }} />
+            ) : null}
+        </Banner>
+    );
+};
 
 export const Empty = ({ children }) => <Text style={[styles.muted, { paddingVertical: space.sm }]}>{children}</Text>;
 

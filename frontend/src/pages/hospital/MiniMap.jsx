@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
 
 import { realCoordinates } from "./hospitalApi";
@@ -32,14 +33,15 @@ const FitPoints = ({ points }) => {
 // directions link carry the same information. Circle markers avoid the
 // need for marker image assets.
 export const MiniMap = ({ patient, hospital, ambulance, height = 180 }) => {
+    const { t } = useTranslation("hospital");
     const points = [
-        { kind: "patient", label: "Patient", coordinates: realCoordinates(patient) },
-        { kind: "hospital", label: "Our hospital", coordinates: realCoordinates(hospital) },
-        { kind: "ambulance", label: "Ambulance", coordinates: realCoordinates(ambulance) },
+        { kind: "patient", labelKey: "map.patient", coordinates: realCoordinates(patient) },
+        { kind: "hospital", labelKey: "map.hospital", coordinates: realCoordinates(hospital) },
+        { kind: "ambulance", labelKey: "map.ambulance", coordinates: realCoordinates(ambulance) },
     ].filter((p) => p.coordinates);
 
     if (points.length === 0) {
-        return <p className="subtle">No location to show.</p>;
+        return <p className="subtle">{t("map.noLocation")}</p>;
     }
 
     const [lng, lat] = points[0].coordinates;
@@ -74,7 +76,7 @@ export const MiniMap = ({ patient, hospital, ambulance, height = 180 }) => {
                             radius={p.kind === "patient" ? 10 : 8}
                             pathOptions={{ color: "#fff", weight: 2, fillColor: TONES[p.kind], fillOpacity: 1 }}
                         >
-                            <Tooltip>{p.label}</Tooltip>
+                            <Tooltip>{t(p.labelKey)}</Tooltip>
                         </CircleMarker>
                     ))}
                 </MapContainer>
@@ -86,7 +88,7 @@ export const MiniMap = ({ patient, hospital, ambulance, height = 180 }) => {
                             aria-hidden
                             style={{ width: 10, height: 10, borderRadius: "50%", background: TONES[p.kind], display: "inline-block" }}
                         />
-                        {p.label}
+                        {t(p.labelKey)}
                     </span>
                 ))}
             </div>

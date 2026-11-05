@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef } from "react";
 import { AlertTriangle, Inbox, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-import { humanize } from "../lib/format";
+import { statusLabel } from "../lib/labels";
 
 export const Button = ({
     variant = "primary",
@@ -81,24 +82,30 @@ export const TextArea = ({ label, hint, error, ...props }) => (
     </Field>
 );
 
-export const Select = ({ label, hint, error, options, placeholder, ...props }) => (
-    <Field label={label} hint={hint} error={error}>
-        {(a11y) => (
-            <select className="select" {...a11y} {...props}>
-                {placeholder !== undefined && <option value="">{placeholder}</option>}
-                {options.map((option) => {
-                    const value = typeof option === "string" ? option : option.value;
-                    const text = typeof option === "string" ? humanize(option) : option.label;
-                    return (
-                        <option key={value} value={value}>
-                            {text}
-                        </option>
-                    );
-                })}
-            </select>
-        )}
-    </Field>
-);
+// Options are { value, label } with translated labels; a bare string option
+// is treated as a status-style enum value and labelled via common:enum.status.
+export const Select = ({ label, hint, error, options, placeholder, ...props }) => {
+    useTranslation();
+
+    return (
+        <Field label={label} hint={hint} error={error}>
+            {(a11y) => (
+                <select className="select" {...a11y} {...props}>
+                    {placeholder !== undefined && <option value="">{placeholder}</option>}
+                    {options.map((option) => {
+                        const value = typeof option === "string" ? option : option.value;
+                        const text = typeof option === "string" ? statusLabel(option) : option.label;
+                        return (
+                            <option key={value} value={value}>
+                                {text}
+                            </option>
+                        );
+                    })}
+                </select>
+            )}
+        </Field>
+    );
+};
 
 const STATUS_TONES = {
     success: ["CONFIRMED", "COMPLETED", "VERIFIED", "ACTIVE", "AVAILABLE", "HOSPITAL_ACCEPTED", "WITHIN_RANGE"],
@@ -112,16 +119,21 @@ export const Badge = ({ tone, children }) => (
 );
 
 export const StatusBadge = ({ status }) => {
+    useTranslation();
     const tone = Object.keys(STATUS_TONES).find((key) => STATUS_TONES[key].includes(status));
-    return <Badge tone={tone}>{humanize(status)}</Badge>;
+    return <Badge tone={tone}>{statusLabel(status)}</Badge>;
 };
 
-export const Spinner = ({ label = "Loading…" }) => (
-    <div className="row" role="status" style={{ justifyContent: "center", padding: "var(--space-5)" }}>
-        <span className="spinner" aria-hidden />
-        <span className="muted">{label}</span>
-    </div>
-);
+export const Spinner = ({ label }) => {
+    const { t } = useTranslation("common");
+
+    return (
+        <div className="row" role="status" style={{ justifyContent: "center", padding: "var(--space-5)" }}>
+            <span className="spinner" aria-hidden />
+            <span className="muted">{label ?? t("state.loading")}</span>
+        </div>
+    );
+};
 
 export const EmptyState = ({ icon: Icon = Inbox, title, description, action }) => (
     <div className="empty stack-sm" style={{ alignItems: "center" }}>
@@ -132,20 +144,24 @@ export const EmptyState = ({ icon: Icon = Inbox, title, description, action }) =
     </div>
 );
 
-export const ErrorState = ({ error, onRetry }) => (
-    <div className="alert alert-danger" role="alert">
-        <AlertTriangle size={20} aria-hidden />
-        <div className="stack-sm" style={{ flex: 1 }}>
-            <strong>Something went wrong</strong>
-            <span>{error?.message || "Please try again."}</span>
+export const ErrorState = ({ error, onRetry }) => {
+    const { t } = useTranslation("common");
+
+    return (
+        <div className="alert alert-danger" role="alert">
+            <AlertTriangle size={20} aria-hidden />
+            <div className="stack-sm" style={{ flex: 1 }}>
+                <strong>{t("state.somethingWrong")}</strong>
+                <span>{error?.message || t("state.tryAgain")}</span>
+            </div>
+            {onRetry && (
+                <Button variant="secondary" size="sm" onClick={onRetry}>
+                    {t("actions.retry")}
+                </Button>
+            )}
         </div>
-        {onRetry && (
-            <Button variant="secondary" size="sm" onClick={onRetry}>
-                Retry
-            </Button>
-        )}
-    </div>
-);
+    );
+};
 
 export const Alert = ({ tone = "info", icon: Icon, title, children }) => (
     <div className={`alert alert-${tone}`} role={tone === "danger" ? "alert" : "status"}>
@@ -171,6 +187,7 @@ export const QueryState = ({ query, empty, isEmpty, children }) => {
 };
 
 export const Modal = ({ title, onClose, children, footer }) => {
+    const { t } = useTranslation("common");
     const dialogRef = useRef(null);
     const onCloseRef = useRef(onClose);
     const titleId = useId();
@@ -211,7 +228,7 @@ export const Modal = ({ title, onClose, children, footer }) => {
             >
                 <div className="row-between">
                     <h2 id={titleId}>{title}</h2>
-                    <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">
+                    <Button variant="ghost" size="sm" onClick={onClose} aria-label={t("actions.close")}>
                         <X size={18} />
                     </Button>
                 </div>
@@ -246,10 +263,7 @@ export const Stat = ({ label, value }) => (
     </div>
 );
 
-export const MedicalDisclaimer = () => (
-    <p className="disclaimer">
-        Arogya Mitra provides information to support your care. It does not
-        replace a diagnosis or advice from a qualified doctor. In an emergency,
-        call 108 or 112.
-    </p>
-);
+export const MedicalDisclaimer = () => {
+    const { t } = useTranslation("common");
+    return <p className="disclaimer">{t("disclaimer.medical")}</p>;
+};

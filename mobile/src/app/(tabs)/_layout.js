@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router/js-tabs";
+import { useTranslation } from "react-i18next";
 
 import { colors } from "../../theme";
 
@@ -9,6 +10,8 @@ const icon = (name) =>
     };
 
 export default function TabsLayout() {
+    const { t } = useTranslation();
+
     return (
         <Tabs
             screenOptions={{
@@ -21,30 +24,30 @@ export default function TabsLayout() {
         >
             <Tabs.Screen
                 name="index"
-                options={{ title: "Home", tabBarIcon: icon("home"), tabBarAccessibilityLabel: "Home" }}
+                options={{ title: t("nav.home"), tabBarIcon: icon("home"), tabBarAccessibilityLabel: t("nav.home") }}
             />
             <Tabs.Screen
                 name="vitals"
-                options={{ title: "Vitals", tabBarIcon: icon("pulse"), tabBarAccessibilityLabel: "Vitals" }}
+                options={{ title: t("nav.vitals"), tabBarIcon: icon("pulse"), tabBarAccessibilityLabel: t("nav.vitals") }}
             />
             <Tabs.Screen
                 name="sos"
                 options={{
-                    title: "SOS",
+                    title: t("nav.sos"),
                     tabBarIcon: icon("alert-circle"),
                     tabBarActiveTintColor: colors.dangerStrong,
                     tabBarInactiveTintColor: colors.danger,
-                    tabBarAccessibilityLabel: "Emergency SOS",
-                    headerTitle: "Emergency SOS",
+                    tabBarAccessibilityLabel: t("nav.sosLabel"),
+                    headerTitle: t("nav.sosLabel"),
                 }}
             />
             <Tabs.Screen
                 name="inbox"
-                options={{ title: "Inbox", tabBarIcon: icon("notifications"), tabBarAccessibilityLabel: "Notifications" }}
+                options={{ title: t("nav.inbox"), tabBarIcon: icon("notifications"), tabBarAccessibilityLabel: t("nav.inboxLabel") }}
             />
             <Tabs.Screen
                 name="settings"
-                options={{ title: "Settings", tabBarIcon: icon("settings"), tabBarAccessibilityLabel: "Settings" }}
+                options={{ title: t("nav.settings"), tabBarIcon: icon("settings"), tabBarAccessibilityLabel: t("nav.settings") }}
             />
         </Tabs>
     );

@@ -20,7 +20,8 @@ export const EAS_PROJECT_ID =
 export const IS_EXPO_GO = Constants.executionEnvironment === "storeClient";
 
 // India's emergency numbers: 108 ambulance, 112 all-emergency.
+// Text keys are in the "sos" namespace; the numbers are never translated.
 export const EMERGENCY_NUMBERS = [
-    { number: "108", label: "Call 108", hint: "Ambulance" },
-    { number: "112", label: "Call 112", hint: "All emergencies" },
+    { number: "108", labelKey: "sos:call.call108", hintKey: "sos:call.ambulance", a11yKey: "sos:call.call108Label" },
+    { number: "112", labelKey: "sos:call.call112", hintKey: "sos:call.allEmergencies", a11yKey: "sos:call.call112Label" },
 ];

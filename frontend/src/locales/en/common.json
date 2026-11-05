@@ -1,0 +1,262 @@
+{
+  "app": {
+    "name": "Arogya Mitra",
+    "home": "Arogya Mitra home"
+  },
+  "actions": {
+    "save": "Save",
+    "saveChanges": "Save changes",
+    "cancel": "Cancel",
+    "close": "Close",
+    "retry": "Retry",
+    "edit": "Edit",
+    "delete": "Delete",
+    "remove": "Remove",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit",
+    "search": "Search",
+    "add": "Add",
+    "update": "Update",
+    "view": "View",
+    "viewAll": "View all",
+    "download": "Download",
+    "upload": "Upload",
+    "refresh": "Refresh",
+    "continue": "Continue",
+    "done": "Done",
+    "clear": "Clear",
+    "apply": "Apply",
+    "open": "Open",
+    "call": "Call",
+    "send": "Send",
+    "accept": "Accept",
+    "reject": "Reject",
+    "decline": "Decline",
+    "copy": "Copy",
+    "copied": "Copied",
+    "yes": "Yes",
+    "no": "No",
+    "signOut": "Sign out",
+    "showMore": "Show more",
+    "showLess": "Show less"
+  },
+  "state": {
+    "loading": "Loading…",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "somethingWrong": "Something went wrong",
+    "tryAgain": "Please try again.",
+    "noResults": "No results",
+    "notAvailable": "Not available",
+    "none": "None",
+    "unknown": "Unknown",
+    "notSet": "Not set",
+    "optional": "Optional",
+    "required": "Required"
+  },
+  "language": {
+    "label": "Language",
+    "choose": "Choose your language",
+    "saveFailed": "Couldn't save your language choice. It will be used on this device only."
+  },
+  "shell": {
+    "mainNavigation": "Main navigation",
+    "account": "Account & security",
+    "privacyNotice": "Privacy notice",
+    "emergencySos": "Emergency SOS",
+    "sos": "SOS"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "buttonLabel": "Notifications",
+    "buttonLabelUnread_one": "Notifications, {{count}} unread",
+    "buttonLabelUnread_other": "Notifications, {{count}} unread",
+    "markAllRead": "Mark all read",
+    "allCaughtUp": "You're all caught up"
+  },
+  "routing": {
+    "openingAccount": "Opening your account…",
+    "notFound": "Page not found",
+    "goHome": "Go to your home page"
+  },
+  "disclaimer": {
+    "medical": "Arogya Mitra provides information to support your care. It does not replace a diagnosis or advice from a qualified doctor. In an emergency, call 108 or 112."
+  },
+  "time": {
+    "justNow": "just now"
+  },
+  "chart": {
+    "noReadings": "No readings yet.",
+    "referenceRange": "Shaded area: reference range {{min}}–{{max}} {{unit}}",
+    "referenceBelow": "Shaded area: reference range below {{max}} {{unit}}",
+    "referenceAbove": "Shaded area: reference range above {{min}} {{unit}}",
+    "showTable": "Show as table",
+    "date": "Date",
+    "seriesWithUnit": "{{label}} ({{unit}})"
+  },
+  "errors": {
+    "network": "Can't reach the server. Check your connection and try again.",
+    "requestFailed": "Request failed ({{status}})",
+    "fileOpen": "Could not open the file"
+  },
+  "serverErrors": {
+    "passwordRequired": "Password is required",
+    "passwordMin": "Password must be at least 8 characters",
+    "passwordMax": "Password must be at most 72 characters",
+    "passwordLetterNumber": "Password must contain at least one letter and one number",
+    "emailRequired": "Email is required",
+    "emailInvalid": "Enter a valid email address",
+    "nameMin": "Name must be at least 2 characters",
+    "invalidCredentials": "Invalid email or password",
+    "emailTaken": "An account with this email already exists",
+    "tooManyRequests": "Too many attempts. Please wait a few minutes and try again.",
+    "sessionExpired": "Your session has ended. Please sign in again.",
+    "forbidden": "You don't have permission to do this.",
+    "serverError": "Something went wrong on our side. Please try again in a moment.",
+    "validationFailed": "Please check the highlighted fields."
+  },
+  "enum": {
+    "status": {
+      "PENDING": "Pending",
+      "CONFIRMED": "Confirmed",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "REJECTED": "Rejected",
+      "VERIFIED": "Verified",
+      "ACTIVE": "Active",
+      "REVOKED": "Revoked",
+      "DECLINED": "Declined",
+      "EXPIRED": "Expired",
+      "PROCESSING": "Processing",
+      "FAILED": "Failed",
+      "NOT_REQUESTED": "Not requested",
+      "REQUESTED": "Requested",
+      "HOSPITAL_ACCEPTED": "Hospital accepted",
+      "AMBULANCE_ASSIGNED": "Ambulance assigned",
+      "AMBULANCE_DISPATCHED": "Ambulance on the way",
+      "ARRIVING": "Arriving",
+      "PATIENT_PICKED_UP": "Patient picked up",
+      "HOSPITAL_ARRIVED": "Reached hospital",
+      "UNROUTED": "Finding a hospital",
+      "AWAITING_HOSPITAL": "Waiting for a hospital",
+      "NO_HOSPITAL_AVAILABLE": "No hospital available",
+      "ACCEPTED": "Accepted",
+      "TIMED_OUT": "Timed out",
+      "WITHDRAWN": "Withdrawn",
+      "AVAILABLE": "Available",
+      "ASSIGNED": "Assigned",
+      "ON_TRIP": "On a trip",
+      "OFFLINE": "Offline",
+      "OPEN": "Open",
+      "ACKNOWLEDGED": "Acknowledged",
+      "TAKEN": "Taken",
+      "SKIPPED": "Skipped",
+      "MISSED": "Missed",
+      "OTP_SENT": "OTP sent",
+      "LINKED": "Linked",
+      "NORMAL": "Normal",
+      "ABNORMAL": "Abnormal",
+      "NOT_AVAILABLE": "Not available",
+      "HIGH": "High",
+      "LOW": "Low",
+      "CRITICAL": "Critical",
+      "WARNING": "Warning",
+      "WITHIN_RANGE": "Within range",
+      "NOT_EVALUATED": "Not checked"
+    },
+    "role": {
+      "PATIENT": "Patient",
+      "DOCTOR": "Doctor",
+      "HOSPITAL": "Hospital",
+      "ADMIN": "Admin",
+      "DRIVER": "Ambulance driver",
+      "CAREGIVER": "Caregiver"
+    },
+    "gender": {
+      "MALE": "Male",
+      "FEMALE": "Female",
+      "OTHER": "Other"
+    },
+    "day": {
+      "MONDAY": "Monday",
+      "TUESDAY": "Tuesday",
+      "WEDNESDAY": "Wednesday",
+      "THURSDAY": "Thursday",
+      "FRIDAY": "Friday",
+      "SATURDAY": "Saturday",
+      "SUNDAY": "Sunday"
+    },
+    "emergencyType": {
+      "MEDICAL": "Medical",
+      "ACCIDENT": "Accident",
+      "CARDIAC": "Heart problem",
+      "BREATHING": "Breathing problem",
+      "UNCONSCIOUS": "Unconscious",
+      "OTHER": "Other"
+    },
+    "reportType": {
+      "BLOOD_TEST": "Blood test",
+      "URINE_TEST": "Urine test",
+      "X_RAY": "X-ray",
+      "MRI": "MRI scan",
+      "CT_SCAN": "CT scan",
+      "ULTRASOUND": "Ultrasound",
+      "ECG": "ECG",
+      "PRESCRIPTION": "Prescription",
+      "DISCHARGE_SUMMARY": "Discharge summary",
+      "OTHER": "Other"
+    },
+    "resultFlag": {
+      "LOW": "Low",
+      "HIGH": "High",
+      "WITHIN_RANGE": "Within range",
+      "NOT_EVALUATED": "Not checked"
+    },
+    "severity": {
+      "NORMAL": "Normal",
+      "WARNING": "Warning",
+      "HIGH": "High",
+      "CRITICAL": "Critical"
+    },
+    "consentScope": {
+      "PROFILE": "Profile",
+      "REPORTS": "Reports",
+      "PRESCRIPTIONS": "Prescriptions",
+      "APPOINTMENTS": "Appointments",
+      "VITALS": "Vitals"
+    },
+    "caregiverScope": {
+      "VIEW_VITALS": "See vitals",
+      "VIEW_ALERTS": "See health alerts",
+      "VIEW_MEDICATIONS": "See medicines",
+      "VIEW_APPOINTMENTS": "See appointments",
+      "RECEIVE_SOS": "Get SOS alerts"
+    },
+    "bloodGroup": {
+      "A+": "A+",
+      "A-": "A-",
+      "B+": "B+",
+      "B-": "B-",
+      "AB+": "AB+",
+      "AB-": "AB-",
+      "O+": "O+",
+      "O-": "O-"
+    }
+  },
+  "vital": {
+    "HEART_RATE": "Heart rate",
+    "RESTING_HEART_RATE": "Resting heart rate",
+    "SPO2": "Blood oxygen (SpO₂)",
+    "BLOOD_PRESSURE": "Blood pressure (BP)",
+    "TEMPERATURE": "Temperature",
+    "RESPIRATORY_RATE": "Breathing rate",
+    "HRV": "Heart rate variability",
+    "STEPS": "Steps",
+    "SLEEP": "Sleep",
+    "WEIGHT": "Weight",
+    "BLOOD_GLUCOSE": "Blood sugar (glucose)"
+  },
+  "vitalAlert": "{{vital}} {{reading}} is outside the safe range"
+}

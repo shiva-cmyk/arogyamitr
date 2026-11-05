@@ -1,5 +1,10 @@
 // SOS helpers, kept in step with frontend/src/pages/patient/emergency/
 // emergencyUtils.js. Coordinates are GeoJSON: [longitude, latitude].
+// Patient-facing text comes from the "sos" namespace in the active language.
+import i18n from "../i18n";
+import { formatDecimal, formatInteger } from "./format";
+
+const translate = (...args) => i18n.t(...args);
 
 // A real fix is never exactly [0, 0]; that's the ambulance model's default.
 export const hasCoordinates = (coordinates) =>
@@ -10,13 +15,17 @@ export const hasCoordinates = (coordinates) =>
 
 export const idOf = (value) => (value && typeof value === "object" ? value._id : value) || null;
 
-export const EMERGENCY_TYPES = [
-    { value: "MEDICAL", label: "Medical emergency" },
-    { value: "CARDIAC", label: "Chest pain / heart" },
-    { value: "BREATHING", label: "Breathing difficulty" },
-    { value: "ACCIDENT", label: "Accident / injury" },
-    { value: "UNCONSCIOUS", label: "Unconscious / fainted" },
-    { value: "OTHER", label: "Something else" },
+// Labels: sos:type.<value>.
+export const EMERGENCY_TYPES = ["MEDICAL", "CARDIAC", "BREATHING", "ACCIDENT", "UNCONSCIOUS", "OTHER"];
+
+// The reason sent to the server stays in English (hospital staff read it,
+// same as the web app); the patient sees labelKey in their language.
+export const DEFAULT_CANCEL_REASON = "Cancelled by patient";
+export const CANCEL_REASONS = [
+    { value: "I'm feeling better", labelKey: "sos:cancel.reasons.feelingBetter" },
+    { value: "Pressed SOS by mistake", labelKey: "sos:cancel.reasons.mistake" },
+    { value: "Going to hospital by my own transport", labelKey: "sos:cancel.reasons.ownTransport" },
+    { value: "Got help from someone else", labelKey: "sos:cancel.reasons.otherHelp" },
 ];
 
 export const ACTIVE_STATUSES = [
@@ -36,15 +45,16 @@ export const TERMINAL = ["COMPLETED", "CANCELLED"];
 export const findActiveEmergency = (emergencies) =>
     (emergencies || []).find((item) => ACTIVE_STATUSES.includes(item.status)) || null;
 
+// Labels: sos:timeline.steps.<status>.
 export const TIMELINE_STEPS = [
-    { status: "REQUESTED", label: "SOS sent", timestamp: "createdAt" },
-    { status: "HOSPITAL_ACCEPTED", label: "Hospital accepted", timestamp: "hospitalAcceptedAt" },
-    { status: "AMBULANCE_ASSIGNED", label: "Ambulance assigned", timestamp: "ambulanceAssignedAt" },
-    { status: "AMBULANCE_DISPATCHED", label: "Ambulance on the way", timestamp: "ambulanceDispatchedAt" },
-    { status: "ARRIVING", label: "Ambulance arriving", timestamp: "arrivingAt" },
-    { status: "PATIENT_PICKED_UP", label: "Picked up", timestamp: "patientPickedUpAt" },
-    { status: "HOSPITAL_ARRIVED", label: "Reached hospital", timestamp: "hospitalArrivedAt" },
-    { status: "COMPLETED", label: "Completed", timestamp: "completedAt" },
+    { status: "REQUESTED", timestamp: "createdAt" },
+    { status: "HOSPITAL_ACCEPTED", timestamp: "hospitalAcceptedAt" },
+    { status: "AMBULANCE_ASSIGNED", timestamp: "ambulanceAssignedAt" },
+    { status: "AMBULANCE_DISPATCHED", timestamp: "ambulanceDispatchedAt" },
+    { status: "ARRIVING", timestamp: "arrivingAt" },
+    { status: "PATIENT_PICKED_UP", timestamp: "patientPickedUpAt" },
+    { status: "HOSPITAL_ARRIVED", timestamp: "hospitalArrivedAt" },
+    { status: "COMPLETED", timestamp: "completedAt" },
 ];
 
 const STEP_FIELDS = ["status", "routingStatus", "cancellationReason", "updatedAt", ...TIMELINE_STEPS.map((s) => s.timestamp), "cancelledAt"];
@@ -82,52 +92,77 @@ export const distanceKm = (a, b) => {
 
 // Rough ETA text. Uses the server's ETA if it ever sends one; otherwise
 // estimates from distance at city ambulance speed (~25 km/h).
-export const etaText = (emergency, ambulanceCoordinates) => {
+export const etaText = (emergency, ambulanceCoordinates, t = translate) => {
     const etaMinutes = emergency?.etaMinutes ?? emergency?.eta?.minutes;
-    if (Number.isFinite(etaMinutes)) return `About ${Math.max(1, Math.round(etaMinutes))} min away`;
+    if (Number.isFinite(etaMinutes)) return t("sos:eta.server", { count: Math.max(1, Math.round(etaMinutes)) });
 
     if (!["AMBULANCE_DISPATCHED", "ARRIVING"].includes(emergency?.status)) return null;
     const km = distanceKm(ambulanceCoordinates, emergency?.patientLocation?.coordinates);
     if (km === null) return null;
-    const distance = km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+    const distance =
+        km < 1
+            ? t("sos:eta.meters", { value: formatInteger(Math.round(km * 1000)) })
+            : t("sos:eta.km", { value: formatDecimal(Math.round(km * 10) / 10) });
     const minutes = Math.max(1, Math.round((km / 25) * 60));
-    return `${distance} away · roughly ${minutes} min (estimate)`;
+    return t("sos:eta.estimate", { count: minutes, distance });
 };
 
-export const statusHeadline = (emergency) => {
+// The patient-chosen cancel reason in their language (the server stores
+// the English text); anything else is shown as stored.
+export const cancelReasonText = (reason, t = translate) => {
+    if (!reason) return "";
+    if (reason === DEFAULT_CANCEL_REASON) return t("sos:cancel.reasons.byPatient");
+    const known = CANCEL_REASONS.find((item) => item.value === reason);
+    return known ? t(known.labelKey) : reason;
+};
+
+// Headline for the live tracking banner: { tone, title, detail }.
+export const statusHeadline = (emergency, t = translate) => {
     const hospital = typeof emergency.hospitalId === "object" ? emergency.hospitalId?.hospitalName : null;
-    const theHospital = hospital || "the hospital";
+    const named = (key, unnamedKey) => (hospital ? t(key, { hospital }) : t(unnamedKey));
 
     switch (emergency.status) {
         case "REQUESTED":
             if (emergency.routingStatus === "NO_HOSPITAL_AVAILABLE") {
-                return { tone: "danger", title: "No nearby hospital could take your SOS", detail: "Call 108 or 112 now." };
+                return { tone: "danger", title: t("sos:headline.noHospitalTitle"), detail: t("sos:headline.noHospitalDetail") };
             }
             if (emergency.routingStatus === "AWAITING_HOSPITAL") {
                 return {
                     tone: "warning",
-                    title: `Alerting ${theHospital}…`,
-                    detail: "Waiting for them to accept. If no one responds, we'll try the next nearest hospital.",
+                    title: named("sos:headline.alerting", "sos:headline.alertingUnnamed"),
+                    detail: t("sos:headline.alertingDetail"),
                 };
             }
-            return { tone: "warning", title: "SOS received, finding a hospital…", detail: "If this takes more than a minute, call 108 or 112." };
+            return { tone: "warning", title: t("sos:headline.findingTitle"), detail: t("sos:headline.findingDetail") };
         case "HOSPITAL_ACCEPTED":
-            return { tone: "info", title: `${hospital || "A hospital"} has accepted`, detail: "They're arranging an ambulance for you now." };
+            return {
+                tone: "info",
+                title: named("sos:headline.accepted", "sos:headline.acceptedUnnamed"),
+                detail: t("sos:headline.acceptedDetail"),
+            };
         case "AMBULANCE_ASSIGNED":
-            return { tone: "info", title: "An ambulance has been assigned", detail: "It will set off shortly." };
+            return { tone: "info", title: t("sos:headline.assignedTitle"), detail: t("sos:headline.assignedDetail") };
         case "AMBULANCE_DISPATCHED":
-            return { tone: "info", title: "The ambulance is on its way", detail: "Stay where you are if it's safe. Keep your phone nearby." };
+            return { tone: "info", title: t("sos:headline.dispatchedTitle"), detail: t("sos:headline.dispatchedDetail") };
         case "ARRIVING":
-            return { tone: "success", title: "The ambulance is almost there", detail: "Be ready to meet the crew, or ask someone to guide them to you." };
+            return { tone: "success", title: t("sos:headline.arrivingTitle"), detail: t("sos:headline.arrivingDetail") };
         case "PATIENT_PICKED_UP":
-            return { tone: "success", title: `On the way to ${theHospital}`, detail: "The ambulance crew is with you." };
+            return {
+                tone: "success",
+                title: named("sos:headline.pickedUp", "sos:headline.pickedUpUnnamed"),
+                detail: t("sos:headline.pickedUpDetail"),
+            };
         case "HOSPITAL_ARRIVED":
-            return { tone: "success", title: `Arrived at ${theHospital}`, detail: "The hospital team is taking over your care." };
+            return {
+                tone: "success",
+                title: named("sos:headline.arrived", "sos:headline.arrivedUnnamed"),
+                detail: t("sos:headline.arrivedDetail"),
+            };
         case "COMPLETED":
-            return { tone: "success", title: "Emergency completed", detail: "We hope you're feeling better." };
+            return { tone: "success", title: t("sos:headline.completedTitle"), detail: t("sos:headline.completedDetail") };
         case "CANCELLED":
-            return { tone: "info", title: "Emergency cancelled", detail: emergency.cancellationReason || "" };
+            return { tone: "info", title: t("sos:headline.cancelledTitle"), detail: cancelReasonText(emergency.cancellationReason, t) };
         default:
-            return { tone: "info", title: "Emergency in progress", detail: "" };
+            return { tone: "info", title: t("sos:headline.inProgressTitle"), detail: "" };
     }
 };

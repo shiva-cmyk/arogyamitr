@@ -1,0 +1,42 @@
+{
+  "account": {
+    "title": "Account",
+    "name": "Name",
+    "email": "Email"
+  },
+  "language": {
+    "hint": "The app changes language right away."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "push": "Push notifications",
+    "on": "On",
+    "off": "Off",
+    "openPhoneSettings": "Open phone settings"
+  },
+  "push": {
+    "notDevice": "Push notifications need a real phone.",
+    "expoGoAndroid": "Expo Go on Android can't receive push notifications. Use the development build.",
+    "permissionOff": "Notifications are turned off for Arogya Mitra. Turn them on in phone settings so you don't miss urgent health alerts and SOS updates.",
+    "notConfigured": "Push is not configured for this build (missing EAS project id).",
+    "failed": "Couldn't turn on notifications."
+  },
+  "channels": {
+    "critical": "Urgent health alerts and SOS",
+    "alerts": "Important updates",
+    "general": "General"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "body": "Your health readings are shared only with doctors you allow (Privacy & sharing on the website), and you can revoke access any time.",
+    "policy": "Privacy policy"
+  },
+  "signOut": {
+    "button": "Sign out",
+    "title": "Sign out?",
+    "body": "Watch sync and notifications stop on this phone until you sign in again.",
+    "stay": "Stay signed in",
+    "confirm": "Sign out"
+  },
+  "server": "Server: {{url}}"
+}

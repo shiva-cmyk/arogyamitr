@@ -60,9 +60,17 @@ export const createHealthKitProvider = () => {
                 const available = await hk().isHealthDataAvailable();
                 return available
                     ? { available: true }
-                    : { available: false, reason: "Apple Health isn't available on this device." };
+                    : {
+                          available: false,
+                          reason: "Apple Health isn't available on this device.",
+                          reasonKey: "health:availability.hkNotOnDevice",
+                      };
             } catch {
-                return { available: false, reason: "Apple Health isn't available in this build of the app." };
+                return {
+                    available: false,
+                    reason: "Apple Health isn't available in this build of the app.",
+                    reasonKey: "health:availability.hkNotInBuild",
+                };
             }
         },
 

@@ -1,13 +1,49 @@
 import { API_URL } from "../config";
 import { getFreshToken, refreshSession } from "../auth";
 import { actingForHeader } from "./actingFor";
+import i18n from "../i18n";
+
+// The API answers in English. The most common messages (sign-in, field
+// validation, rate limits) are shown in the user's language; everything
+// else is shown as returned. The original stays on `serverMessage`.
+const SERVER_MESSAGES = {
+    "Password is required": "passwordRequired",
+    "Password must be at least 8 characters": "passwordMin",
+    "Password must be at most 72 characters": "passwordMax",
+    "Password must contain at least one letter and one number": "passwordLetterNumber",
+    "Email is required": "emailRequired",
+    "Enter a valid email address": "emailInvalid",
+    "Name must be at least 2 characters": "nameMin",
+    "Invalid email or password": "invalidCredentials",
+    "User with this email already exists": "emailTaken",
+    "Too many requests. Please try again later.": "tooManyRequests",
+    "Too many login attempts. Please try again in 15 minutes.": "tooManyRequests",
+    "Authentication required": "sessionExpired",
+    "Validation failed": "validationFailed",
+    "Access denied": "forbidden",
+    "Something went wrong on our side. Please try again.": "serverError",
+};
+
+export const localizeServerMessage = (message) => {
+    const key = SERVER_MESSAGES[message];
+    return key ? i18n.t(`serverErrors.${key}`, { ns: "common" }) : message;
+};
+
+const localizeFieldErrors = (errors) =>
+    Object.fromEntries(
+        Object.entries(errors || {}).map(([field, value]) => [
+            field,
+            typeof value === "string" ? localizeServerMessage(value) : value,
+        ])
+    );
 
 // Error carrying the API's status, message and field errors.
 export class ApiError extends Error {
     constructor(status, message, errors) {
-        super(message);
+        super(localizeServerMessage(message));
+        this.serverMessage = message;
         this.status = status;
-        this.errors = errors || {};
+        this.errors = localizeFieldErrors(errors);
     }
 }
 
@@ -58,7 +94,7 @@ export const api = async (path, options = {}, retried = false) => {
             throw error;
         }
 
-        throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
+        throw new ApiError(0, i18n.t("errors.network", { ns: "common" }));
     }
 
     let payload = {};
@@ -80,7 +116,7 @@ export const api = async (path, options = {}, retried = false) => {
 
         throw new ApiError(
             response.status,
-            payload.message || `Request failed (${response.status})`,
+            payload.message || i18n.t("errors.requestFailed", { ns: "common", status: response.status }),
             payload.errors
         );
     }
@@ -107,7 +143,7 @@ export const openProtectedFile = async (path) => {
     }
 
     if (!response.ok) {
-        throw new ApiError(response.status, "Could not open the file");
+        throw new ApiError(response.status, i18n.t("errors.fileOpen", { ns: "common" }));
     }
 
     const url = URL.createObjectURL(await response.blob());

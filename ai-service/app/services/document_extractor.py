@@ -18,7 +18,7 @@ Pipeline:
 import base64
 import io
 import re
-from typing import Any
+from typing import Any, Literal
 
 from pypdf import PdfReader
 
@@ -87,6 +87,124 @@ Rules:
 - If all results are within range, say so briefly.
 - 120-200 words. No headings, no markdown tables.
 """
+
+Language = Literal["en", "hi", "te"]
+SUPPORTED_LANGUAGES: tuple[str, ...] = ("en", "hi", "te")
+
+# Added AFTER EXPLANATION_INSTRUCTIONS for non-English output. English keeps
+# the original prompt unchanged. These never replace or relax a rule above;
+# they only change the output language and reading level.
+LANGUAGE_INSTRUCTIONS: dict[str, str] = {
+    "hi": """
+Language:
+- Write the whole explanation in simple Hindi using Devanagari script.
+- Use everyday words that a patient with modest literacy understands; avoid
+  difficult Sanskritised or technical terms.
+- Test names and units may stay in English, or be given in Hindi with the
+  English name in brackets, e.g. "हीमोग्लोबिन (Hemoglobin)".
+- Write all numbers as digits (0-9), exactly as in the results.
+- Every rule above still applies in full, in Hindi: no diagnosis, no disease
+  named as present, no predictions, no medicines or doses, and remind them
+  that their doctor should interpret the results with their history.
+""",
+    "te": """
+Language:
+- Write the whole explanation in simple Telugu using Telugu script.
+- Use everyday words that a patient with modest literacy understands; avoid
+  difficult or technical terms.
+- Test names and units may stay in English, or be given in Telugu with the
+  English name in brackets, e.g. "హిమోగ్లోబిన్ (Hemoglobin)".
+- Write all numbers as digits (0-9), exactly as in the results.
+- Every rule above still applies in full, in Telugu: no diagnosis, no disease
+  named as present, no predictions, no medicines or doses, and remind them
+  that their doctor should interpret the results with their history.
+""",
+}
+
+# Patient-facing fixed strings. "en" must stay byte-identical to the
+# original English output.
+_TEXT: dict[str, dict[str, str]] = {
+    "en": {
+        "no_results": "No lab values could be read from this document.",
+        "range_both": " (lab range {min}–{max})",
+        "range_below": " (lab range below {max})",
+        "range_above": " (lab range above {min})",
+        "counts": "{total} test result(s) read; {evaluated} could be compared with the lab's own reference range.",
+        "above": "Above range: {items}.",
+        "below": "Below range: {items}.",
+        "all_within": "All compared values are within the lab's reference ranges.",
+        "vision_warning": (
+            "Values were read from an image. Please check each value against "
+            "your report before relying on it."
+        ),
+        "unverified_warning": (
+            "Some values could not be matched to the document text and were "
+            "not evaluated: {names}"
+        ),
+        "medical_notice": (
+            "These results are transcribed from your report for your "
+            "understanding. They are not a diagnosis; please discuss them "
+            "with your doctor."
+        ),
+    },
+    "hi": {
+        "no_results": "इस रिपोर्ट से कोई भी लैब मान पढ़ा नहीं जा सका।",
+        "range_both": " (लैब की सीमा {min}–{max})",
+        "range_below": " (लैब की सीमा {max} से कम)",
+        "range_above": " (लैब की सीमा {min} से अधिक)",
+        "counts": "{total} जाँच परिणाम पढ़े गए; इनमें से {evaluated} की तुलना लैब की अपनी सामान्य सीमा से की जा सकी।",
+        "above": "सीमा से ऊपर: {items}।",
+        "below": "सीमा से नीचे: {items}।",
+        "all_within": "जिन मानों की तुलना हो सकी, वे सभी लैब की सामान्य सीमा के अंदर हैं।",
+        "vision_warning": (
+            "ये मान एक फ़ोटो/स्कैन से पढ़े गए हैं। इन पर भरोसा करने से पहले "
+            "हर मान को अपनी रिपोर्ट से मिलाकर देख लें।"
+        ),
+        "unverified_warning": (
+            "कुछ मान रिपोर्ट के लिखे हुए हिस्से में नहीं मिले, इसलिए उनकी "
+            "जाँच नहीं की गई: {names}"
+        ),
+        "medical_notice": (
+            "ये परिणाम आपकी समझ के लिए आपकी रिपोर्ट से लिए गए हैं। यह कोई "
+            "निदान (diagnosis) नहीं है; कृपया इनके बारे में अपने डॉक्टर से बात करें।"
+        ),
+    },
+    "te": {
+        "no_results": "ఈ రిపోర్ట్ నుండి ఏ ల్యాబ్ విలువనూ చదవలేకపోయాము.",
+        "range_both": " (ల్యాబ్ పరిధి {min}–{max})",
+        "range_below": " (ల్యాబ్ పరిధి {max} కంటే తక్కువ)",
+        "range_above": " (ల్యాబ్ పరిధి {min} కంటే ఎక్కువ)",
+        "counts": "{total} పరీక్ష ఫలితాలు చదివాము; వాటిలో {evaluated} ఫలితాలను ల్యాబ్ సొంత సాధారణ పరిధితో పోల్చగలిగాము.",
+        "above": "పరిధి కంటే ఎక్కువ: {items}.",
+        "below": "పరిధి కంటే తక్కువ: {items}.",
+        "all_within": "పోల్చిన విలువలన్నీ ల్యాబ్ సాధారణ పరిధిలోనే ఉన్నాయి.",
+        "vision_warning": (
+            "ఈ విలువలు ఫోటో/స్కాన్ నుండి చదవబడ్డాయి. వాటిపై ఆధారపడే ముందు "
+            "ప్రతి విలువను మీ రిపోర్ట్‌తో సరిచూసుకోండి."
+        ),
+        "unverified_warning": (
+            "కొన్ని విలువలు రిపోర్ట్‌లోని అక్షరాలలో కనిపించలేదు, కాబట్టి వాటిని "
+            "పరిశీలించలేదు: {names}"
+        ),
+        "medical_notice": (
+            "ఈ ఫలితాలు మీ అవగాహన కోసం మీ రిపోర్ట్ నుండి తీసుకోబడ్డాయి. ఇది "
+            "రోగ నిర్ధారణ (diagnosis) కాదు; దయచేసి వీటి గురించి మీ డాక్టర్‌తో మాట్లాడండి."
+        ),
+    },
+}
+
+
+def _texts(language: str) -> dict[str, str]:
+    if language not in _TEXT:
+        raise ValueError(f"Unsupported language: {language}")
+    return _TEXT[language]
+
+
+def explanation_prompt(language: str = "en") -> str:
+    """The full explanation prompt: the safety rules, plus the language rule."""
+    _texts(language)  # validates
+    return EXPLANATION_INSTRUCTIONS + LANGUAGE_INSTRUCTIONS.get(language, "")
+
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)")
@@ -182,41 +300,43 @@ def validate_results(
     return results
 
 
-def build_summary(results: list[dict[str, Any]]) -> str:
+def build_summary(results: list[dict[str, Any]], language: str = "en") -> str:
     """Deterministic, factual summary of the validated results."""
+    t = _texts(language)
+
     if not results:
-        return "No lab values could be read from this document."
+        return t["no_results"]
 
     def fmt(r):
         unit = f" {r['unit']}" if r["unit"] else ""
         rng = ""
         if r["reference_min"] is not None and r["reference_max"] is not None:
-            rng = f" (lab range {r['reference_min']:g}–{r['reference_max']:g})"
+            rng = t["range_both"].format(
+                min=f"{r['reference_min']:g}", max=f"{r['reference_max']:g}"
+            )
         elif r["reference_max"] is not None:
-            rng = f" (lab range below {r['reference_max']:g})"
+            rng = t["range_below"].format(max=f"{r['reference_max']:g}")
         elif r["reference_min"] is not None:
-            rng = f" (lab range above {r['reference_min']:g})"
+            rng = t["range_above"].format(min=f"{r['reference_min']:g}")
         return f"{r['display_name']} {r['value']:g}{unit}{rng}"
 
     high = [fmt(r) for r in results if r["flag"] == "HIGH"]
     low = [fmt(r) for r in results if r["flag"] == "LOW"]
     evaluated = [r for r in results if r["flag"] != "NOT_EVALUATED"]
 
-    parts = [
-        f"{len(results)} test result(s) read; {len(evaluated)} could be compared with the lab's own reference range."
-    ]
+    parts = [t["counts"].format(total=len(results), evaluated=len(evaluated))]
 
     if high:
-        parts.append("Above range: " + "; ".join(high) + ".")
+        parts.append(t["above"].format(items="; ".join(high)))
     if low:
-        parts.append("Below range: " + "; ".join(low) + ".")
+        parts.append(t["below"].format(items="; ".join(low)))
     if evaluated and not high and not low:
-        parts.append("All compared values are within the lab's reference ranges.")
+        parts.append(t["all_within"])
 
     return " ".join(parts)
 
 
-def _explain(llm, results: list[dict[str, Any]]) -> str | None:
+def _explain(llm, results: list[dict[str, Any]], language: str = "en") -> str | None:
     lines = [
         f"- {r['display_name']}: {r['value_text']} {r['unit'] or ''} "
         f"[{r['flag']}] (lab range: {r['reference_text'] or 'not printed'})"
@@ -229,7 +349,7 @@ def _explain(llm, results: list[dict[str, Any]]) -> str | None:
 
     try:
         return llm.generate(
-            [{"text": EXPLANATION_INSTRUCTIONS + "\n\nResults:\n" + "\n".join(lines)}],
+            [{"text": explanation_prompt(language) + "\n\nResults:\n" + "\n".join(lines)}],
             temperature=0.2,
             max_output_tokens=600,
         )
@@ -245,8 +365,11 @@ def analyze_document(
     redact_terms: list[str] | None = None,
     allow_vision: bool = False,
     explain: bool = True,
+    language: Language = "en",
     llm=None,
 ) -> dict[str, Any]:
+    texts = _texts(language)
+
     if mime_type not in SUPPORTED_MIME_TYPES:
         raise DocumentError(f"Unsupported document type: {mime_type}")
 
@@ -288,10 +411,7 @@ def analyze_document(
             {"inline_data": {"mime_type": mime_type, "data": document_base64}},
         ]
         source = "VISION"
-        warnings.append(
-            "Values were read from an image. Please check each value against "
-            "your report before relying on it."
-        )
+        warnings.append(texts["vision_warning"])
 
     extracted = llm.generate_json(parts, json_schema=EXTRACTION_SCHEMA)
     tests = extracted.get("tests") if isinstance(extracted, dict) else None
@@ -304,21 +424,17 @@ def analyze_document(
     unverified = [r["name"] for r in results if not r["verified_in_source"]]
     if unverified:
         warnings.append(
-            "Some values could not be matched to the document text and were "
-            "not evaluated: " + ", ".join(unverified[:10])
+            texts["unverified_warning"].format(names=", ".join(unverified[:10]))
         )
 
     return {
         "source": source,
         "lab_results": results,
-        "summary": build_summary(results),
-        "explanation": _explain(llm, results) if explain else None,
+        "summary": build_summary(results, language),
+        "explanation": _explain(llm, results, language) if explain else None,
+        "language": language,
         "report_date": extracted.get("report_date"),
         "warnings": warnings,
         "model": getattr(llm, "model", None),
-        "medical_notice": (
-            "These results are transcribed from your report for your "
-            "understanding. They are not a diagnosis; please discuss them "
-            "with your doctor."
-        ),
+        "medical_notice": texts["medical_notice"],
     }

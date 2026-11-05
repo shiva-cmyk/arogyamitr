@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 
 import { api } from "../../lib/api";
 import { Alert, Button, TextField } from "../../components/ui";
 import { AuthLayout } from "./AuthLayout";
 
 export const ForgotPasswordPage = () => {
+    const { t } = useTranslation("auth");
     const [email, setEmail] = useState("");
     const [errors, setErrors] = useState({});
     const [error, setError] = useState(null);
@@ -31,24 +33,23 @@ export const ForgotPasswordPage = () => {
 
     if (sent) {
         return (
-            <AuthLayout title="Check your email">
-                <Alert tone="success" title="If that account exists, a link is on its way">
-                    We sent a password reset link to <strong>{sent}</strong>. It works once and expires in 30 minutes.
-                    If nothing arrives in a few minutes, check your spam folder or try again.
+            <AuthLayout title={t("forgot.sentTitle")}>
+                <Alert tone="success" title={t("forgot.sentAlertTitle")}>
+                    <Trans t={t} i18nKey="forgot.sentBody" values={{ email: sent }} components={{ strong: <strong /> }} />
                 </Alert>
                 <p className="muted">
-                    <Link to="/login">Back to sign in</Link>
+                    <Link to="/login">{t("forgot.backToSignIn")}</Link>
                 </p>
             </AuthLayout>
         );
     }
 
     return (
-        <AuthLayout title="Forgot your password?" subtitle="Enter your account email and we'll send you a link to choose a new one.">
+        <AuthLayout title={t("forgot.title")} subtitle={t("forgot.subtitle")}>
             <form className="stack" onSubmit={onSubmit} noValidate>
                 {error && <Alert tone="danger">{error}</Alert>}
                 <TextField
-                    label="Email"
+                    label={t("fields.email")}
                     type="email"
                     autoComplete="email"
                     required
@@ -57,11 +58,11 @@ export const ForgotPasswordPage = () => {
                     onChange={(e) => setEmail(e.target.value)}
                 />
                 <Button type="submit" block loading={submitting}>
-                    Send reset link
+                    {t("forgot.submit")}
                 </Button>
             </form>
             <p className="muted">
-                Remembered it? <Link to="/login">Sign in</Link>
+                <Trans t={t} i18nKey="forgot.remembered" components={{ loginLink: <Link to="/login" /> }} />
             </p>
         </AuthLayout>
     );
@@ -72,6 +73,7 @@ export const ForgotPasswordPage = () => {
 const tokenFromHash = (hash) => new URLSearchParams(hash.replace(/^#/, "")).get("token") || "";
 
 export const ResetPasswordPage = () => {
+    const { t } = useTranslation("auth");
     const location = useLocation();
     const [token] = useState(() => tokenFromHash(location.hash));
     const [form, setForm] = useState({ password: "", confirm: "" });
@@ -85,7 +87,7 @@ export const ResetPasswordPage = () => {
         setError(null);
 
         if (form.password !== form.confirm) {
-            setErrors({ confirm: "The passwords don't match" });
+            setErrors({ confirm: t("reset.mismatch") });
             return;
         }
 
@@ -110,12 +112,10 @@ export const ResetPasswordPage = () => {
 
     if (done) {
         return (
-            <AuthLayout title="Password changed">
-                <Alert tone="success">
-                    Your password has been reset and you've been signed out on all devices.
-                </Alert>
+            <AuthLayout title={t("reset.doneTitle")}>
+                <Alert tone="success">{t("reset.doneBody")}</Alert>
                 <Link className="btn btn-primary btn-block" to="/login">
-                    Sign in
+                    {t("login.submit")}
                 </Link>
             </AuthLayout>
         );
@@ -123,37 +123,35 @@ export const ResetPasswordPage = () => {
 
     if (!token) {
         return (
-            <AuthLayout title="Reset link incomplete">
-                <Alert tone="warning">
-                    This page needs the link from your reset email. Open the link again, or request a new one.
-                </Alert>
+            <AuthLayout title={t("reset.missingTokenTitle")}>
+                <Alert tone="warning">{t("reset.missingTokenBody")}</Alert>
                 <Link className="btn btn-secondary btn-block" to="/forgot-password">
-                    Request a new link
+                    {t("reset.requestNewLink")}
                 </Link>
             </AuthLayout>
         );
     }
 
     return (
-        <AuthLayout title="Choose a new password" subtitle="You'll be signed out on every device, then you can sign in with the new password.">
+        <AuthLayout title={t("reset.title")} subtitle={t("reset.subtitle")}>
             <form className="stack" onSubmit={onSubmit} noValidate>
                 {error && (
                     <Alert tone="danger">
-                        {error} {error.includes("expired") && <Link to="/forgot-password">Request a new link</Link>}
+                        {error} {error.includes("expired") && <Link to="/forgot-password">{t("reset.requestNewLink")}</Link>}
                     </Alert>
                 )}
                 <TextField
-                    label="New password"
+                    label={t("fields.newPassword")}
                     type="password"
                     autoComplete="new-password"
                     required
                     value={form.password}
                     error={errors.password}
-                    hint="At least 8 characters, with a letter and a number."
+                    hint={t("fields.passwordHint")}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                 />
                 <TextField
-                    label="Confirm new password"
+                    label={t("fields.confirmNewPassword")}
                     type="password"
                     autoComplete="new-password"
                     required
@@ -162,7 +160,7 @@ export const ResetPasswordPage = () => {
                     onChange={(e) => setForm({ ...form, confirm: e.target.value })}
                 />
                 <Button type="submit" block loading={submitting}>
-                    Set new password
+                    {t("reset.submit")}
                 </Button>
             </form>
         </AuthLayout>

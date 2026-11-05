@@ -1,8 +1,9 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
 import { endpoints } from "../api";
 import { Card, Empty, ErrorState, Loading, Muted, Screen } from "../components/ui";
-import { doctorName, formatDate, humanize } from "../lib/format";
+import { doctorName, formatDate, statusLabel } from "../lib/format";
 import { useApiData } from "../lib/useApiData";
 import { colors, radius, space } from "../theme";
 
@@ -21,6 +22,7 @@ const Medicine = ({ medicine }) => (
 );
 
 export default function Prescriptions() {
+    const { t } = useTranslation("care");
     const prescriptions = useApiData(endpoints.prescriptions);
     const list = prescriptions.data || [];
 
@@ -28,13 +30,18 @@ export default function Prescriptions() {
         <Screen refreshing={prescriptions.refreshing} onRefresh={prescriptions.refresh}>
             {prescriptions.loading ? <Loading /> : null}
             {prescriptions.error ? <ErrorState error={prescriptions.error} onRetry={prescriptions.refresh} /> : null}
-            {!prescriptions.loading && list.length === 0 ? <Empty>No prescriptions yet.</Empty> : null}
+            {!prescriptions.loading && list.length === 0 ? <Empty>{t("prescriptions.none")}</Empty> : null}
 
             {list.map((item) => (
-                <Card key={item._id} title={item.diagnosis || "Prescription"}>
+                <Card key={item._id} title={item.diagnosis || t("prescriptions.fallbackTitle")}>
                     <Muted>
-                        {doctorName(item.doctorId)} · {formatDate(item.prescriptionDate)}
-                        {item.status && item.status !== "ACTIVE" ? ` · ${humanize(item.status)}` : ""}
+                        {item.status && item.status !== "ACTIVE"
+                            ? t("prescriptions.metaWithStatus", {
+                                  doctor: doctorName(item.doctorId),
+                                  date: formatDate(item.prescriptionDate),
+                                  status: statusLabel(item.status),
+                              })
+                            : t("prescriptions.meta", { doctor: doctorName(item.doctorId), date: formatDate(item.prescriptionDate) })}
                     </Muted>
                     {item.hospitalId?.hospitalName ? <Muted>{item.hospitalId.hospitalName}</Muted> : null}
                     {(item.medicines || []).map((medicine, index) => (

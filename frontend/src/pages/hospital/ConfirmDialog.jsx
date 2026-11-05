@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { Button, Modal } from "../../components/ui";
 import { useStableCallback } from "./hospitalApi";
 
@@ -6,7 +8,7 @@ import { useStableCallback } from "./hospitalApi";
 export const ConfirmDialog = ({
     title,
     children,
-    confirmLabel = "Confirm",
+    confirmLabel,
     tone = "danger",
     pending,
     error,
@@ -14,6 +16,7 @@ export const ConfirmDialog = ({
     onConfirm,
     onClose,
 }) => {
+    const { t } = useTranslation("hospital");
     const close = useStableCallback(() => !pending && onClose());
 
     return (
@@ -23,7 +26,7 @@ export const ConfirmDialog = ({
             footer={
                 <>
                     <Button variant="secondary" onClick={close} disabled={pending}>
-                        Go back
+                        {t("shared.goBack")}
                     </Button>
                     <Button
                         variant={tone === "danger" ? "danger" : "primary"}
@@ -31,7 +34,7 @@ export const ConfirmDialog = ({
                         disabled={confirmDisabled}
                         onClick={onConfirm}
                     >
-                        {confirmLabel}
+                        {confirmLabel ?? t("common:actions.confirm")}
                     </Button>
                 </>
             }

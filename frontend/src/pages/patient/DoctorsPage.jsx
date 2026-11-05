@@ -1,52 +1,62 @@
 import { useState } from "react";
 import { Building2, MapPin, SearchX, Stethoscope } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
 
 import { formatCurrency } from "../../lib/format";
 import { Badge, Button, Card, EmptyState, PageHeader, QueryState, TextField } from "../../components/ui";
 import { BookingModal } from "./BookingModal";
 import { COMMON_SPECIALIZATIONS, useDoctorSearch } from "./patientData";
 
-const DoctorCard = ({ doctor, onBook }) => (
-    <Card tight className="stack-sm">
-        <div className="stack-sm" style={{ gap: 2 }}>
-            <h3>{doctor.name}</h3>
-            <div className="row" style={{ gap: "var(--space-2)" }}>
-                <Badge tone="brand">{doctor.specialization}</Badge>
-                {doctor.experience ? <span className="subtle">{doctor.experience} yrs experience</span> : null}
+const DoctorCard = ({ doctor, onBook }) => {
+    const { t } = useTranslation("patient");
+
+    return (
+        <Card tight className="stack-sm">
+            <div className="stack-sm" style={{ gap: 2 }}>
+                <h3>{doctor.name}</h3>
+                <div className="row" style={{ gap: "var(--space-2)" }}>
+                    <Badge tone="brand">{doctor.specialization}</Badge>
+                    {doctor.experience ? (
+                        <span className="subtle">{t("doctors.experience", { count: doctor.experience })}</span>
+                    ) : null}
+                </div>
+                {doctor.qualification && <span className="subtle">{doctor.qualification}</span>}
             </div>
-            {doctor.qualification && <span className="subtle">{doctor.qualification}</span>}
-        </div>
-        <div className="stack-sm" style={{ gap: 2 }}>
-            <span className="row" style={{ gap: 6 }}>
-                <Building2 size={16} aria-hidden /> {doctor.hospital?.hospitalName}
-            </span>
-            {doctor.hospital?.address?.city && (
-                <span className="row subtle" style={{ gap: 6 }}>
-                    <MapPin size={16} aria-hidden />
-                    {[doctor.hospital.address.city, doctor.hospital.address.state].filter(Boolean).join(", ")}
+            <div className="stack-sm" style={{ gap: 2 }}>
+                <span className="row" style={{ gap: 6 }}>
+                    <Building2 size={16} aria-hidden /> {doctor.hospital?.hospitalName}
                 </span>
-            )}
-        </div>
-        {doctor.bio && <p className="muted" style={{ fontSize: "0.9rem" }}>{doctor.bio}</p>}
-        <div className="row-between" style={{ marginTop: "auto", paddingTop: "var(--space-2)" }}>
-            <span>
-                {doctor.consultationFee ? (
-                    <>
-                        <strong>{formatCurrency(doctor.consultationFee)}</strong>{" "}
-                        <span className="subtle">consultation</span>
-                    </>
-                ) : (
-                    <span className="subtle">Fee on request</span>
+                {doctor.hospital?.address?.city && (
+                    <span className="row subtle" style={{ gap: 6 }}>
+                        <MapPin size={16} aria-hidden />
+                        {[doctor.hospital.address.city, doctor.hospital.address.state].filter(Boolean).join(", ")}
+                    </span>
                 )}
-            </span>
-            <Button onClick={() => onBook(doctor)} aria-label={`Book an appointment with ${doctor.name}`}>
-                Book
-            </Button>
-        </div>
-    </Card>
-);
+            </div>
+            {doctor.bio && <p className="muted" style={{ fontSize: "0.9rem" }}>{doctor.bio}</p>}
+            <div className="row-between" style={{ marginTop: "auto", paddingTop: "var(--space-2)" }}>
+                <span>
+                    {doctor.consultationFee ? (
+                        <Trans
+                            t={t}
+                            i18nKey="doctors.consultationFee"
+                            values={{ fee: formatCurrency(doctor.consultationFee) }}
+                            components={{ strong: <strong />, muted: <span className="subtle" /> }}
+                        />
+                    ) : (
+                        <span className="subtle">{t("doctors.feeOnRequest")}</span>
+                    )}
+                </span>
+                <Button onClick={() => onBook(doctor)} aria-label={t("doctors.bookAria", { doctor: doctor.name })}>
+                    {t("doctors.book")}
+                </Button>
+            </div>
+        </Card>
+    );
+};
 
 export const DoctorsPage = () => {
+    const { t } = useTranslation("patient");
     const [q, setQ] = useState("");
     const [specialization, setSpecialization] = useState("");
     const [city, setCity] = useState("");
@@ -62,10 +72,7 @@ export const DoctorsPage = () => {
 
     return (
         <div className="stack">
-            <PageHeader
-                title="Find a doctor"
-                description="Verified doctors at verified hospitals. Book a time that suits you."
-            />
+            <PageHeader title={t("doctors.title")} description={t("doctors.description")} />
 
             <Card tight>
                 <form
@@ -75,27 +82,30 @@ export const DoctorsPage = () => {
                     onSubmit={(e) => e.preventDefault()}
                 >
                     <TextField
-                        label="Search"
+                        label={t("doctors.search")}
                         type="search"
-                        placeholder="Doctor, specialty or hospital"
+                        placeholder={t("doctors.searchPlaceholder")}
                         value={q}
                         onChange={onFilter(setQ)}
                     />
                     <TextField
-                        label="Specialization"
+                        label={t("doctors.specialization")}
                         list="patient-specializations"
-                        placeholder="Any"
+                        placeholder={t("doctors.any")}
                         value={specialization}
                         onChange={onFilter(setSpecialization)}
                     />
                     <TextField
-                        label="City"
-                        placeholder="e.g. Hyderabad"
+                        label={t("doctors.city")}
+                        placeholder={t("doctors.cityPlaceholder")}
                         value={city}
                         onChange={onFilter(setCity)}
                     />
+                    {/* The value is what the server searches; the label explains it in the user's language. */}
                     <datalist id="patient-specializations">
-                        {COMMON_SPECIALIZATIONS.map((item) => <option key={item} value={item} />)}
+                        {COMMON_SPECIALIZATIONS.map((item) => (
+                            <option key={item} value={item} label={t(`doctors.specializations.${item}`, { defaultValue: item })} />
+                        ))}
                     </datalist>
                 </form>
             </Card>
@@ -106,15 +116,15 @@ export const DoctorsPage = () => {
                 empty={
                     <EmptyState
                         icon={SearchX}
-                        title="No doctors match your search"
-                        description="Try a different name, specialization or city."
+                        title={t("doctors.empty.title")}
+                        description={t("doctors.empty.body")}
                     />
                 }
             >
                 {(data) => (
                     <div className="stack" aria-busy={doctors.isFetching || undefined}>
                         <p className="subtle" role="status">
-                            {data.total} doctor{data.total === 1 ? "" : "s"} found
+                            {t("doctors.found", { count: data.total })}
                         </p>
                         <div className="grid">
                             {data.items.map((doctor) => (
@@ -122,19 +132,19 @@ export const DoctorsPage = () => {
                             ))}
                         </div>
                         {data.totalPages > 1 && (
-                            <nav className="row" style={{ justifyContent: "center" }} aria-label="Pages">
+                            <nav className="row" style={{ justifyContent: "center" }} aria-label={t("doctors.pagesLabel")}>
                                 <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                                    Previous
+                                    {t("doctors.previous")}
                                 </Button>
                                 <span className="muted">
-                                    Page {data.page} of {data.totalPages}
+                                    {t("doctors.pageOf", { page: data.page, total: data.totalPages })}
                                 </span>
                                 <Button
                                     variant="secondary"
                                     disabled={page >= data.totalPages}
                                     onClick={() => setPage(page + 1)}
                                 >
-                                    Next
+                                    {t("doctors.next")}
                                 </Button>
                             </nav>
                         )}
@@ -145,7 +155,7 @@ export const DoctorsPage = () => {
             {booking && <BookingModal doctor={booking} onClose={() => setBooking(null)} />}
 
             <p className="subtle row" style={{ gap: 6 }}>
-                <Stethoscope size={16} aria-hidden /> Only doctors verified by their hospital are listed.
+                <Stethoscope size={16} aria-hidden /> {t("doctors.verifiedNote")}
             </p>
         </div>
     );

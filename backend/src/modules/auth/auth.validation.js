@@ -1,3 +1,5 @@
+const { SUPPORTED_LANGUAGES } = require("../../i18n");
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const result = (errors) => ({
@@ -39,10 +41,23 @@ const emailProblem = (email) => {
     return null;
 };
 
+const LANGUAGE_ERROR = `Language must be one of: ${SUPPORTED_LANGUAGES.join(", ")}`;
+
+const languageProblem = (value) =>
+    typeof value === "string" && SUPPORTED_LANGUAGES.includes(value) ? null : LANGUAGE_ERROR;
+
 const validateRegisterInput = (data, { requireNotice = false } = {}) => {
     const errors = {};
 
-    const { name, email, password, role, phone, acceptPrivacyNotice } = data;
+    const { name, email, password, role, phone, acceptPrivacyNotice, preferredLanguage } = data;
+
+    // Language - optional, English by default
+    if (preferredLanguage !== undefined) {
+        const languageError = languageProblem(preferredLanguage);
+        if (languageError) {
+            errors.preferredLanguage = languageError;
+        }
+    }
 
     // Name
     if (!name || typeof name !== "string" || name.trim().length < 2) {
@@ -118,6 +133,17 @@ const validatePasswordChange = (data) => {
     return result(errors);
 };
 
+const validatePreferences = (data = {}) => {
+    const errors = {};
+    const languageError = languageProblem(data?.preferredLanguage);
+
+    if (languageError) {
+        errors.preferredLanguage = languageError;
+    }
+
+    return result(errors);
+};
+
 const validateResetRequest = (data) => {
     const errors = {};
     const emailError = emailProblem(data.email);
@@ -149,6 +175,7 @@ module.exports = {
     validateRegisterInput,
     validateLoginInput,
     validatePasswordChange,
+    validatePreferences,
     validateResetRequest,
     validateResetConfirm,
 };

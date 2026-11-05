@@ -38,8 +38,8 @@
 .dose-skipped { border-left-color: var(--warning-600); }
 .dose-missed { border-left-color: var(--danger-600); }
 
-.dose-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-2); }
-.dose-actions .btn { min-height: 52px; font-size: 1.05rem; }
+.dose-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); margin-top: var(--space-2); }
+.dose-actions .btn { min-height: 52px; font-size: 1.05rem; white-space: normal; min-width: 0; }
 
 @media (max-width: 480px) {
   .dose { grid-template-columns: minmax(0, 1fr); }

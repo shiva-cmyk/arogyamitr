@@ -1,5 +1,6 @@
 import { Building2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../../../lib/api";
 import { Alert, Button, Card, EmptyState, QueryState } from "../../../components/ui";
@@ -10,6 +11,7 @@ import { distanceKm, formatDistance } from "./emergencyUtils";
 // Lets the patient send their SOS to a specific hospital when automatic
 // routing found none (or failed).
 export const NearbyHospitals = ({ emergency }) => {
+    const { t } = useTranslation("emergency");
     const queryClient = useQueryClient();
     const id = emergency._id;
 
@@ -41,22 +43,26 @@ export const NearbyHospitals = ({ emergency }) => {
 
     return (
         <Card
-            title="Send your SOS to a hospital"
+            title={t("nearby.title")}
             actions={
                 <Button variant="secondary" size="sm" loading={retry.isPending} onClick={() => retry.mutate()}>
-                    Try nearest again
+                    {t("nearby.tryNearest")}
                 </Button>
             }
         >
             <div className="stack">
-                {error && <Alert tone="danger" title="That didn't work">{error.message} Please call 108 or 112.</Alert>}
+                {error && (
+                    <Alert tone="danger" title={t("nearby.failedTitle")}>
+                        {t("nearby.failedBody", { message: error.message })}
+                    </Alert>
+                )}
                 <QueryState
                     query={hospitals}
                     empty={
                         <EmptyState
                             icon={Building2}
-                            title="No emergency hospitals found within 10 km"
-                            description="Please call 108 or 112 now."
+                            title={t("nearby.emptyTitle")}
+                            description={t("nearby.emptyDescription")}
                         />
                     }
                 >
@@ -64,18 +70,22 @@ export const NearbyHospitals = ({ emergency }) => {
                         <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
                             {items.map((hospital) => {
                                 const distance = formatDistance(
-                                    distanceKm(emergency.patientLocation?.coordinates, hospital.location?.coordinates)
+                                    distanceKm(emergency.patientLocation?.coordinates, hospital.location?.coordinates),
+                                    t
                                 );
+                                const city = hospital.address?.city;
+                                const where =
+                                    distance && city
+                                        ? t("nearby.distanceAndCity", { distance, city })
+                                        : distance || city || "";
                                 return (
                                     <li key={hospital._id} className="list-item" style={{ flexWrap: "wrap", alignItems: "center" }}>
                                         <div className="stack-sm" style={{ gap: 2, flex: 1, minWidth: 180 }}>
                                             <strong>{hospital.hospitalName}</strong>
-                                            <span className="subtle">
-                                                {[distance, hospital.address?.city].filter(Boolean).join(" · ")}
-                                            </span>
+                                            <span className="subtle">{where}</span>
                                         </div>
                                         <div className="row" style={{ gap: "var(--space-2)" }}>
-                                            <PhoneLink phone={hospital.phone} label="Call" />
+                                            <PhoneLink phone={hospital.phone} label={t("call.short")} />
                                             <Button
                                                 size="sm"
                                                 variant="danger"
@@ -83,7 +93,7 @@ export const NearbyHospitals = ({ emergency }) => {
                                                 disabled={select.isPending}
                                                 onClick={() => select.mutate(hospital._id)}
                                             >
-                                                Send SOS here
+                                                {t("nearby.sendHere")}
                                             </Button>
                                         </div>
                                     </li>

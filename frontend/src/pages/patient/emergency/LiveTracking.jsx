@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Ambulance, AlertTriangle, Building2, Wifi, WifiOff } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../../../lib/api";
-import { formatTime, humanize } from "../../../lib/format";
+import { formatTime } from "../../../lib/format";
+import { emergencyTypeLabel } from "../../../lib/labels";
 import { useSocketEvent } from "../../../lib/useSocketEvent";
 import socket from "../../../socket";
 import { Alert, Button, Card, Modal, Select } from "../../../components/ui";
@@ -14,20 +16,16 @@ import { PhoneLink } from "./CallButtons";
 import { NearbyHospitals } from "./NearbyHospitals";
 import {
     applyStatusPayload,
+    CANCEL_REASONS,
+    DEFAULT_CANCEL_REASON,
     hasCoordinates,
     NON_CANCELLABLE,
     statusHeadline,
     TERMINAL,
 } from "./emergencyUtils";
 
-const CANCEL_REASONS = [
-    "I'm feeling better",
-    "Pressed SOS by mistake",
-    "Going to hospital by my own transport",
-    "Got help from someone else",
-];
-
 const CancelDialog = ({ emergency, onClose, onCancelled }) => {
+    const { t } = useTranslation("emergency");
     const queryClient = useQueryClient();
     const [reason, setReason] = useState("");
 
@@ -35,7 +33,7 @@ const CancelDialog = ({ emergency, onClose, onCancelled }) => {
         mutationFn: () =>
             api(`/emergencies/${emergency._id}/cancel`, {
                 method: "PUT",
-                body: { reason: reason || "Cancelled by patient" },
+                body: { reason: reason || DEFAULT_CANCEL_REASON },
             }),
         onSuccess: (updated) => {
             queryClient.invalidateQueries({ queryKey: keys.emergencies });
@@ -45,40 +43,39 @@ const CancelDialog = ({ emergency, onClose, onCancelled }) => {
 
     return (
         <Modal
-            title="Cancel this emergency?"
+            title={t("cancel.title")}
             onClose={onClose}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose}>Keep emergency active</Button>
+                    <Button variant="secondary" onClick={onClose}>{t("cancel.keep")}</Button>
                     <Button variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate()}>
-                        Yes, cancel it
+                        {t("cancel.confirm")}
                     </Button>
                 </>
             }
         >
-            <p>
-                The hospital will stop and any ambulance on its way will be called back. Only cancel
-                if you no longer need help.
-            </p>
+            <p>{t("cancel.body")}</p>
             <Select
-                label="Reason (optional)"
-                placeholder="Choose a reason"
-                options={CANCEL_REASONS.map((text) => ({ value: text, label: text }))}
+                label={t("cancel.reasonLabel")}
+                placeholder={t("cancel.reasonPlaceholder")}
+                options={CANCEL_REASONS.map((item) => ({ value: item.value, label: t(item.labelKey) }))}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
             />
             {cancel.isError && (
-                <Alert tone="danger" title="Couldn't cancel">{cancel.error.message}</Alert>
+                <Alert tone="danger" title={t("cancel.failedTitle")}>{t("cancel.failedBody", { message: cancel.error.message })}</Alert>
             )}
         </Modal>
     );
 };
 
 const ConnectionStatus = ({ connected, joined }) => {
+    const { t } = useTranslation("emergency");
+
     if (connected && joined === "joined") {
         return (
             <span className="row subtle" style={{ gap: 6 }}>
-                <Wifi size={16} aria-hidden /> Live updates on
+                <Wifi size={16} aria-hidden /> {t("tracking.liveOn")}
             </span>
         );
     }
@@ -86,12 +83,13 @@ const ConnectionStatus = ({ connected, joined }) => {
     return (
         <span className="row subtle" style={{ gap: 6 }} role="status">
             <WifiOff size={16} aria-hidden />
-            {connected ? "Connecting to live updates…" : "Reconnecting…"} Checking for updates every 15 seconds.
+            {connected ? t("tracking.connecting") : t("tracking.reconnecting")}
         </span>
     );
 };
 
 export const LiveTracking = ({ emergency, onEnded }) => {
+    const { t } = useTranslation("emergency");
     const queryClient = useQueryClient();
     const id = emergency._id;
     const [connected, setConnected] = useState(socket.connected);
@@ -172,7 +170,7 @@ export const LiveTracking = ({ emergency, onEnded }) => {
         });
     });
 
-    const headline = statusHeadline(emergency);
+    const headline = statusHeadline(emergency, t);
     const hospital = typeof emergency.hospitalId === "object" ? emergency.hospitalId : null;
     const ambulance = typeof emergency.ambulanceId === "object" ? emergency.ambulanceId : null;
     const storedLocation = ambulance?.currentLocation?.coordinates;
@@ -187,6 +185,11 @@ export const LiveTracking = ({ emergency, onEnded }) => {
         emergency.status === "REQUESTED" &&
         ["NO_HOSPITAL_AVAILABLE", "UNROUTED"].includes(emergency.routingStatus);
     const canCancel = !NON_CANCELLABLE.includes(emergency.status);
+    const waiting = emergency.status === "REQUESTED";
+    const city = hospital?.address?.city;
+    const hospitalRole = city
+        ? t(waiting ? "tracking.waitingAcceptIn" : "tracking.handlingIn", { city })
+        : t(waiting ? "tracking.waitingAccept" : "tracking.handling");
 
     return (
         <div className="stack">
@@ -201,7 +204,10 @@ export const LiveTracking = ({ emergency, onEnded }) => {
                     <strong style={{ fontSize: "1.25rem" }}>{headline.title}</strong>
                     {headline.detail && <span>{headline.detail}</span>}
                     <span className="subtle">
-                        {humanize(emergency.emergencyType)} · SOS sent at {formatTime(emergency.createdAt)}
+                        {t("tracking.summary", {
+                            type: emergencyTypeLabel(emergency.emergencyType),
+                            time: formatTime(emergency.createdAt),
+                        })}
                     </span>
                 </div>
             </div>
@@ -209,19 +215,14 @@ export const LiveTracking = ({ emergency, onEnded }) => {
             {needsHospital && <NearbyHospitals emergency={emergency} />}
 
             <div className="grid-2">
-                <Card title="Who's helping you">
+                <Card title={t("tracking.whoHelping")}>
                     <div className="stack">
                         <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
                             <Building2 size={22} aria-hidden style={{ flexShrink: 0, color: "var(--brand-600)" }} />
                             <div className="stack-sm" style={{ flex: 1 }}>
-                                <strong>{hospital?.hospitalName || (emergency.hospitalId ? "Hospital" : "No hospital yet")}</strong>
-                                {hospital && (
-                                    <span className="subtle">
-                                        {emergency.status === "REQUESTED" ? "Waiting for them to accept" : "Handling your emergency"}
-                                        {hospital.address?.city ? ` · ${hospital.address.city}` : ""}
-                                    </span>
-                                )}
-                                <div><PhoneLink phone={hospital?.phone} label={`Call hospital (${hospital?.phone})`} /></div>
+                                <strong>{hospital?.hospitalName || (emergency.hospitalId ? t("tracking.hospitalFallback") : t("tracking.noHospital"))}</strong>
+                                {hospital && <span className="subtle">{hospitalRole}</span>}
+                                <div><PhoneLink phone={hospital?.phone} label={t("call.hospital", { phone: hospital?.phone })} /></div>
                             </div>
                         </div>
                         <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
@@ -230,34 +231,34 @@ export const LiveTracking = ({ emergency, onEnded }) => {
                                 {ambulance ? (
                                     <>
                                         <strong className="mono">{ambulance.vehicleNumber}</strong>
-                                        {ambulance.driverName && <span className="subtle">Driver: {ambulance.driverName}</span>}
-                                        <div><PhoneLink phone={ambulance.driverPhone} label={`Call driver (${ambulance.driverPhone})`} /></div>
+                                        {ambulance.driverName && <span className="subtle">{t("tracking.driver", { name: ambulance.driverName })}</span>}
+                                        <div><PhoneLink phone={ambulance.driverPhone} label={t("call.driver", { phone: ambulance.driverPhone })} /></div>
                                     </>
                                 ) : (
-                                    <span className="muted">An ambulance will appear here once assigned.</span>
+                                    <span className="muted">{t("tracking.noAmbulance")}</span>
                                 )}
                             </div>
                         </div>
                     </div>
                 </Card>
 
-                <Card title="Progress">
+                <Card title={t("tracking.progress")}>
                     <EmergencyTimeline emergency={emergency} />
                 </Card>
             </div>
 
             {ambulance && (
-                <Card title="Ambulance location">
+                <Card title={t("tracking.locationTitle")}>
                     <div className="stack-sm">
                         {eta && !TERMINAL.includes(emergency.status) && (
                             <p aria-live="polite" style={{ fontSize: "1.15rem" }}>
                                 <strong>
-                                    About {eta.minutes} min {eta.target === "HOSPITAL" ? "to the hospital" : "until the ambulance reaches you"}
+                                    {eta.target === "HOSPITAL"
+                                        ? t("tracking.etaToHospital", { count: eta.minutes })
+                                        : t("tracking.etaToPatient", { count: eta.minutes })}
                                 </strong>
                                 <br />
-                                <span className="subtle">
-                                    Estimate only, from straight-line distance at city speed. Traffic can change it.
-                                </span>
+                                <span className="subtle">{t("tracking.etaNote")}</span>
                             </p>
                         )}
                         <AmbulanceMap
@@ -265,7 +266,7 @@ export const LiveTracking = ({ emergency, onEnded }) => {
                             patientCoordinates={emergency.patientLocation?.coordinates}
                         />
                         {liveLocation?.updatedAt && (
-                            <span className="subtle">Updated {formatTime(liveLocation.updatedAt)}</span>
+                            <span className="subtle">{t("tracking.updatedAt", { time: formatTime(liveLocation.updatedAt) })}</span>
                         )}
                     </div>
                 </Card>
@@ -275,13 +276,13 @@ export const LiveTracking = ({ emergency, onEnded }) => {
                 <ConnectionStatus connected={connected} joined={joined} />
                 {canCancel && (
                     <Button variant="ghost" onClick={() => setConfirmCancel(true)}>
-                        Cancel emergency
+                        {t("tracking.cancelButton")}
                     </Button>
                 )}
             </div>
             {joined === "failed" && (
-                <Alert tone="warning" title="Live updates unavailable">
-                    We'll keep checking every 15 seconds. Call the hospital, 108 or 112 if you need an update.
+                <Alert tone="warning" title={t("tracking.liveUnavailableTitle")}>
+                    {t("tracking.liveUnavailableBody")}
                 </Alert>
             )}
 

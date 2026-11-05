@@ -1,0 +1,162 @@
+{
+  "page": {
+    "titleActive": "Your emergency",
+    "titleNew": "Emergency SOS",
+    "descriptionActive": "Live updates from the hospital and ambulance.",
+    "descriptionNew": "Get an ambulance from the nearest hospital.",
+    "dismiss": "Dismiss",
+    "checking": "Checking for an active emergency…",
+    "checkFailedTitle": "Couldn't check for an active emergency",
+    "checkFailedBody": "{{message}} You can still send an SOS below, or call 108 / 112."
+  },
+  "call": {
+    "groupLabel": "Emergency phone numbers",
+    "ambulance108": "Call 108 · Ambulance",
+    "emergency112": "Call 112 · Emergency",
+    "hospital": "Call hospital ({{phone}})",
+    "driver": "Call driver ({{phone}})",
+    "short": "Call"
+  },
+  "request": {
+    "intro": "Pressing SOS shares your location with the nearest emergency hospital so they can send an ambulance. If you're in danger right now, call 108 or 112 as well.",
+    "buttonSos": "SOS",
+    "buttonTryAgain": "TRY AGAIN",
+    "buttonSending": "SENDING",
+    "locating": "Finding your location… (allow location if asked)",
+    "sending": "Sending your SOS to the nearest hospital…",
+    "pressOnce": "Press once. Help is alerted immediately.",
+    "sendFailedTitle": "Your SOS could not be sent",
+    "sendFailedBody": "{{message}} Press Try again, and call 108 or 112 now.",
+    "moreTitle": "Tell us more (optional)",
+    "whatsHappening": "What's happening?",
+    "notesLabel": "Anything the ambulance team should know?",
+    "notesPlaceholder": "e.g. Elderly person, 3rd floor, no lift",
+    "chooseFirst": "Choose these before pressing SOS. They're sent with your request.",
+    "retryButton": "Try sending SOS again"
+  },
+  "geoError": {
+    "unsupportedTitle": "Your device can't share its location here",
+    "unsupportedBody": "This browser doesn't support location, or the page isn't on a secure connection. Call 108 or 112 and tell them where you are.",
+    "deniedTitle": "Location access is blocked",
+    "deniedBody": "We need your location to send an ambulance. Allow location for this site in your browser or phone settings, then press Try again. If you can't, call 108 or 112 now.",
+    "unavailableTitle": "We couldn't find your location",
+    "unavailableBody": "Turn on GPS / location services or move near a window, then press Try again. If it keeps failing, call 108 or 112 now."
+  },
+  "type": {
+    "MEDICAL": "Medical emergency",
+    "CARDIAC": "Chest pain / heart",
+    "BREATHING": "Breathing difficulty",
+    "ACCIDENT": "Accident / injury",
+    "UNCONSCIOUS": "Unconscious / fainted",
+    "OTHER": "Something else"
+  },
+  "headline": {
+    "noHospitalTitle": "No nearby hospital could take your SOS",
+    "noHospitalDetail": "Call 108 or 112 now. You can also pick a hospital below.",
+    "alerting": "Alerting {{hospital}}…",
+    "alertingUnnamed": "Alerting the hospital…",
+    "alertingDetail": "Waiting for them to accept. If no one responds, we'll try the next nearest hospital.",
+    "findingTitle": "SOS received, finding a hospital…",
+    "findingDetail": "If this takes more than a minute, call 108 or 112.",
+    "accepted": "{{hospital}} has accepted",
+    "acceptedUnnamed": "A hospital has accepted",
+    "acceptedDetail": "They're arranging an ambulance for you now.",
+    "assignedTitle": "An ambulance has been assigned",
+    "assignedDetail": "It will set off shortly.",
+    "dispatchedTitle": "The ambulance is on its way",
+    "dispatchedDetail": "Stay where you are if it's safe. Keep your phone nearby.",
+    "arrivingTitle": "The ambulance is almost there",
+    "arrivingDetail": "Be ready to meet the crew, or ask someone to guide them to you.",
+    "pickedUp": "On the way to {{hospital}}",
+    "pickedUpUnnamed": "On the way to the hospital",
+    "pickedUpDetail": "The ambulance crew is with you.",
+    "arrived": "Arrived at {{hospital}}",
+    "arrivedUnnamed": "Arrived at the hospital",
+    "arrivedDetail": "The hospital team is taking over your care.",
+    "completedTitle": "Emergency completed",
+    "completedDetail": "We hope you're feeling better.",
+    "cancelledTitle": "Emergency cancelled",
+    "inProgressTitle": "Emergency in progress"
+  },
+  "tracking": {
+    "summary": "{{type}} · SOS sent at {{time}}",
+    "whoHelping": "Who's helping you",
+    "hospitalFallback": "Hospital",
+    "noHospital": "No hospital yet",
+    "waitingAccept": "Waiting for them to accept",
+    "waitingAcceptIn": "Waiting for them to accept · {{city}}",
+    "handling": "Handling your emergency",
+    "handlingIn": "Handling your emergency · {{city}}",
+    "driver": "Driver: {{name}}",
+    "noAmbulance": "An ambulance will appear here once assigned.",
+    "progress": "Progress",
+    "locationTitle": "Ambulance location",
+    "etaToPatient_one": "About {{count}} minute until the ambulance reaches you",
+    "etaToPatient_other": "About {{count}} minutes until the ambulance reaches you",
+    "etaToHospital_one": "About {{count}} minute to the hospital",
+    "etaToHospital_other": "About {{count}} minutes to the hospital",
+    "etaNote": "Estimate only, from straight-line distance at city speed. Traffic can change it.",
+    "updatedAt": "Updated {{time}}",
+    "cancelButton": "Cancel emergency",
+    "liveOn": "Live updates on",
+    "connecting": "Connecting to live updates… Checking for updates every 15 seconds.",
+    "reconnecting": "Reconnecting… Checking for updates every 15 seconds.",
+    "liveUnavailableTitle": "Live updates unavailable",
+    "liveUnavailableBody": "We'll keep checking every 15 seconds. Call the hospital, 108 or 112 if you need an update."
+  },
+  "cancel": {
+    "title": "Cancel this emergency?",
+    "keep": "Keep emergency active",
+    "confirm": "Yes, cancel it",
+    "body": "The hospital will stop and any ambulance on its way will be called back. Only cancel if you no longer need help.",
+    "reasonLabel": "Reason (optional)",
+    "reasonPlaceholder": "Choose a reason",
+    "failedTitle": "Couldn't cancel",
+    "failedBody": "{{message}} Your emergency is still active.",
+    "reasons": {
+      "feelingBetter": "I'm feeling better",
+      "mistake": "Pressed SOS by mistake",
+      "ownTransport": "Going to hospital by my own transport",
+      "otherHelp": "Got help from someone else",
+      "byPatient": "Cancelled by patient"
+    }
+  },
+  "timeline": {
+    "label": "Emergency progress",
+    "steps": {
+      "REQUESTED": "SOS sent",
+      "HOSPITAL_ACCEPTED": "Hospital accepted",
+      "AMBULANCE_ASSIGNED": "Ambulance assigned",
+      "AMBULANCE_DISPATCHED": "Ambulance on the way",
+      "ARRIVING": "Ambulance arriving",
+      "PATIENT_PICKED_UP": "Picked up",
+      "HOSPITAL_ARRIVED": "Reached hospital",
+      "COMPLETED": "Completed"
+    },
+    "inProgress": "In progress",
+    "pending": "Pending",
+    "doneHidden": "(done)"
+  },
+  "map": {
+    "waiting": "Waiting for the ambulance's location…",
+    "regionLabel": "Map showing the ambulance and your location",
+    "ambulancePin": "AMB",
+    "patientPin": "YOU",
+    "ambulancePopup": "Ambulance (live)",
+    "patientPopup": "Your SOS location"
+  },
+  "nearby": {
+    "title": "Send your SOS to a hospital",
+    "tryNearest": "Try nearest again",
+    "failedTitle": "That didn't work",
+    "failedBody": "{{message}} Please call 108 or 112.",
+    "emptyTitle": "No emergency hospitals found within 10 km",
+    "emptyDescription": "Please call 108 or 112 now.",
+    "sendHere": "Send SOS here",
+    "distanceAndCity": "{{distance}} · {{city}}"
+  },
+  "distance": {
+    "metersAway": "{{distance}} m away",
+    "kmAway": "{{distance}} km away"
+  }
+}

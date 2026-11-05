@@ -7,6 +7,9 @@
 // The doctor is always the offerer, so the two sides never offer at the
 // same time ("glare"). On ICE failure the doctor restarts ICE with a new
 // offer; the patient asks the doctor to do so.
+//
+// State carries either `message` (text from the server, shown as is) or
+// `messageKey` (a translation key for text written here).
 
 const JOIN_TIMEOUT_MS = 10000;
 const DISCONNECT_GRACE_MS = 4000;
@@ -36,6 +39,7 @@ export class CallSession {
             remoteStream: null,
             relay: null,
             message: null,
+            messageKey: null,
             code: null,
         };
     }
@@ -64,7 +68,7 @@ export class CallSession {
     }
 
     async join() {
-        this.set({ status: "joining", message: null, code: null });
+        this.set({ status: "joining", message: null, messageKey: null, code: null });
 
         try {
             const ice = await this.getIceServers();
@@ -72,7 +76,7 @@ export class CallSession {
             this.iceServers = ice.iceServers;
             this.set({ relay: ice.relay });
         } catch (error) {
-            this.set({ status: "error", message: error.message });
+            this.set({ status: "error", message: error.message, messageKey: null });
             return;
         }
 
@@ -83,7 +87,7 @@ export class CallSession {
                 .timeout(JOIN_TIMEOUT_MS)
                 .emitWithAck("consult:join", { appointmentId: this.appointmentId });
         } catch {
-            reply = { success: false, message: "The server didn't answer. Check your connection and try again." };
+            reply = { success: false, messageKey: "consult:callErrors.noAnswer" };
         }
 
         if (this.stopped) {
@@ -95,7 +99,12 @@ export class CallSession {
         }
 
         if (!reply?.success) {
-            this.set({ status: "error", message: reply?.message, code: reply?.code || null });
+            this.set({
+                status: "error",
+                message: reply?.message || null,
+                messageKey: reply?.messageKey || null,
+                code: reply?.code || null,
+            });
             return;
         }
 
@@ -125,7 +134,7 @@ export class CallSession {
         on("disconnect", () => {
             if (this.joined && !this.stopped) {
                 this.joined = false;
-                this.set({ status: "reconnecting", message: "Lost contact with the server." });
+                this.set({ status: "reconnecting", message: null, messageKey: "consult:callErrors.lostServer" });
             }
         });
 
@@ -226,7 +235,7 @@ export class CallSession {
             case "connected":
                 clearTimeout(this.graceTimer);
                 this.restarts = 0;
-                this.set({ status: "connected", message: null });
+                this.set({ status: "connected", message: null, messageKey: null });
                 break;
             case "disconnected":
                 // Often recovers by itself (a Wi-Fi blip); restart if not.
@@ -251,9 +260,8 @@ export class CallSession {
         if (this.restarts >= MAX_RESTARTS) {
             this.set({
                 status: "failed",
-                message: this.state.relay
-                    ? "We couldn't re-establish the video connection."
-                    : "We couldn't connect directly, and no relay server is configured. Some office, hospital and mobile networks block direct video calls.",
+                message: null,
+                messageKey: this.state.relay ? "consult:callErrors.restartFailed" : "consult:callErrors.noRelay",
             });
             return;
         }

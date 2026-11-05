@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useLocation } from "react-router-dom";
 import { UsersRound } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { useActingFor } from "../../lib/actingFor";
 import { Button } from "../../components/ui";
@@ -12,6 +13,7 @@ import "./care.css";
 const OWN_ONLY_PATHS = ["/patient/family"];
 
 const Switcher = ({ current }) => {
+    const { t } = useTranslation("care");
     const dependants = useDependants();
     const switchTo = useSwitchActingFor();
     const id = useId();
@@ -21,7 +23,7 @@ const Switcher = ({ current }) => {
     return (
         <div className="row" style={{ gap: "var(--space-2)" }}>
             <label htmlFor={id} className="visually-hidden">
-                Switch person
+                {t("actingFor.switchPerson")}
             </label>
             <select
                 id={id}
@@ -32,7 +34,7 @@ const Switcher = ({ current }) => {
                     switchTo(next || null);
                 }}
             >
-                <option value="">Myself</option>
+                <option value="">{t("actingFor.myself")}</option>
                 {options.map((d) => (
                     <option key={d._id} value={d._id}>
                         {d.name}
@@ -43,7 +45,7 @@ const Switcher = ({ current }) => {
                 )}
             </select>
             <Button variant="secondary" size="sm" onClick={() => switchTo(null)}>
-                Back to me
+                {t("actingFor.backToMe")}
             </Button>
         </div>
     );
@@ -52,6 +54,7 @@ const Switcher = ({ current }) => {
 // Wraps every patient page: shows a persistent banner while the signed-in
 // guardian is acting for a dependant.
 export const ActingForFrame = ({ children }) => {
+    const { t } = useTranslation("care");
     const actingFor = useActingFor();
     const { pathname } = useLocation();
     const ownOnly = OWN_ONLY_PATHS.some((path) => pathname.startsWith(path));
@@ -62,11 +65,9 @@ export const ActingForFrame = ({ children }) => {
                 <div className="acting-banner" role="status" aria-live="polite">
                     <UsersRound size={22} aria-hidden />
                     <div className="stack-sm" style={{ gap: 2, flex: 1, minWidth: 180 }}>
-                        <strong>Acting for {actingFor.name}</strong>
+                        <strong>{t("actingFor.title", { name: actingFor.name })}</strong>
                         <span className="acting-hint">
-                            {ownOnly
-                                ? "Family settings on this page are always your own."
-                                : "Bookings, reports, vitals, medicines and SOS on these pages are for them."}
+                            {ownOnly ? t("actingFor.ownOnlyHint") : t("actingFor.hint")}
                         </span>
                     </div>
                     <Switcher current={actingFor} />

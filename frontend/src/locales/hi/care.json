@@ -1,0 +1,353 @@
+{
+  "days_one": "{{count}} दिन",
+  "days_other": "{{count}} दिन",
+  "dose": {
+    "TAKEN": "ले ली",
+    "SKIPPED": "छोड़ दी",
+    "MISSED": "छूट गई",
+    "DUE": "अभी लेनी है",
+    "UPCOMING": "आने वाली"
+  },
+  "relationship": {
+    "Mother": "माँ",
+    "Father": "पिता",
+    "Son": "बेटा",
+    "Daughter": "बेटी",
+    "Spouse": "पति / पत्नी",
+    "Sibling": "भाई / बहन",
+    "Grandparent": "दादा-दादी / नाना-नानी",
+    "Friend": "दोस्त",
+    "Other": "अन्य"
+  },
+  "scopes": {
+    "VIEW_VITALS": {
+      "label": "जाँच के आँकड़े (वाइटल्स)",
+      "help": "ब्लड प्रेशर (BP), शुगर, दिल की धड़कन और दूसरी रीडिंग"
+    },
+    "VIEW_ALERTS": {
+      "label": "सेहत की चेतावनियाँ",
+      "help": "जब कोई रीडिंग सुरक्षित सीमा से बाहर हो, तब सूचना मिले"
+    },
+    "VIEW_MEDICATIONS": {
+      "label": "दवाइयाँ",
+      "help": "आज की खुराकें, और 2 या ज़्यादा खुराक छूटने पर सूचना"
+    },
+    "VIEW_APPOINTMENTS": {
+      "label": "अपॉइंटमेंट",
+      "help": "आने वाली और पिछली डॉक्टर विज़िट"
+    },
+    "RECEIVE_SOS": {
+      "label": "SOS सूचनाएँ",
+      "help": "SOS भेजे जाने, स्वीकार होने या पूरा होने पर तुरंत सूचना"
+    }
+  },
+  "health": {
+    "title": "मेरी सेहत",
+    "description": "आपके वाइटल्स और लैब रिपोर्ट के नतीजे, समय के साथ, एक ही जगह।",
+    "tabsLabel": "सेहत की जानकारी",
+    "tabVitals": "वाइटल्स",
+    "tabLabs": "लैब रिपोर्ट का रुझान",
+    "readingCount_one": "{{count}} रीडिंग",
+    "readingCount_other": "{{count}} रीडिंग",
+    "chartTitleTotal": "{{vital}} (रोज़ का कुल)",
+    "chartTitleAverage": "{{vital}} (रोज़ का औसत)",
+    "systolic": "ऊपर वाला (सिस्टोलिक)",
+    "diastolic": "नीचे वाला (डायस्टोलिक)",
+    "alertsTitle": "हाल की रीडिंग सुरक्षित सीमा से बाहर हैं",
+    "alertItem": "{{message}}: {{time}}",
+    "timeRange": "समय अवधि",
+    "addReading": "रीडिंग जोड़ें",
+    "emptyVitalsTitle": "अभी कोई वाइटल्स नहीं",
+    "emptyVitalsText": "अपने BP मशीन या ऑक्सीमीटर से रीडिंग जोड़ें। स्मार्टवॉच से सिंक Arogya Mitra मोबाइल ऐप में आएगा।",
+    "latestAt": "सबसे नई · {{time}}",
+    "source": {
+      "WEARABLE": "स्मार्टवॉच / पहनने वाला डिवाइस (मेडिकल ग्रेड नहीं)",
+      "CLINICAL_DEVICE": "मेडिकल उपकरण",
+      "MANUAL": "आपने खुद डाली",
+      "LAB": "लैब"
+    },
+    "emptyLabsTitle": "अभी लैब रिपोर्ट का कोई रुझान नहीं",
+    "emptyLabsText": "लैब रिपोर्ट अपलोड करें और “AI से वैल्यू पढ़ें” चुनें, ताकि दिखे कि आपके नतीजे समय के साथ कैसे बदल रहे हैं।",
+    "resultCount_one": "{{count}} नतीजा",
+    "resultCount_other": "{{count}} नतीजे",
+    "resultCountWithChange_one": "{{count}} नतीजा · पहले से {{change}}",
+    "resultCountWithChange_other": "{{count}} नतीजे · पहले से {{change}}",
+    "flag": {
+      "HIGH": "सीमा से ज़्यादा",
+      "LOW": "सीमा से कम",
+      "WITHIN_RANGE": "सीमा के अंदर",
+      "NOT_COMPARED": "तुलना नहीं हुई"
+    },
+    "add": {
+      "title": "रीडिंग जोड़ें",
+      "ok": "ठीक है",
+      "save": "रीडिंग सेव करें",
+      "criticalAdvice": "अगर आपकी तबीयत ठीक नहीं लग रही, तो अभी <call108>108</call108> या <call112>112</call112> पर कॉल करें। जिन डॉक्टरों के साथ आप वाइटल्स साझा करते हैं, उन्हें सूचना भेज दी गई है।",
+      "warningAdvice": "5 मिनट आराम करने के बाद रीडिंग दोबारा जाँचें। जिन डॉक्टरों के साथ आप वाइटल्स साझा करते हैं, वे इसे देख सकते हैं।",
+      "measurement": "क्या मापा",
+      "systolic": "ऊपर वाला / सिस्टोलिक (mmHg)",
+      "diastolic": "नीचे वाला / डायस्टोलिक (mmHg)",
+      "value": "वैल्यू ({{unit}})"
+    }
+  },
+  "medicines": {
+    "title": "दवाइयाँ",
+    "description": "आज की खुराकें, रिमाइंडर, और आपने दवा कितनी नियमित ली।",
+    "safety": "रिमाइंडर आपको दवा समय पर लेने में मदद करते हैं। डॉक्टर से बात किए बिना कोई भी दवा कभी बंद न करें और न ही बदलें।",
+    "takenCount_one": "{{count}} ली",
+    "takenCount_other": "{{count}} लीं",
+    "missedCount_one": "{{count}} छूटी",
+    "missedCount_other": "{{count}} छूटीं",
+    "prescribedBadge": "डॉक्टर ने लिखी",
+    "fromTo": "· {{start}} से {{end}} तक",
+    "fromNoEnd": "· {{start}} से, कोई आख़िरी तारीख़ नहीं",
+    "editLabel": "{{name}} बदलें",
+    "deleteLabel": "{{name}} हटाएँ",
+    "pause": "रोकें",
+    "resume": "फिर शुरू करें",
+    "status": {
+      "ACTIVE": "चालू",
+      "PAUSED": "रुकी हुई",
+      "PRESCRIPTION_CANCELLED": "डॉक्टर ने बंद की",
+      "PRESCRIPTION_COMPLETED": "कोर्स पूरा"
+    },
+    "card": {
+      "title": "दवाइयाँ",
+      "emptyTitle": "अभी कोई दवा नहीं",
+      "emptyText": "डॉक्टर की लिखी दवाइयाँ रिमाइंडर के साथ यहाँ दिखेंगी।",
+      "addMedicine": "दवा जोड़ें",
+      "dueNow_one": "{{count}} खुराक अभी लेनी है",
+      "dueNow_other": "{{count}} खुराकें अभी लेनी हैं",
+      "markTaken": "ले ली, दर्ज करें",
+      "nextToday": "अगली: <strong>{{name}}</strong> {{dosage}} आज {{time}} बजे",
+      "nextOnDate": "अगली: <strong>{{name}}</strong> {{dosage}} {{date}} को {{time}} बजे",
+      "noMoreDoses": "आगे कोई खुराक तय नहीं है।",
+      "ofTotalToday_one": "(आज कुल {{count}} खुराक)",
+      "ofTotalToday_other": "(आज कुल {{count}} खुराकें)"
+    },
+    "dose": {
+      "markedTakenAt": "{{time}} बजे ली गई दर्ज हुई",
+      "markTakenLabel": "{{time}} बजे की {{name}} ले ली, दर्ज करें",
+      "skipLabel": "{{time}} बजे की {{name}} छोड़ें",
+      "taken": "ले ली",
+      "skip": "छोड़ें",
+      "undoTaken": "वापस लें: छोड़ी हुई दर्ज करें",
+      "actuallyTaken": "असल में ले ली थी"
+    },
+    "today": {
+      "title": "आज · {{date}}",
+      "emptyTitle": "आज कोई खुराक नहीं",
+      "nextOn": "अगली: {{name}}, {{date}} को {{time}} बजे।",
+      "addToGetReminders": "रिमाइंडर पाने के लिए दवा जोड़ें।",
+      "taken": "ली गईं",
+      "dueNow": "अभी लेनी हैं",
+      "missed": "छूट गईं",
+      "listLabel": "आज की खुराकें"
+    },
+    "form": {
+      "timesOfDay": "दिन में किस समय",
+      "removeTime": "{{time}} हटाएँ",
+      "noTimes": "अभी कोई समय नहीं",
+      "newTime": "नया समय",
+      "addTime": "समय जोड़ें",
+      "prescribed": "यह दवा आपके डॉक्टर ने लिखी है। दवा या खुराक सिर्फ़ आपके डॉक्टर ही बदल सकते हैं।",
+      "prescribedFrequency": "आपके डॉक्टर ने यह दवा \"{{frequency}}\" लेने को लिखी है। दवा या खुराक सिर्फ़ आपके डॉक्टर ही बदल सकते हैं।",
+      "prescribedDuration": "आपके डॉक्टर ने यह दवा \"{{duration}}\" के लिए लिखी है। दवा या खुराक सिर्फ़ आपके डॉक्टर ही बदल सकते हैं।",
+      "prescribedFrequencyDuration": "आपके डॉक्टर ने यह दवा \"{{frequency}}\", \"{{duration}}\" के लिए लिखी है। दवा या खुराक सिर्फ़ आपके डॉक्टर ही बदल सकते हैं।",
+      "editTitle": "{{name}} बदलें",
+      "addTitle": "दवा जोड़ें",
+      "addButton": "दवा जोड़ें",
+      "name": "दवा का नाम",
+      "dose": "खुराक",
+      "doseHint": "जैसे 1 गोली, 500 mg",
+      "instructions": "निर्देश",
+      "instructionsHint": "जैसे खाने के बाद",
+      "lastDay": "आख़िरी दिन (ज़रूरी नहीं)"
+    },
+    "review": {
+      "title": "कृपया यह समय-सारणी जाँच लें",
+      "text": "हम \"{{frequency}}\" / \"{{duration}}\" ठीक से नहीं पढ़ पाए, इसलिए सामान्य समय रख दिया है। इसे बदलकर वैसा कर दें जैसा आपके डॉक्टर ने बताया है।"
+    },
+    "remove": {
+      "title": "{{name}} हटाएँ?",
+      "keep": "रहने दें",
+      "text": "रिमाइंडर बंद हो जाएँगे। पहले ली गई खुराकों का रिकॉर्ड बना रहेगा।"
+    },
+    "list": {
+      "title": "मेरी दवाइयाँ",
+      "emptyTitle": "अभी कोई दवा नहीं",
+      "emptyText": "डॉक्टर की लिखी दवाइयाँ यहाँ अपने-आप दिखेंगी। आप अपनी दवाइयाँ खुद भी जोड़ सकते हैं।"
+    },
+    "upcoming": {
+      "title": "आगे की खुराक",
+      "nextDose": "अगली खुराक",
+      "dateAt": "{{date}}, {{time}} बजे",
+      "moreLater_one": "आज बाद में {{count}} और खुराक है।",
+      "moreLater_other": "आज बाद में {{count}} और खुराकें हैं।",
+      "nothing": "कुछ भी तय नहीं है।"
+    }
+  },
+  "adherence": {
+    "title": "आप कैसा कर रहे हैं",
+    "period": "अवधि",
+    "meterLabel": "{{label}} — समय पर ली गई खुराक",
+    "valueWithDetail": "{{percent}}, {{detail}}",
+    "noneDue": "इस अवधि में अभी कोई खुराक लेनी नहीं थी।",
+    "overall": "तय खुराकें ली गईं ({{due}} में से {{taken}}; {{skipped}} छोड़ीं, {{missed}} छूटीं)",
+    "byMedicine": "हर दवा के हिसाब से",
+    "takenOfDue": "{{due}} में से {{taken}} ली गईं",
+    "dayByDay": "दिन-ब-दिन",
+    "ofDue": "{{due}} में से {{taken}}"
+  },
+  "actingFor": {
+    "switchPerson": "व्यक्ति बदलें",
+    "myself": "मैं खुद",
+    "backToMe": "अपने खाते पर लौटें",
+    "title": "आप {{name}} की ओर से काम कर रहे हैं",
+    "ownOnlyHint": "इस पेज की परिवार वाली सेटिंग हमेशा आपकी अपनी होती हैं।",
+    "hint": "इन पेजों पर बुकिंग, रिपोर्ट, वाइटल्स, दवाइयाँ और SOS उनके लिए हैं, आपके लिए नहीं।"
+  },
+  "family": {
+    "title": "परिवार और देखभाल करने वाले",
+    "description": "अपनी सेहत की जानकारी परिवार के साथ साझा करें, जो आपके साथ अपनी जानकारी साझा करते हैं उनका ध्यान रखें, और माता-पिता या बच्चों की देखभाल संभालें।",
+    "actingAlert": {
+      "title": "यह पेज हमेशा आपके बारे में है",
+      "text": "यहाँ के देखभाल करने वाले और निमंत्रण आपके अपने हैं, भले ही आप अभी {{name}} की ओर से काम कर रहे हों।"
+    },
+    "youAreTheir": "इनसे आपका रिश्ता: {{relationship}}",
+    "callPerson": "{{name}} को कॉल करें",
+    "theyAreYour": "वे आपके क्या लगते हैं",
+    "invitations": {
+      "title": "आपके लिए निमंत्रण",
+      "asked": "{{name}} चाहते हैं कि आप उनकी देखभाल करने वाले बनें",
+      "askedWithRelationship": "{{name}} चाहते हैं कि आप उनकी देखभाल करने वाले बनें ({{relationship}})",
+      "wouldSee": "आप यह देख पाएँगे:",
+      "forDaysSent_one": "{{count}} दिन के लिए · {{time}} भेजा गया",
+      "forDaysSent_other": "{{count}} दिन के लिए · {{time}} भेजा गया",
+      "untilStoppedSent": "जब तक आप दोनों में से कोई बंद न करे · {{time}} भेजा गया"
+    },
+    "sos": {
+      "active": "SOS चालू है · {{status}}",
+      "handledBy": "{{hospital}} इसे संभाल रहा है। {{time}} भेजा गया।",
+      "findingHospital": "अस्पताल ढूँढा जा रहा है। {{time}} भेजा गया।"
+    },
+    "person": {
+      "healthAlerts": "सेहत की चेतावनियाँ",
+      "openAlerts_one": "{{count}} खुली",
+      "openAlerts_other": "{{count}} खुली",
+      "medicinesToday": "आज की दवाइयाँ",
+      "takenOfTotal": "{{total}} में से {{taken}} ली गईं",
+      "noneScheduled": "कोई तय नहीं",
+      "seeDetails": "पूरी जानकारी देखें"
+    },
+    "people": {
+      "title": "जिनकी आप देखभाल करते हैं",
+      "emptyTitle": "अभी कोई नहीं",
+      "emptyText": "जब परिवार का कोई सदस्य आपको अपनी देखभाल के लिए बुलाए और आप स्वीकार करें, तो वे यहाँ दिखेंगे।"
+    },
+    "dependants": {
+      "title": "परिवार के सदस्य जिनकी जानकारी आप संभालते हैं",
+      "emptyTitle": "परिवार का कोई सदस्य नहीं जोड़ा गया",
+      "emptyText": "ऐप इस्तेमाल न करने वाले माता-पिता या बच्चे को जोड़ें, और उनकी देखभाल अपने खाते से संभालें।",
+      "addTitle": "परिवार का सदस्य जोड़ें",
+      "addIntro": "ऐसे व्यक्ति के लिए जिसके पास अपना फ़ोन नहीं है, जैसे बुज़ुर्ग माता-पिता या बच्चा। आप उनका हेल्थ रिकॉर्ड संभालेंगे और उनके लिए अपॉइंटमेंट बुक कर सकेंगे, रिपोर्ट अपलोड कर सकेंगे, वाइटल्स और दवाइयाँ दर्ज कर सकेंगे, या SOS भेज सकेंगे।",
+      "fullName": "पूरा नाम",
+      "dateOfBirth": "जन्म तिथि",
+      "gender": "लिंग",
+      "genderNotSpecified": "नहीं बताया",
+      "bloodGroup": "ब्लड ग्रुप",
+      "bloodGroupUnknown": "पता नहीं",
+      "allergies": "एलर्जी",
+      "allergiesHint": "कॉमा (,) लगाकर अलग करें",
+      "born": "जन्म {{date}}",
+      "stopActing": "उनकी ओर से काम करना बंद करें",
+      "actFor": "{{name}} की ओर से काम करें"
+    },
+    "invite": {
+      "title": "देखभाल करने वाले को बुलाएँ",
+      "send": "निमंत्रण भेजें",
+      "intro": "वे इसी ईमेल से Arogya Mitra में साइन इन करेंगे (या मरीज़ के रूप में साइन अप करेंगे) और निमंत्रण स्वीकार करेंगे। आप कभी भी साझा करना बंद कर सकते हैं, और वे जब भी आपकी जानकारी देखेंगे, वह आपके एक्सेस लॉग में दिखेगा।",
+      "email": "उनका ईमेल",
+      "whatTheyCanSee": "वे क्या देख सकते हैं",
+      "howLong": "कितने समय के लिए"
+    },
+    "duration": {
+      "30": "30 दिन",
+      "90": "3 महीने",
+      "365": "1 साल",
+      "untilStopped": "जब तक मैं बंद न करूँ"
+    },
+    "caregivers": {
+      "title": "आपके देखभाल करने वाले",
+      "invite": "बुलाएँ",
+      "emptyTitle": "अभी कोई देखभाल करने वाला नहीं",
+      "emptyText": "परिवार के किसी सदस्य को बुलाएँ ताकि उन्हें आपकी SOS सूचनाएँ मिलें, वे आपके वाइटल्स देख सकें या दवाइयों में मदद कर सकें।",
+      "invitationSentTo": "{{email}} को निमंत्रण भेजा गया",
+      "until": "{{date}} तक",
+      "untilYouStop": "जब तक आप बंद न करें",
+      "cancelInvitation": "निमंत्रण रद्द करें",
+      "stopSharing": "साझा करना बंद करें",
+      "past_one": "पुराने ({{count}})",
+      "past_other": "पुराने ({{count}})"
+    },
+    "stop": {
+      "title": "साझा करना बंद करें?",
+      "keep": "जारी रखें",
+      "confirm": "अभी बंद करें",
+      "text": "{{name}} तुरंत आपकी जानकारी देखना और आपकी सूचनाएँ पाना बंद कर देंगे।"
+    }
+  },
+  "person": {
+    "backToFamily": "परिवार",
+    "youAreTheir": "इनसे आपका रिश्ता: {{relationship}}।",
+    "sectionsLabel": "हिस्से",
+    "section": {
+      "overview": "सारांश",
+      "vitals": "वाइटल्स",
+      "alerts": "चेतावनियाँ",
+      "medications": "दवाइयाँ",
+      "appointments": "अपॉइंटमेंट",
+      "emergencies": "SOS"
+    },
+    "notShared": {
+      "title": "आपके साथ साझा नहीं",
+      "text": "यह व्यक्ति अब अपनी सेहत की जानकारी आपके साथ साझा नहीं कर रहा है।"
+    },
+    "vitals": {
+      "empty": "पिछले 30 दिनों में कोई रीडिंग नहीं",
+      "latest": "सबसे नई {{value}}, {{time}}",
+      "wearableNote": "स्मार्टवॉच जैसे आम डिवाइस की रीडिंग मेडिकल ग्रेड की नहीं होती।"
+    },
+    "alerts": {
+      "empty": "सेहत की कोई चेतावनी नहीं",
+      "open": "खुली",
+      "reviewed": "डॉक्टर ने देख ली"
+    },
+    "medicines": {
+      "today": "आज",
+      "noDosesToday": "आज कोई खुराक नहीं।",
+      "last30Days": "पिछले 30 दिन"
+    },
+    "appointments": {
+      "empty": "कोई अपॉइंटमेंट नहीं",
+      "doctor": "डॉक्टर"
+    },
+    "sos": {
+      "empty": "कोई SOS नहीं भेजा गया",
+      "typeEmergency": "इमरजेंसी: {{type}}",
+      "raisedBy": "{{name}} ने भेजा",
+      "raised": "{{time}} भेजा गया",
+      "callHospital": "अस्पताल को कॉल करें"
+    },
+    "overview": {
+      "sharedTitle": "वे आपके साथ क्या साझा करते हैं",
+      "sharedUntil": "{{date}} तक। आप जब भी देखते हैं, वह उनके एक्सेस लॉग में दिखता है।",
+      "sharedUntilStopped": "जब तक वे साझा करना बंद न करें। आप जब भी देखते हैं, वह उनके एक्सेस लॉग में दिखता है।",
+      "latestReadings": "सबसे नई रीडिंग",
+      "dosesSummary_one": "{{count}} में से {{taken}} खुराक ली गई, {{missed}} छूटी।",
+      "dosesSummary_other": "{{count}} में से {{taken}} खुराकें ली गईं, {{missed}} छूटीं।",
+      "noDosesToday": "आज कोई खुराक तय नहीं है।",
+      "nextDose": "अगली: {{name}}, {{time}} बजे।"
+    }
+  }
+}

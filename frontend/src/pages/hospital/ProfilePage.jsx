@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Building2, LocateFixed, Plus, ShieldAlert, ShieldCheck, ShieldX, Trash2, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import "./hospital.css";
 import { api } from "../../lib/api";
 import { formatDate } from "../../lib/format";
+import { dayLabel } from "../../lib/labels";
 import {
     Alert,
     Button,
@@ -21,6 +23,8 @@ import { PROFILE_KEY, getDevicePosition, realCoordinates, useHospitalProfile } f
 
 const HOSPITAL_TYPES = ["GOVERNMENT", "PRIVATE", "MULTISPECIALTY", "SPECIALTY", "CLINIC"];
 const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+// Suggestions are saved as typed into the hospital's profile (stored data
+// shown to every patient), so they stay in English like other stored values.
 const SPECIALIZATION_IDEAS = ["Emergency Medicine", "Cardiology", "Neurology", "Orthopaedics", "Paediatrics", "General Medicine"];
 const FACILITY_IDEAS = ["24x7 ER", "ICU", "Trauma Centre", "Blood Bank", "Pharmacy", "Cath Lab", "CT Scan"];
 
@@ -50,11 +54,11 @@ const toForm = (hospital) => {
 };
 
 // Client-side checks that mirror the API, so mistakes show before saving.
-const validate = (form) => {
+const validate = (form, t) => {
     const errors = {};
-    if (form.hospitalName.trim().length < 2) errors.hospitalName = "Hospital name is required";
-    if (form.registrationNumber.trim().length < 2) errors.registrationNumber = "Registration number is required";
-    if (form.hfrId.trim() && !/^IN\d{10}$/i.test(form.hfrId.trim())) errors.hfrId = "HFR ID is IN followed by 10 digits, e.g. IN2910000123";
+    if (form.hospitalName.trim().length < 2) errors.hospitalName = t("profile.errors.hospitalNameRequired");
+    if (form.registrationNumber.trim().length < 2) errors.registrationNumber = t("profile.errors.registrationRequired");
+    if (form.hfrId.trim() && !/^IN\d{10}$/i.test(form.hfrId.trim())) errors.hfrId = t("profile.errors.hfrInvalid");
 
     const hasLat = form.latitude.trim() !== "";
     const hasLng = form.longitude.trim() !== "";
@@ -62,14 +66,14 @@ const validate = (form) => {
     const lng = Number(form.longitude);
 
     if (hasLat || hasLng) {
-        if (!hasLat || Number.isNaN(lat) || lat < -90 || lat > 90) errors.latitude = "Latitude must be between -90 and 90";
-        if (!hasLng || Number.isNaN(lng) || lng < -180 || lng > 180) errors.longitude = "Longitude must be between -180 and 180";
+        if (!hasLat || Number.isNaN(lat) || lat < -90 || lat > 90) errors.latitude = t("profile.errors.latitudeRange");
+        if (!hasLng || Number.isNaN(lng) || lng < -180 || lng > 180) errors.longitude = t("profile.errors.longitudeRange");
     } else if (form.emergencyAvailable) {
-        errors.location = "Emergency routing needs your hospital's location";
+        errors.location = t("profile.errors.locationRequired");
     }
 
     form.operatingHours.forEach((h, i) => {
-        if (!h.openTime || !h.closeTime) errors[`operatingHours.${i}.time`] = "Open and close times are required";
+        if (!h.openTime || !h.closeTime) errors[`operatingHours.${i}.time`] = t("profile.errors.hoursRequired");
     });
 
     return errors;
@@ -106,9 +110,10 @@ const toBody = (form) => {
     return body;
 };
 
-const ChipsInput = ({ label, values, onChange, ideas, error }) => {
+const ChipsInput = ({ name, label, values, onChange, ideas, error }) => {
+    const { t } = useTranslation("hospital");
     const [draft, setDraft] = useState("");
-    const inputId = `chips-${label.replace(/\W/g, "")}`;
+    const inputId = `chips-${name}`;
 
     const add = (value) => {
         const clean = value.trim();
@@ -126,7 +131,11 @@ const ChipsInput = ({ label, values, onChange, ideas, error }) => {
                     {values.map((value) => (
                         <li key={value} className="chip">
                             {value}
-                            <button type="button" aria-label={`Remove ${value}`} onClick={() => onChange(values.filter((v) => v !== value))}>
+                            <button
+                                type="button"
+                                aria-label={t("profile.chips.removeItem", { item: value })}
+                                onClick={() => onChange(values.filter((v) => v !== value))}
+                            >
                                 <X size={14} />
                             </button>
                         </li>
@@ -138,7 +147,7 @@ const ChipsInput = ({ label, values, onChange, ideas, error }) => {
                     id={inputId}
                     className="input"
                     value={draft}
-                    placeholder="Type and press Enter"
+                    placeholder={t("profile.chips.placeholder")}
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === ",") {
@@ -148,12 +157,12 @@ const ChipsInput = ({ label, values, onChange, ideas, error }) => {
                     }}
                 />
                 <Button variant="secondary" onClick={() => add(draft)} disabled={!draft.trim()}>
-                    Add
+                    {t("common:actions.add")}
                 </Button>
             </div>
             {unused.length > 0 && (
                 <div className="row" style={{ gap: "var(--space-2)" }}>
-                    <span className="subtle">Suggestions:</span>
+                    <span className="subtle">{t("profile.chips.suggestions")}</span>
                     {unused.map((idea) => (
                         <Button key={idea} variant="ghost" size="sm" onClick={() => add(idea)}>
                             <Plus size={14} aria-hidden /> {idea}
@@ -166,20 +175,28 @@ const ChipsInput = ({ label, values, onChange, ideas, error }) => {
     );
 };
 
+const VERIFICATION = {
+    VERIFIED: { tone: "success", icon: ShieldCheck, titleKey: "profile.verification.verifiedTitle", textKey: "profile.verification.verifiedText" },
+    PENDING: { tone: "warning", icon: ShieldAlert, titleKey: "profile.verification.pendingTitle", textKey: "profile.verification.pendingText" },
+    REJECTED: { tone: "danger", icon: ShieldX, titleKey: "profile.verification.rejectedTitle", textKey: "profile.verification.rejectedText" },
+};
+
 const VerificationCard = ({ hospital }) => {
+    const { t } = useTranslation("hospital");
     const status = hospital.verificationStatus || (hospital.isVerified ? "VERIFIED" : "PENDING");
-    const config = {
-        VERIFIED: { tone: "success", icon: ShieldCheck, title: "Verified", text: `Verified on ${formatDate(hospital.verifiedAt)}. Your hospital receives SOS requests and appears to patients.` },
-        PENDING: { tone: "warning", icon: ShieldAlert, title: "Verification pending", text: "An Arogya Mitra admin is checking your registration. Until then you won't receive emergencies or appear in search." },
-        REJECTED: { tone: "danger", icon: ShieldX, title: "Verification rejected", text: "Fix the details below and save. Contact Arogya Mitra support if you think this is a mistake." },
-    }[status] || {};
+    const config = VERIFICATION[status] || {};
 
     return (
-        <Alert tone={config.tone} icon={config.icon} title={config.title}>
-            {config.text}
+        <Alert tone={config.tone} icon={config.icon} title={config.titleKey ? t(config.titleKey) : undefined}>
+            {config.textKey && t(config.textKey, { date: formatDate(hospital.verifiedAt) })}
             {hospital.verificationNote && (
                 <div style={{ marginTop: 4 }}>
-                    <strong>Note:</strong> {hospital.verificationNote}
+                    <Trans
+                        t={t}
+                        i18nKey="profile.verification.note"
+                        values={{ note: hospital.verificationNote }}
+                        components={{ strong: <strong /> }}
+                    />
                 </div>
             )}
         </Alert>
@@ -187,6 +204,7 @@ const VerificationCard = ({ hospital }) => {
 };
 
 const ProfileForm = ({ hospital }) => {
+    const { t } = useTranslation("hospital");
     const queryClient = useQueryClient();
     const isNew = !hospital;
     const [form, setForm] = useState(() => toForm(hospital));
@@ -223,7 +241,7 @@ const ProfileForm = ({ hospital }) => {
         setLocating(true);
         setLocateError("");
         try {
-            const [lng, lat] = await getDevicePosition();
+            const [lng, lat] = await getDevicePosition(t);
             setForm((f) => ({ ...f, latitude: lat.toFixed(6), longitude: lng.toFixed(6) }));
             setSaved(false);
         } catch (error) {
@@ -235,7 +253,7 @@ const ProfileForm = ({ hospital }) => {
 
     const submit = (e) => {
         e?.preventDefault();
-        const found = validate(form);
+        const found = validate(form, t);
         setClientErrors(found);
         if (Object.keys(found).length > 0) return;
 
@@ -248,80 +266,96 @@ const ProfileForm = ({ hospital }) => {
 
     const hours = form.operatingHours;
     const setHours = (next) => setValue("operatingHours", next);
+    const typeOptions = HOSPITAL_TYPES.map((value) => ({ value, label: t(`profile.hospitalTypes.${value}`) }));
+    const dayOptions = DAYS.map((value) => ({ value, label: dayLabel(value) }));
 
     return (
         <form className="stack" onSubmit={submit} noValidate>
-            <Card title="Hospital details">
+            <Card title={t("profile.details.title")}>
                 <div className="stack">
                     <div className="grid-2">
-                        <TextField label="Hospital name" value={form.hospitalName} onChange={set("hospitalName")} error={errors.hospitalName} required />
                         <TextField
-                            label="Registration number"
+                            label={t("profile.details.hospitalName")}
+                            value={form.hospitalName}
+                            onChange={set("hospitalName")}
+                            error={errors.hospitalName}
+                            required
+                        />
+                        <TextField
+                            label={t("profile.details.registrationNumber")}
                             value={form.registrationNumber}
                             onChange={set("registrationNumber")}
                             error={errors.registrationNumber}
                             hint={
                                 registrationChanged
-                                    ? "Changing this resets verification: you'll stop receiving emergencies until re-approved."
-                                    : "As issued by the state health authority."
+                                    ? t("profile.details.registrationHintChanged")
+                                    : t("profile.details.registrationHint")
                             }
                             required
                         />
                         <TextField
-                            label="HFR ID (optional)"
+                            label={t("profile.details.hfrId")}
                             value={form.hfrId}
                             onChange={set("hfrId")}
                             error={errors.hfrId}
-                            placeholder="IN2910000123"
-                            hint="Your ABDM Health Facility Registry ID."
+                            placeholder={t("profile.details.hfrIdPlaceholder")}
+                            hint={t("profile.details.hfrIdHint")}
                             autoComplete="off"
                         />
-                        <Select label="Type" options={HOSPITAL_TYPES} value={form.hospitalType} onChange={set("hospitalType")} error={errors.hospitalType} />
-                        <TextField label="Phone" type="tel" value={form.phone} onChange={set("phone")} error={errors.phone} />
-                        <TextField label="Email" type="email" value={form.email} onChange={set("email")} error={errors.email} />
-                        <TextField label="Website" type="url" value={form.website} onChange={set("website")} error={errors.website} />
+                        <Select
+                            label={t("profile.details.type")}
+                            options={typeOptions}
+                            value={form.hospitalType}
+                            onChange={set("hospitalType")}
+                            error={errors.hospitalType}
+                        />
+                        <TextField label={t("profile.details.phone")} type="tel" value={form.phone} onChange={set("phone")} error={errors.phone} />
+                        <TextField label={t("profile.details.email")} type="email" value={form.email} onChange={set("email")} error={errors.email} />
+                        <TextField label={t("profile.details.website")} type="url" value={form.website} onChange={set("website")} error={errors.website} />
                     </div>
                     {registrationChanged && (
-                        <Alert tone="warning" icon={ShieldAlert} title="Registration number changed">
-                            Saving will reset your verification to Pending. Patients won&apos;t be able to send you SOS
-                            requests until an admin approves it again.
+                        <Alert tone="warning" icon={ShieldAlert} title={t("profile.details.registrationChangedTitle")}>
+                            {t("profile.details.registrationChangedBody")}
                         </Alert>
                     )}
-                    <TextArea label="Description" maxLength={1000} value={form.description} onChange={set("description")} error={errors.description} />
+                    <TextArea
+                        label={t("profile.details.description")}
+                        maxLength={1000}
+                        value={form.description}
+                        onChange={set("description")}
+                        error={errors.description}
+                    />
                 </div>
             </Card>
 
-            <Card title="Address and location">
+            <Card title={t("profile.address.title")}>
                 <div className="stack">
                     <div className="grid-2">
-                        <TextField label="Street" value={form.street} onChange={set("street")} />
-                        <TextField label="City" value={form.city} onChange={set("city")} />
-                        <TextField label="State" value={form.state} onChange={set("state")} />
-                        <TextField label="PIN code" inputMode="numeric" value={form.postalCode} onChange={set("postalCode")} />
-                        <TextField label="Country" value={form.country} onChange={set("country")} />
+                        <TextField label={t("profile.address.street")} value={form.street} onChange={set("street")} />
+                        <TextField label={t("profile.address.city")} value={form.city} onChange={set("city")} />
+                        <TextField label={t("profile.address.state")} value={form.state} onChange={set("state")} />
+                        <TextField label={t("profile.address.postalCode")} inputMode="numeric" value={form.postalCode} onChange={set("postalCode")} />
+                        <TextField label={t("profile.address.country")} value={form.country} onChange={set("country")} />
                     </div>
                     <div className="stack-sm">
-                        <strong>Map location</strong>
-                        <p className="subtle">
-                            Used to route nearby SOS requests to you. Capture it from a device inside the hospital, or
-                            enter the coordinates.
-                        </p>
+                        <strong>{t("profile.address.mapLocation")}</strong>
+                        <p className="subtle">{t("profile.address.mapHint")}</p>
                         <div>
                             <Button variant="secondary" onClick={captureLocation} loading={locating}>
-                                <LocateFixed size={18} aria-hidden /> Use this device&apos;s location
+                                <LocateFixed size={18} aria-hidden /> {t("profile.address.useDeviceLocation")}
                             </Button>
                         </div>
                         {locateError && <p role="alert" style={{ color: "var(--danger-600)" }}>{locateError}</p>}
                         <div className="grid-2">
-                            <TextField label="Latitude" inputMode="decimal" placeholder="17.4126" value={form.latitude} onChange={set("latitude")} error={errors.latitude} />
-                            <TextField label="Longitude" inputMode="decimal" placeholder="78.4483" value={form.longitude} onChange={set("longitude")} error={errors.longitude} />
+                            <TextField label={t("profile.address.latitude")} inputMode="decimal" placeholder="17.4126" value={form.latitude} onChange={set("latitude")} error={errors.latitude} />
+                            <TextField label={t("profile.address.longitude")} inputMode="decimal" placeholder="78.4483" value={form.longitude} onChange={set("longitude")} error={errors.longitude} />
                         </div>
                         {errors.location && <p role="alert" style={{ color: "var(--danger-600)", fontWeight: 600 }}>{errors.location}</p>}
                     </div>
                 </div>
             </Card>
 
-            <Card title="Emergency and services">
+            <Card title={t("profile.services.title")}>
                 <div className="stack">
                     <label className="switch-row">
                         <input
@@ -330,22 +364,21 @@ const ProfileForm = ({ hospital }) => {
                             onChange={(e) => setValue("emergencyAvailable", e.target.checked)}
                         />
                         <span className="stack-sm" style={{ gap: 2 }}>
-                            <strong>Accept emergency (SOS) requests</strong>
-                            <span className="subtle">
-                                Patients nearby can be routed to you. Keep the Emergency console open and staffed while
-                                this is on.
-                            </span>
+                            <strong>{t("profile.services.acceptSos")}</strong>
+                            <span className="subtle">{t("profile.services.acceptSosHint")}</span>
                         </span>
                     </label>
                     <ChipsInput
-                        label="Specializations"
+                        name="specializations"
+                        label={t("profile.services.specializations")}
                         values={form.specializations}
                         onChange={(v) => setValue("specializations", v)}
                         ideas={SPECIALIZATION_IDEAS}
                         error={errors.specializations}
                     />
                     <ChipsInput
-                        label="Facilities"
+                        name="facilities"
+                        label={t("profile.services.facilities")}
                         values={form.facilities}
                         onChange={(v) => setValue("facilities", v)}
                         ideas={FACILITY_IDEAS}
@@ -355,7 +388,7 @@ const ProfileForm = ({ hospital }) => {
             </Card>
 
             <Card
-                title="Operating hours"
+                title={t("profile.hours.title")}
                 actions={
                     hours.length < DAYS.length && (
                         <Button
@@ -366,39 +399,43 @@ const ProfileForm = ({ hospital }) => {
                                 setHours([...hours, { day, openTime: "09:00", closeTime: "18:00" }]);
                             }}
                         >
-                            <Plus size={16} aria-hidden /> Add day
+                            <Plus size={16} aria-hidden /> {t("profile.hours.addDay")}
                         </Button>
                     )
                 }
             >
                 {hours.length === 0 ? (
-                    <p className="subtle">No hours listed. Add the days your OPD is open.</p>
+                    <p className="subtle">{t("profile.hours.empty")}</p>
                 ) : (
                     <div className="stack-sm">
                         {hours.map((h, i) => (
                             <div key={i} className="stack-sm" style={{ borderBottom: "1px solid var(--border)", paddingBottom: "var(--space-3)" }}>
                                 <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", alignItems: "end" }}>
                                     <Select
-                                        label="Day"
-                                        options={DAYS}
+                                        label={t("profile.hours.day")}
+                                        options={dayOptions}
                                         value={h.day}
                                         onChange={(e) => setHours(hours.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))}
                                         error={errors[`operatingHours.${i}.day`]}
                                     />
                                     <TextField
-                                        label="Opens"
+                                        label={t("profile.hours.opens")}
                                         type="time"
                                         value={h.openTime}
                                         onChange={(e) => setHours(hours.map((x, j) => (j === i ? { ...x, openTime: e.target.value } : x)))}
                                     />
                                     <TextField
-                                        label="Closes"
+                                        label={t("profile.hours.closes")}
                                         type="time"
                                         value={h.closeTime}
                                         onChange={(e) => setHours(hours.map((x, j) => (j === i ? { ...x, closeTime: e.target.value } : x)))}
                                     />
-                                    <Button variant="ghost" onClick={() => setHours(hours.filter((_, j) => j !== i))} aria-label={`Remove ${h.day}`}>
-                                        <Trash2 size={18} aria-hidden /> Remove
+                                    <Button
+                                        variant="ghost"
+                                        onClick={() => setHours(hours.filter((_, j) => j !== i))}
+                                        aria-label={t("profile.hours.removeDay", { day: dayLabel(h.day) })}
+                                    >
+                                        <Trash2 size={18} aria-hidden /> {t("common:actions.remove")}
                                     </Button>
                                 </div>
                                 {errors[`operatingHours.${i}.time`] && (
@@ -414,35 +451,36 @@ const ProfileForm = ({ hospital }) => {
 
             <div aria-live="polite" className="stack-sm">
                 {Object.keys(clientErrors).length > 0 && (
-                    <Alert tone="danger" title="Check the highlighted fields before saving" />
+                    <Alert tone="danger" title={t("profile.save.checkFields")} />
                 )}
                 {save.error && (
-                    <Alert tone="danger" title="Couldn't save">
+                    <Alert tone="danger" title={t("profile.save.failed")}>
                         {save.error.message}
-                        {Object.keys(save.error.errors || {}).length > 0 && " See the highlighted fields."}
+                        {Object.keys(save.error.errors || {}).length > 0 && ` ${t("profile.save.seeHighlighted")}`}
                     </Alert>
                 )}
-                {saved && !save.isPending && <Alert tone="success" title={isNew ? "Profile created" : "Changes saved"} />}
+                {saved && !save.isPending && (
+                    <Alert tone="success" title={isNew ? t("profile.save.created") : t("profile.save.saved")} />
+                )}
             </div>
 
             <div className="row" style={{ justifyContent: "flex-end" }}>
                 <Button type="submit" size="lg" loading={save.isPending}>
-                    {isNew ? "Create profile" : "Save changes"}
+                    {isNew ? t("profile.save.create") : t("common:actions.saveChanges")}
                 </Button>
             </div>
 
             {confirmRegChange && (
                 <ConfirmDialog
-                    title="Change registration number?"
-                    confirmLabel="Save and re-verify"
+                    title={t("profile.regConfirm.title")}
+                    confirmLabel={t("profile.regConfirm.confirm")}
                     pending={save.isPending}
                     error={save.error}
                     onConfirm={() => save.mutate(toBody(form))}
                     onClose={() => setConfirmRegChange(false)}
                 >
                     <p>
-                        Your hospital will go back to <strong>Pending verification</strong>. Until an admin approves it,
-                        you won&apos;t receive SOS requests, appear in search, or be able to verify doctors.
+                        <Trans t={t} i18nKey="profile.regConfirm.body" components={{ strong: <strong /> }} />
                     </p>
                 </ConfirmDialog>
             )}
@@ -451,25 +489,22 @@ const ProfileForm = ({ hospital }) => {
 };
 
 export const ProfilePage = () => {
+    const { t } = useTranslation("hospital");
     const profile = useHospitalProfile();
     const missing = profile.error?.status === 404;
 
     return (
         <div className="stack hospital-page">
-            <PageHeader
-                title="Hospital profile"
-                description="What patients and the Arogya Mitra team see about your hospital."
-            />
+            <PageHeader title={t("profile.title")} description={t("profile.description")} />
             {profile.isPending ? (
-                <Spinner />
+                <Spinner label={t("common:state.loading")} />
             ) : profile.isError && !missing ? (
                 <ErrorState error={profile.error} onRetry={() => profile.refetch()} />
             ) : (
                 <>
                     {missing ? (
-                        <Alert tone="info" icon={Building2} title="Create your hospital profile">
-                            After you save, an Arogya Mitra admin verifies your registration. Verified hospitals receive
-                            SOS requests and appear to patients.
+                        <Alert tone="info" icon={Building2} title={t("profile.createTitle")}>
+                            {t("profile.createBody")}
                         </Alert>
                     ) : (
                         <VerificationCard hospital={profile.data} />

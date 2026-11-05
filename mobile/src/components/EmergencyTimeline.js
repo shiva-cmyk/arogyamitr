@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
 import { TIMELINE_STEPS } from "../lib/emergency";
@@ -6,15 +7,21 @@ import { formatTime } from "../lib/format";
 import { colors, space } from "../theme";
 
 export const EmergencyTimeline = ({ emergency }) => {
+    const { t } = useTranslation("sos");
     const currentIndex = TIMELINE_STEPS.findIndex((step) => step.status === emergency.status);
 
     return (
-        <View accessibilityRole="list" accessibilityLabel="Emergency progress">
+        <View accessibilityRole="list" accessibilityLabel={t("timeline.label")}>
             {TIMELINE_STEPS.map((step, index) => {
                 const timestamp = emergency[step.timestamp];
                 const done = Boolean(timestamp) || index < currentIndex;
                 const current = index === currentIndex;
-                const label = `${step.label}${done ? `, done${timestamp ? ` at ${formatTime(timestamp)}` : ""}` : current ? ", current step" : ", pending"}`;
+                const stepLabel = t(`timeline.steps.${step.status}`);
+                let label;
+                if (done && timestamp) label = t("timeline.stepDoneAt", { step: stepLabel, time: formatTime(timestamp) });
+                else if (done) label = t("timeline.stepDone", { step: stepLabel });
+                else if (current) label = t("timeline.stepCurrent", { step: stepLabel });
+                else label = t("timeline.stepPending", { step: stepLabel });
 
                 return (
                     <View key={step.status} style={styles.step} accessible accessibilityLabel={label}>
@@ -22,7 +29,7 @@ export const EmergencyTimeline = ({ emergency }) => {
                             {done ? <Ionicons name="checkmark" size={16} color={colors.surface} /> : null}
                         </View>
                         <View style={{ flex: 1 }}>
-                            <Text style={[styles.label, !done && !current && styles.pending]}>{step.label}</Text>
+                            <Text style={[styles.label, !done && !current && styles.pending]}>{stepLabel}</Text>
                             {timestamp ? <Text style={styles.time}>{formatTime(timestamp)}</Text> : null}
                         </View>
                     </View>

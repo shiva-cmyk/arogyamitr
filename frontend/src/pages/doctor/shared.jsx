@@ -2,10 +2,12 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CalendarX2, CheckCircle2, ClipboardPen, FileText, ShieldAlert, UserCog } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { useSocketEvent } from "../../lib/useSocketEvent";
 import { AppointmentConsultActions, ModeBadge } from "../../components/consult/AppointmentConsultActions";
 import { formatDate, formatTime } from "../../lib/format";
+import { roleLabel } from "../../lib/labels";
 import {
     Alert,
     Badge,
@@ -49,18 +51,17 @@ const LiveRefresh = () => {
 
 // Verification status for the signed-in doctor. Renders nothing once verified.
 export const VerificationBanner = ({ profile, compact }) => {
+    const { t } = useTranslation("doctor");
+
     if (profile === null) {
         return (
-            <Alert tone="warning" icon={UserCog} title="Set up your profile to start practising">
+            <Alert tone="warning" icon={UserCog} title={t("verification.setupTitle")}>
                 <div className="stack-sm">
-                    <span>
-                        Patients can find and book you once your profile is created and your hospital
-                        verifies your registration.
-                    </span>
+                    <span>{t("verification.setupBody")}</span>
                     {!compact && (
                         <span>
                             <Link to="/doctor/profile" className="btn btn-primary btn-sm">
-                                Create profile
+                                {t("verification.createProfile")}
                             </Link>
                         </span>
                     )}
@@ -73,15 +74,16 @@ export const VerificationBanner = ({ profile, compact }) => {
 
     if (profile.verificationStatus === "REJECTED") {
         return (
-            <Alert tone="danger" icon={ShieldAlert} title="Verification was not approved">
+            <Alert tone="danger" icon={ShieldAlert} title={t("verification.rejectedTitle")}>
                 <div className="stack-sm">
                     <span>
-                        You can't receive bookings or write prescriptions.
-                        {profile.verificationNote ? ` Reviewer's note: “${profile.verificationNote}”` : ""}
+                        {profile.verificationNote
+                            ? t("verification.rejectedBodyWithNote", { note: profile.verificationNote })
+                            : t("verification.rejectedBody")}
                     </span>
                     <span>
                         <Link to="/doctor/profile" className="btn btn-secondary btn-sm">
-                            Review profile
+                            {t("verification.reviewProfile")}
                         </Link>
                     </span>
                 </div>
@@ -90,10 +92,10 @@ export const VerificationBanner = ({ profile, compact }) => {
     }
 
     return (
-        <Alert tone="warning" icon={AlertTriangle} title="Verification pending">
-            Your hospital is reviewing your licence. Until then patients can't book you and you
-            can't write prescriptions.
-            {profile.verificationNote ? ` Note: ${profile.verificationNote}` : ""}
+        <Alert tone="warning" icon={AlertTriangle} title={t("verification.pendingTitle")}>
+            {profile.verificationNote
+                ? t("verification.pendingBodyWithNote", { note: profile.verificationNote })
+                : t("verification.pendingBody")}
         </Alert>
     );
 };
@@ -101,6 +103,7 @@ export const VerificationBanner = ({ profile, compact }) => {
 // Loads the profile once and only renders the page when it exists, since
 // every doctor endpoint 404s without one.
 export const ProfileGate = ({ children }) => {
+    const { t } = useTranslation("doctor");
     const profile = useProfile();
 
     if (profile.isPending) return <Spinner />;
@@ -111,11 +114,11 @@ export const ProfileGate = ({ children }) => {
             <div className="card">
                 <EmptyState
                     icon={UserCog}
-                    title="Create your profile first"
-                    description="Add your hospital, licence and consultation hours. Your appointments, patients and prescriptions appear here after that."
+                    title={t("profileGate.title")}
+                    description={t("profileGate.description")}
                     action={
                         <Link to="/doctor/profile" className="btn btn-primary">
-                            Create profile
+                            {t("verification.createProfile")}
                         </Link>
                     }
                 />
@@ -131,45 +134,27 @@ export const ProfileGate = ({ children }) => {
     );
 };
 
-export const PatientSummary = ({ patient, name }) => (
-    <div className="stack-sm" style={{ gap: 2, minWidth: 0 }}>
-        <strong>{name || patientName(patient)}</strong>
-        <span className="subtle">{patientFacts(patient).join(" · ") || "No profile details"}</span>
-    </div>
-);
+export const PatientSummary = ({ patient, name }) => {
+    const { t } = useTranslation("doctor");
 
+    return (
+        <div className="stack-sm" style={{ gap: 2, minWidth: 0 }}>
+            <strong>{name || patientName(patient, t)}</strong>
+            <span className="subtle">{patientFacts(patient, t).join(" · ") || t("patient.noProfileDetails")}</span>
+        </div>
+    );
+};
+
+// Text for each dialog lives under doctor:dialog.<key>.*
 const DIALOGS = {
-    REJECTED: {
-        title: "Reject request",
-        button: "Reject request",
-        variant: "danger",
-        field: "reason",
-        label: "Reason for the patient",
-        hint: "Required. The patient sees this, e.g. “Not available that day, please book Thursday.”",
-        required: true,
-    },
-    CANCELLED: {
-        title: "Cancel appointment",
-        button: "Cancel appointment",
-        variant: "danger",
-        field: "reason",
-        label: "Reason for the patient",
-        hint: "Required. The slot is released for other patients.",
-        required: true,
-    },
-    COMPLETED: {
-        title: "Complete consultation",
-        button: "Mark completed",
-        variant: "primary",
-        field: "notes",
-        label: "Consultation notes",
-        hint: "Optional. Findings and advice, saved with the appointment.",
-        required: false,
-    },
+    REJECTED: { key: "reject", variant: "danger", field: "reason", required: true },
+    CANCELLED: { key: "cancel", variant: "danger", field: "reason", required: true },
+    COMPLETED: { key: "complete", variant: "primary", field: "notes", required: false },
 };
 
 // Reject / cancel / complete, with the follow-up prompt to prescribe.
 export const AppointmentDialog = ({ appointment, action, canPrescribe, onClose }) => {
+    const { t } = useTranslation("doctor");
     const config = DIALOGS[action];
     const [text, setText] = useState("");
     const [done, setDone] = useState(false);
@@ -195,31 +180,31 @@ export const AppointmentDialog = ({ appointment, action, canPrescribe, onClose }
     if (done && action === "COMPLETED") {
         return (
             <Modal
-                title="Consultation completed"
+                title={t("dialog.completed.title")}
                 onClose={onClose}
                 footer={
                     <>
                         <Button variant="secondary" onClick={onClose}>
-                            Later
+                            {t("dialog.completed.later")}
                         </Button>
                         {canPrescribe && (
                             <Link
                                 to={`/doctor/prescriptions/new?appointmentId=${appointment._id}`}
                                 className="btn btn-primary"
                             >
-                                <ClipboardPen size={18} aria-hidden /> Write prescription
+                                <ClipboardPen size={18} aria-hidden /> {t("appointment.writePrescription")}
                             </Link>
                         )}
                     </>
                 }
             >
                 <Alert tone="success" icon={CheckCircle2}>
-                    {patientName(appointment.patientId)}'s appointment is marked completed.
+                    {t("dialog.completed.body", { name: patientName(appointment.patientId, t) })}
                 </Alert>
                 {canPrescribe ? (
-                    <p>Write the prescription now while the consultation is fresh?</p>
+                    <p>{t("dialog.completed.prescribeNow")}</p>
                 ) : (
-                    <p className="muted">Prescriptions can be written once your profile is verified.</p>
+                    <p className="muted">{t("dialog.completed.prescribeAfterVerification")}</p>
                 )}
             </Modal>
         );
@@ -229,17 +214,20 @@ export const AppointmentDialog = ({ appointment, action, canPrescribe, onClose }
         mutation.error?.errors?.doctorNotes || mutation.error?.errors?.cancellationReason;
 
     return (
-        <Modal title={config.title} onClose={onClose}>
+        <Modal title={t(`dialog.${config.key}.title`)} onClose={onClose}>
             <form className="stack" onSubmit={submit}>
                 <div className="row-between">
                     <PatientSummary patient={appointment.patientId} />
                     <span className="subtle">
-                        {formatDate(appointment.appointmentDate)}, {formatTime(appointment.appointmentDate)}
+                        {t("appointment.dateTime", {
+                            date: formatDate(appointment.appointmentDate),
+                            time: formatTime(appointment.appointmentDate),
+                        })}
                     </span>
                 </div>
                 <TextArea
-                    label={config.label}
-                    hint={config.hint}
+                    label={t(`dialog.${config.key}.label`)}
+                    hint={t(`dialog.${config.key}.hint`)}
                     value={text}
                     maxLength={action === "COMPLETED" ? 1000 : 500}
                     required={config.required}
@@ -248,11 +236,11 @@ export const AppointmentDialog = ({ appointment, action, canPrescribe, onClose }
                     error={fieldError}
                 />
                 {mutation.error && !fieldError && (
-                    <Alert tone="danger">{mutationMessage(mutation.error)}</Alert>
+                    <Alert tone="danger">{mutationMessage(mutation.error, t)}</Alert>
                 )}
                 <div className="row" style={{ justifyContent: "flex-end" }}>
                     <Button variant="secondary" onClick={onClose}>
-                        Back
+                        {t("common:actions.back")}
                     </Button>
                     <Button
                         type="submit"
@@ -260,7 +248,7 @@ export const AppointmentDialog = ({ appointment, action, canPrescribe, onClose }
                         loading={mutation.isPending}
                         disabled={config.required && !text.trim()}
                     >
-                        {config.button}
+                        {t(`dialog.${config.key}.button`)}
                     </Button>
                 </div>
             </form>
@@ -279,6 +267,7 @@ const AppointmentRow = ({
     onConfirm,
     onAction,
 }) => {
+    const { t } = useTranslation("doctor");
     const { status, patientId: patient } = appointment;
     const patientIdValue = idOf(patient);
 
@@ -296,19 +285,23 @@ const AppointmentRow = ({
                         <ModeBadge appointment={appointment} />
                     </div>
                     <span>
-                        <span className="muted">Reason: </span>
+                        <span className="muted">{t("appointment.reasonLabel")} </span>
                         {appointment.reason}
                     </span>
                     {appointment.notes && (
-                        <span className="subtle">Patient's note: {appointment.notes}</span>
+                        <span className="subtle">{t("appointment.patientNote", { note: appointment.notes })}</span>
                     )}
                     {appointment.doctorNotes && status !== "PENDING" && (
-                        <span className="subtle">Your notes: {appointment.doctorNotes}</span>
+                        <span className="subtle">{t("appointment.yourNotes", { note: appointment.doctorNotes })}</span>
                     )}
                     {appointment.cancellationReason && (
                         <span className="subtle">
-                            {appointment.cancelledBy ? `Cancelled by ${appointment.cancelledBy.toLowerCase()}: ` : "Reason: "}
-                            {appointment.cancellationReason}
+                            {appointment.cancelledBy
+                                ? t("appointment.cancelledBy", {
+                                      who: roleLabel(appointment.cancelledBy),
+                                      reason: appointment.cancellationReason,
+                                  })
+                                : t("appointment.reason", { reason: appointment.cancellationReason })}
                         </span>
                     )}
                 </div>
@@ -318,11 +311,11 @@ const AppointmentRow = ({
                 <AppointmentConsultActions
                     appointment={appointment}
                     callPath={`/doctor/appointments/${appointment._id}/consult`}
-                    otherName={patientName(patient)}
+                    otherName={patientName(patient, t)}
                 />
                 {consented && patientIdValue && (
                     <Link to={`/doctor/patients/${patientIdValue}`} className="btn btn-ghost btn-sm">
-                        <FileText size={16} aria-hidden /> Record
+                        <FileText size={16} aria-hidden /> {t("appointment.record")}
                     </Link>
                 )}
                 {status === "PENDING" && (
@@ -333,35 +326,35 @@ const AppointmentRow = ({
                             disabled={confirming}
                             onClick={() => onAction(appointment, "REJECTED")}
                         >
-                            Reject
+                            {t("common:actions.reject")}
                         </Button>
                         <Button size="sm" loading={confirming} onClick={() => onConfirm(appointment)}>
-                            Confirm
+                            {t("common:actions.confirm")}
                         </Button>
                     </>
                 )}
                 {status === "CONFIRMED" && (
                     <>
                         <Button size="sm" variant="secondary" onClick={() => onAction(appointment, "CANCELLED")}>
-                            Cancel
+                            {t("common:actions.cancel")}
                         </Button>
                         <Button size="sm" onClick={() => onAction(appointment, "COMPLETED")}>
-                            Complete
+                            {t("appointment.complete")}
                         </Button>
                     </>
                 )}
                 {status === "COMPLETED" &&
                     (prescribed ? (
-                        <Badge tone="success">Prescribed</Badge>
+                        <Badge tone="success">{t("appointment.prescribed")}</Badge>
                     ) : canPrescribe ? (
                         <Link
                             to={`/doctor/prescriptions/new?appointmentId=${appointment._id}`}
                             className="btn btn-secondary btn-sm"
                         >
-                            <ClipboardPen size={16} aria-hidden /> Write prescription
+                            <ClipboardPen size={16} aria-hidden /> {t("appointment.writePrescription")}
                         </Link>
                     ) : (
-                        <Badge>No prescription</Badge>
+                        <Badge>{t("appointment.noPrescription")}</Badge>
                     ))}
             </div>
         </li>
@@ -379,6 +372,7 @@ export const AppointmentList = ({
     empty,
     label,
 }) => {
+    const { t } = useTranslation("doctor");
     const [dialog, setDialog] = useState(null);
     const confirm = useAppointmentStatus();
     const closeDialog = useCallback(() => setDialog(null), []);
@@ -387,10 +381,11 @@ export const AppointmentList = ({
     // (e.g. completed from "Upcoming"), so the prescribe prompt still shows.
     return (
         <>
-            {appointments.length === 0 && (empty || <EmptyState icon={CalendarX2} title="Nothing here" />)}
+            {appointments.length === 0 &&
+                (empty || <EmptyState icon={CalendarX2} title={t("appointment.nothingHere")} />)}
             {confirm.error && (
                 <div style={{ marginBottom: "var(--space-3)" }}>
-                    <Alert tone="danger">{mutationMessage(confirm.error)}</Alert>
+                    <Alert tone="danger">{mutationMessage(confirm.error, t)}</Alert>
                 </div>
             )}
             {appointments.length > 0 && (

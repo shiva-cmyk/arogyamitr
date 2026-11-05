@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { endpoints, isProfileMissing } from "../../api";
@@ -9,6 +10,8 @@ import { EmergencyTimeline } from "../../components/EmergencyTimeline";
 import { Banner, Button, Card, Chip, Muted, Screen } from "../../components/ui";
 import {
     applyStatusPayload,
+    CANCEL_REASONS,
+    DEFAULT_CANCEL_REASON,
     EMERGENCY_TYPES,
     etaText,
     findActiveEmergency,
@@ -17,18 +20,12 @@ import {
     statusHeadline,
     TERMINAL,
 } from "../../lib/emergency";
+import { errorMessage } from "../../lib/errors";
 import { formatTime, humanize } from "../../lib/format";
 import { LOCATION_ERRORS, locateForSos } from "../../lib/locate";
 import { useApiData } from "../../lib/useApiData";
 import { socket, useSocketEvent } from "../../realtime/socket";
 import { colors, radius, space, TOUCH } from "../../theme";
-
-const CANCEL_REASONS = [
-    "I'm feeling better",
-    "Pressed SOS by mistake",
-    "Going to hospital by my own transport",
-    "Got help from someone else",
-];
 
 const createEmergency = async (body) => {
     try {
@@ -42,6 +39,7 @@ const createEmergency = async (body) => {
 };
 
 const SosRequest = ({ onCreated }) => {
+    const { t } = useTranslation("sos");
     const [emergencyType, setEmergencyType] = useState("MEDICAL");
     const [description, setDescription] = useState("");
     // idle | locating | sending
@@ -75,80 +73,87 @@ const SosRequest = ({ onCreated }) => {
             onCreated(emergency, position.approximate);
         } catch (error) {
             setPhase("idle");
-            setProblem({ kind: "send", message: error.message });
+            setProblem({ kind: "send", error });
         }
     };
 
     const busy = phase !== "idle";
     const locationProblem = problem && LOCATION_ERRORS[problem.kind];
+    let buttonText = t("request.buttonSos");
+    if (busy) buttonText = t("request.buttonSending");
+    else if (problem) buttonText = t("request.buttonTryAgain");
 
     return (
         <View style={{ gap: space.lg }}>
             <Card>
-                <Muted style={{ textAlign: "center" }}>
-                    Pressing SOS shares your location with the nearest emergency hospital so they can send an
-                    ambulance. If you're in danger right now, also call 108 or 112.
-                </Muted>
+                <Muted style={{ textAlign: "center" }}>{t("request.intro")}</Muted>
                 <Pressable
                     onPress={send}
                     disabled={busy}
                     accessibilityRole="button"
-                    accessibilityLabel={busy ? "Sending SOS" : "Send SOS"}
-                    accessibilityHint="Shares your location and alerts the nearest emergency hospital"
+                    accessibilityLabel={busy ? t("request.sendingLabel") : t("request.sendLabel")}
+                    accessibilityHint={t("request.sendHint")}
                     accessibilityState={{ busy, disabled: busy }}
                     style={({ pressed }) => [styles.sosButton, (pressed || busy) && { opacity: 0.85 }]}
                 >
                     {busy ? <ActivityIndicator color={colors.surface} size="large" /> : <Ionicons name="alert-circle" size={56} color={colors.surface} />}
-                    <Text style={styles.sosLabel}>{phase === "idle" ? (problem ? "TRY AGAIN" : "SOS") : "SENDING"}</Text>
+                    <Text style={styles.sosLabel} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6}>
+                        {buttonText}
+                    </Text>
                 </Pressable>
                 <Text style={styles.status} accessibilityLiveRegion="assertive">
-                    {phase === "locating" && "Finding your location… (allow location if asked)"}
-                    {phase === "sending" && "Sending your SOS to the nearest hospital…"}
-                    {phase === "idle" && !problem && "Press once. Help is alerted immediately."}
+                    {phase === "locating" ? t("request.locating") : null}
+                    {phase === "sending" ? t("request.sending") : null}
+                    {phase === "idle" && !problem ? t("request.pressOnce") : null}
                 </Text>
             </Card>
 
-            {locationProblem ? <Banner tone="danger" title={locationProblem.title}>{locationProblem.body}</Banner> : null}
+            {locationProblem ? (
+                <Banner tone="danger" title={t(locationProblem.titleKey)}>
+                    {t(locationProblem.bodyKey)}
+                </Banner>
+            ) : null}
             {problem?.kind === "send" ? (
-                <Banner tone="danger" title="Your SOS could not be sent">
-                    {`${problem.message} Press Try again, and call 108 or 112 now.`}
+                <Banner tone="danger" title={t("request.sendFailedTitle")}>
+                    {t("request.sendFailedBody", { message: errorMessage(problem.error, t) })}
                 </Banner>
             ) : null}
 
-            <Card title="Tell us more (optional)">
-                <Text style={styles.question}>What's happening?</Text>
-                <View style={styles.chips} accessibilityRole="radiogroup">
+            <Card title={t("request.moreTitle")}>
+                <Text style={styles.question}>{t("request.whatsHappening")}</Text>
+                <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t("request.whatsHappening")}>
                     {EMERGENCY_TYPES.map((type) => (
                         <Chip
-                            key={type.value}
-                            label={type.label}
-                            selected={emergencyType === type.value}
-                            onPress={() => setEmergencyType(type.value)}
+                            key={type}
+                            label={t(`type.${type}`)}
+                            selected={emergencyType === type}
+                            onPress={() => setEmergencyType(type)}
                         />
                     ))}
                 </View>
                 <Text style={styles.question} nativeID="sosDescription">
-                    Anything the ambulance team should know?
+                    {t("request.notesLabel")}
                 </Text>
                 <TextInput
                     value={description}
                     onChangeText={setDescription}
-                    placeholder="e.g. Elderly person, 3rd floor, no lift"
+                    placeholder={t("request.notesPlaceholder")}
                     placeholderTextColor={colors.subtle}
                     maxLength={1000}
                     multiline
                     editable={!busy}
-                    accessibilityLabel="Anything the ambulance team should know"
+                    accessibilityLabel={t("request.notesLabel")}
                     accessibilityLabelledBy="sosDescription"
                     style={styles.input}
                 />
-                <Muted>Choose these before pressing SOS. They're sent with your request.</Muted>
+                <Muted>{t("request.chooseFirst")}</Muted>
             </Card>
         </View>
     );
 };
 
 const LiveTracking = ({ emergency, onUpdate, onEnded, reload }) => {
+    const { t } = useTranslation("sos");
     const id = emergency._id;
     const [connected, setConnected] = useState(socket.connected);
     const [joined, setJoined] = useState("joining");
@@ -205,21 +210,29 @@ const LiveTracking = ({ emergency, onUpdate, onEnded, reload }) => {
         endpoints
             .cancelEmergency(id, reason)
             .then((updated) => onEnded({ ...emergency, ...updated, status: "CANCELLED" }))
-            .catch((error) => Alert.alert("Couldn't cancel", error.message))
+            .catch((error) => Alert.alert(t("cancel.failedTitle"), t("cancel.failedBody", { message: errorMessage(error, t) })))
             .finally(() => setCancelling(false));
     };
 
     // Inline confirmation (Android alerts allow only three buttons).
     const [confirming, setConfirming] = useState(false);
+    // The English reason sent to the server (see CANCEL_REASONS).
     const [reason, setReason] = useState(null);
 
-    const headline = statusHeadline(emergency);
+    const headline = statusHeadline(emergency, t);
     const hospital = typeof emergency.hospitalId === "object" ? emergency.hospitalId : null;
     const ambulance = typeof emergency.ambulanceId === "object" ? emergency.ambulanceId : null;
     const stored = ambulance?.currentLocation?.coordinates;
     const ambulanceCoordinates = liveLocation?.coordinates || (hasCoordinates(stored) ? stored : null);
-    const eta = etaText(emergency, ambulanceCoordinates);
+    const eta = etaText(emergency, ambulanceCoordinates, t);
     const live = connected && joined === "joined";
+
+    let hospitalName = t("tracking.noHospital");
+    if (hospital?.hospitalName) hospitalName = hospital.hospitalName;
+    else if (emergency.hospitalId) hospitalName = t("tracking.hospitalFallback");
+
+    let connectionText = t("tracking.liveOn");
+    if (!live) connectionText = connected ? t("tracking.connecting") : t("tracking.reconnecting");
 
     return (
         <View style={{ gap: space.lg }}>
@@ -227,74 +240,77 @@ const LiveTracking = ({ emergency, onUpdate, onEnded, reload }) => {
                 <Text style={styles.headlineDetail}>{headline.detail}</Text>
                 {eta ? <Text style={styles.eta}>{eta}</Text> : null}
                 <Text style={styles.headlineMeta}>
-                    {humanize(emergency.emergencyType)} · SOS sent at {formatTime(emergency.createdAt)}
+                    {t("tracking.summary", {
+                        type: t(`type.${emergency.emergencyType}`, { defaultValue: humanize(emergency.emergencyType) }),
+                        time: formatTime(emergency.createdAt),
+                    })}
                 </Text>
             </Banner>
 
-            <Card title="Who's helping you">
+            <Card title={t("tracking.whoHelping")}>
                 <View style={{ gap: space.xs }}>
-                    <Text style={styles.strong}>{hospital?.hospitalName || (emergency.hospitalId ? "Hospital" : "No hospital yet")}</Text>
+                    <Text style={styles.strong}>{hospitalName}</Text>
                     {hospital ? (
-                        <Muted>{emergency.status === "REQUESTED" ? "Waiting for them to accept" : "Handling your emergency"}</Muted>
+                        <Muted>{emergency.status === "REQUESTED" ? t("tracking.waitingAccept") : t("tracking.handling")}</Muted>
                     ) : null}
-                    <PhoneLink phone={hospital?.phone} label={`Call hospital (${hospital?.phone})`} />
+                    <PhoneLink phone={hospital?.phone} label={t("call.hospital", { phone: hospital?.phone })} />
                 </View>
                 <View style={{ gap: space.xs }}>
                     {ambulance ? (
                         <>
-                            <Text style={styles.strong}>Ambulance {ambulance.vehicleNumber}</Text>
-                            {ambulance.driverName ? <Muted>Driver: {ambulance.driverName}</Muted> : null}
-                            <PhoneLink phone={ambulance.driverPhone} label={`Call driver (${ambulance.driverPhone})`} />
+                            <Text style={styles.strong}>{t("tracking.ambulance", { vehicle: ambulance.vehicleNumber })}</Text>
+                            {ambulance.driverName ? <Muted>{t("tracking.driver", { name: ambulance.driverName })}</Muted> : null}
+                            <PhoneLink phone={ambulance.driverPhone} label={t("call.driver", { phone: ambulance.driverPhone })} />
                         </>
                     ) : (
-                        <Muted>An ambulance will appear here once assigned.</Muted>
+                        <Muted>{t("tracking.noAmbulance")}</Muted>
                     )}
                 </View>
             </Card>
 
             {ambulance ? (
-                <Card title="Ambulance location">
+                <Card title={t("tracking.locationTitle")}>
                     <AmbulanceMap ambulanceCoordinates={ambulanceCoordinates} patientCoordinates={emergency.patientLocation?.coordinates} />
-                    {liveLocation?.updatedAt ? <Muted>Updated {formatTime(liveLocation.updatedAt)}</Muted> : null}
+                    {liveLocation?.updatedAt ? <Muted>{t("tracking.updatedAt", { time: formatTime(liveLocation.updatedAt) })}</Muted> : null}
                 </Card>
             ) : null}
 
-            <Card title="Progress">
+            <Card title={t("tracking.progress")}>
                 <EmergencyTimeline emergency={emergency} />
             </Card>
 
             <View style={styles.connection} accessibilityLiveRegion="polite">
                 <Ionicons name={live ? "wifi" : "cloud-offline"} size={18} color={colors.muted} />
-                <Muted style={{ flex: 1 }}>
-                    {live ? "Live updates on" : `${connected ? "Connecting to live updates…" : "Reconnecting…"} Checking every 15 seconds.`}
-                </Muted>
+                <Muted style={{ flex: 1 }}>{connectionText}</Muted>
             </View>
             {joined === "failed" ? (
-                <Banner tone="warning" title="Live updates unavailable">
-                    We'll keep checking every 15 seconds. Call the hospital, 108 or 112 if you need an update.
+                <Banner tone="warning" title={t("tracking.liveUnavailableTitle")}>
+                    {t("tracking.liveUnavailableBody")}
                 </Banner>
             ) : null}
 
             {!NON_CANCELLABLE.includes(emergency.status) && !confirming ? (
-                <Button title="Cancel emergency" variant="ghost" onPress={() => setConfirming(true)} />
+                <Button title={t("cancel.button")} variant="ghost" onPress={() => setConfirming(true)} />
             ) : null}
             {!NON_CANCELLABLE.includes(emergency.status) && confirming ? (
-                <Card title="Cancel this emergency?">
-                    <Muted>
-                        The hospital will stop and any ambulance on its way will be called back. Only cancel if you no
-                        longer need help.
-                    </Muted>
-                    <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Reason (optional)">
-                        {CANCEL_REASONS.map((text) => (
-                            <Chip key={text} label={text} selected={reason === text} onPress={() => setReason(text)} />
+                <Card title={t("cancel.title")}>
+                    <Muted>{t("cancel.body")}</Muted>
+                    <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t("cancel.reasonLabel")}>
+                        {CANCEL_REASONS.map((item) => (
+                            <Chip
+                                key={item.value}
+                                label={t(item.labelKey)}
+                                selected={reason === item.value}
+                                onPress={() => setReason(item.value)}
+                            />
                         ))}
                     </View>
-                    <Button title="Keep emergency active" variant="primary" onPress={() => setConfirming(false)} />
+                    <Button title={t("cancel.keep")} variant="primary" onPress={() => setConfirming(false)} />
                     <Button
-                        title="Yes, cancel it"
+                        title={t("cancel.confirm")}
                         variant="danger"
                         loading={cancelling}
-                        onPress={() => cancel(reason || "Cancelled by patient")}
+                        onPress={() => cancel(reason || DEFAULT_CANCEL_REASON)}
                     />
                 </Card>
             ) : null}
@@ -305,6 +321,7 @@ const LiveTracking = ({ emergency, onUpdate, onEnded, reload }) => {
 // SAFETY-CRITICAL. The 108/112 buttons render first and unconditionally, so
 // no loading state or failure below can stand between a patient and help.
 export default function SosScreen() {
+    const { t } = useTranslation("sos");
     // Polling backs up the socket in case live updates are missed.
     const emergencies = useApiData(endpoints.myEmergencies, { intervalMs: 15000 });
     const [ended, setEnded] = useState(null);
@@ -314,7 +331,7 @@ export default function SosScreen() {
     const replace = (emergency) =>
         emergencies.setData((list) => [emergency, ...(list || []).filter((item) => item._id !== emergency._id)]);
 
-    const endedHeadline = ended && !active ? statusHeadline(ended) : null;
+    const endedHeadline = ended && !active ? statusHeadline(ended, t) : null;
 
     return (
         <Screen refreshing={emergencies.refreshing} onRefresh={emergencies.refresh}>
@@ -326,15 +343,15 @@ export default function SosScreen() {
                 </Banner>
             ) : null}
 
-            {emergencies.loading ? <Muted>Checking for an active emergency…</Muted> : null}
+            {emergencies.loading ? <Muted>{t("page.checking")}</Muted> : null}
             {emergencies.error && !active ? (
-                <Banner tone="warning" title="Couldn't check for an active emergency">
-                    {`${emergencies.error.message} You can still send an SOS below, or call 108 / 112.`}
+                <Banner tone="warning" title={t("page.checkFailedTitle")}>
+                    {t("page.checkFailedBody", { message: errorMessage(emergencies.error, t) })}
                 </Banner>
             ) : null}
             {active && approximate ? (
-                <Banner tone="warning" title="Your location is approximate">
-                    GPS wasn't available, so we sent your approximate location. Tell the hospital or 108 your exact address.
+                <Banner tone="warning" title={t("location.approximateTitle")}>
+                    {t("location.approximateBody")}
                 </Banner>
             ) : null}
 
@@ -378,8 +395,9 @@ const styles = StyleSheet.create({
         gap: space.xs,
         borderWidth: 10,
         borderColor: colors.dangerSoft,
+        paddingHorizontal: space.md,
     },
-    sosLabel: { color: colors.surface, fontSize: 32, fontWeight: "900" },
+    sosLabel: { color: colors.surface, fontSize: 32, fontWeight: "900", textAlign: "center" },
     status: { textAlign: "center", color: colors.muted, fontSize: 15, minHeight: 22 },
     question: { fontSize: 15, fontWeight: "700", color: colors.text },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },

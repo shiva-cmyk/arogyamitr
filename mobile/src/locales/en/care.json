@@ -1,0 +1,26 @@
+{
+  "appointments": {
+    "websiteNote": "To book or change an appointment, use the Arogya Mitra website.",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "noUpcoming": "No upcoming appointments.",
+    "noPast": "No past appointments.",
+    "reason": "Reason: {{reason}}",
+    "note": "Note: {{note}}"
+  },
+  "prescriptions": {
+    "none": "No prescriptions yet.",
+    "fallbackTitle": "Prescription",
+    "meta": "{{doctor}} · {{date}}",
+    "metaWithStatus": "{{doctor}} · {{date}} · {{status}}"
+  },
+  "inbox": {
+    "markAll_one": "Mark {{count}} as read",
+    "markAll_other": "Mark all {{count}} as read",
+    "empty": "No notifications yet.",
+    "item": "{{title}}. {{body}} {{time}}",
+    "itemUnread": "Unread. {{title}}. {{body}} {{time}}",
+    "itemUrgent": "Urgent. {{title}}. {{body}} {{time}}",
+    "itemUnreadUrgent": "Unread. Urgent. {{title}}. {{body}} {{time}}"
+  }
+}

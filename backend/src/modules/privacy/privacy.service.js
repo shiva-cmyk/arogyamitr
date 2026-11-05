@@ -17,6 +17,7 @@ const MedicalReport = require("../medicalReports/medicalReport.model");
 const Emergency = require("../emergencies/emergency.model");
 const Notification = require("../notifications/notification.model");
 const { notify } = require("../notifications/notification.service");
+const { msg } = require("../../i18n");
 const { AccessGrant, AccessLog } = require("../consents/consent.model");
 const { Vital, AlertRule, VitalAlert } = require("../vitals/vital.model");
 const { MedicationSchedule, DoseLog } = require("../medications/medication.model");
@@ -255,8 +256,8 @@ const requestErasure = async (userId, { reason } = {}) => {
 
     await notify(userId, {
         type: "ACCOUNT_DELETION_SCHEDULED",
-        title: "Account deletion scheduled",
-        body: `Your account and health data will be deleted after ${when}. You can cancel before then in Privacy & sharing.`,
+        title: msg("privacy.deletionScheduled.title"),
+        body: msg("privacy.deletionScheduled.body", { date: scheduledFor }),
         priority: "HIGH",
         data: { privacyRequestId: request._id },
     });
@@ -293,8 +294,8 @@ const cancelRequest = async (userId, requestId) => {
 
     await notify(userId, {
         type: "ACCOUNT_DELETION_CANCELLED",
-        title: "Account deletion cancelled",
-        body: "Your account will not be deleted.",
+        title: msg("privacy.deletionCancelled.title"),
+        body: msg("privacy.deletionCancelled.body"),
         data: { privacyRequestId: request._id },
     });
 

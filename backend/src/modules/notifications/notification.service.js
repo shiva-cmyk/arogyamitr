@@ -3,6 +3,14 @@ const mongoose = require("mongoose");
 const Notification = require("./notification.model");
 const Patient = require("../patients/patient.model");
 const { emitToRoom } = require("../../config/socket");
+const {
+    DEFAULT_LANGUAGE,
+    isMessage,
+    languageFor,
+    normalizeLanguage,
+    render,
+    t,
+} = require("../../i18n");
 
 const httpError = (message, statusCode) => {
     const error = new Error(message);
@@ -13,7 +21,17 @@ const httpError = (message, statusCode) => {
 // Saves a notification and pushes it live to the user's open sessions.
 // Notifications are a side effect: a failure here is logged and never
 // breaks the action (booking, SOS, ...) that triggered it.
-const notify = async (userId, { type, title, body, data = {}, priority }) => {
+//
+// `title` and `body` are either final strings (e.g. a doctor's note) or
+// i18n messages (msg() from src/i18n). Messages are rendered here, in the
+// preferred language of whoever actually receives the notification (for a
+// dependant, their guardian). `options.language` lets a caller that has
+// already batch-loaded its recipients' languages skip the lookup.
+const notify = async (
+    userId,
+    { type, title, body, data = {}, priority },
+    { language } = {}
+) => {
     if (!userId) {
         return null;
     }
@@ -28,7 +46,23 @@ const notify = async (userId, { type, title, body, data = {}, priority }) => {
 
         if (dependant) {
             userId = dependant.managedBy;
-            title = `${dependant.userId?.name || "Family member"}: ${title}`.slice(0, 200);
+            language = undefined; // the guardian's language, not the caller's
+        }
+
+        const needsLanguage = Boolean(dependant) || isMessage(title) || isMessage(body);
+        let lang = DEFAULT_LANGUAGE;
+
+        if (needsLanguage) {
+            lang = language ? normalizeLanguage(language) : await languageFor(userId);
+        }
+
+        // Translations run longer than English; never let a long title
+        // fail validation and lose the notification.
+        title = String(render(lang, title) ?? "").slice(0, 200);
+        body = typeof body === "undefined" || body === null ? body : String(render(lang, body)).slice(0, 1000);
+
+        if (dependant) {
+            title = `${dependant.userId?.name || t(lang, "common.familyMember")}: ${title}`.slice(0, 200);
             data = { ...data, actingForPatientId: dependant._id };
         }
 

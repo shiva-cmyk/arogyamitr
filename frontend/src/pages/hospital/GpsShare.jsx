@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { LocateFixed, LocateOff } from "lucide-react";
 
+import { useTranslation } from "react-i18next";
+
 import { api } from "../../lib/api";
+import { formatDateParts, formatNumber } from "../../lib/format";
 import { Button } from "../../components/ui";
 import { geoErrorMessage } from "./hospitalApi";
 
@@ -12,6 +15,7 @@ const hasGeolocation = typeof navigator !== "undefined" && "geolocation" in navi
 // with a phone and share its GPS as the ambulance's position. Sends the latest fix every ~10s while
 // the ambulance is ON_TRIP; stops on unmount or when the server refuses.
 export const GpsShare = ({ ambulance }) => {
+    const { t } = useTranslation("hospital");
     const [sharing, setSharing] = useState(false);
     const [state, setState] = useState({ lastSent: null, accuracy: null, error: null });
 
@@ -51,7 +55,8 @@ export const GpsShare = ({ ambulance }) => {
                 send();
             },
             (error) => {
-                setState((s) => ({ ...s, error: geoErrorMessage(error) }));
+                // Kept as { code, message } and translated at render time.
+                setState((s) => ({ ...s, error: { code: error.code, message: error.message } }));
                 if (error.code === 1) setSharing(false);
             },
             { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
@@ -66,8 +71,15 @@ export const GpsShare = ({ ambulance }) => {
     }, [sharing, ambulance._id]);
 
     if (!hasGeolocation) {
-        return <p className="subtle">This browser can&apos;t share GPS, so the patient won&apos;t see the ambulance moving.</p>;
+        return <p className="subtle">{t("gps.unsupported")}</p>;
     }
+
+    const sentText = () => {
+        const time = formatDateParts(state.lastSent, { hour: "numeric", minute: "2-digit", second: "2-digit" });
+        return state.accuracy
+            ? t("gps.sharingAccuracy", { time, accuracy: formatNumber(state.accuracy) })
+            : t("gps.sharing", { time });
+    };
 
     return (
         <div className="stack-sm" aria-live="polite">
@@ -80,18 +92,12 @@ export const GpsShare = ({ ambulance }) => {
                 aria-pressed={sharing}
             >
                 {sharing ? <LocateOff size={18} aria-hidden /> : <LocateFixed size={18} aria-hidden />}
-                {sharing ? "Stop sharing GPS" : "Share this device's location as ambulance GPS"}
+                {sharing ? t("gps.stop") : t("gps.start")}
             </Button>
-            {sharing && (
-                <span className="subtle">
-                    {state.lastSent
-                        ? `Sharing — last sent ${state.lastSent.toLocaleTimeString("en-IN")}${state.accuracy ? ` (±${state.accuracy} m)` : ""}. Keep this page open.`
-                        : "Waiting for a GPS fix…"}
-                </span>
-            )}
+            {sharing && <span className="subtle">{state.lastSent ? sentText() : t("gps.waiting")}</span>}
             {state.error && (
                 <span role="alert" style={{ color: "var(--danger-600)", fontSize: "0.9rem" }}>
-                    {state.error}
+                    {typeof state.error === "string" ? state.error : geoErrorMessage(state.error, t)}
                 </span>
             )}
         </div>

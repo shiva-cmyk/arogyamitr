@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, BellRing, RefreshCw, Siren, Volume2, VolumeX, Wifi, WifiOff, X } from "lucide-react";
 
 import "./hospital.css";
 import { api } from "../../lib/api";
+import { formatDateParts } from "../../lib/format";
+import { statusLabel } from "../../lib/labels";
 import { useSocketEvent } from "../../lib/useSocketEvent";
 import socket from "../../socket";
 import { Alert, Badge, Button, EmptyState, ErrorState, PageHeader, Spinner } from "../../components/ui";
@@ -62,7 +65,7 @@ const useAlarm = () => {
 
 // Flashes the tab title while SOS requests wait, so a backgrounded tab
 // still draws attention.
-const useTitleFlash = (count) => {
+const useTitleFlash = (count, text) => {
     useEffect(() => {
         if (!count) return undefined;
 
@@ -70,24 +73,27 @@ const useTitleFlash = (count) => {
         let on = false;
         const id = setInterval(() => {
             on = !on;
-            document.title = on ? `(${count}) SOS WAITING` : original;
+            document.title = on ? text : original;
         }, 1000);
 
         return () => {
             clearInterval(id);
             document.title = original;
         };
-    }, [count]);
+    }, [count, text]);
 };
 
+const PROFILE_LINK = <Link to="/hospital/profile" />;
+
 const StatusBanners = ({ profile, inboxError }) => {
+    const { t } = useTranslation("hospital");
+
     if (profile.isPending) return null;
 
     if (profile.error?.status === 404 || inboxError?.status === 404) {
         return (
-            <Alert tone="danger" icon={Siren} title="Set up your hospital profile">
-                Your hospital can&apos;t receive SOS requests until its profile exists and is verified.{" "}
-                <Link to="/hospital/profile">Create profile</Link>
+            <Alert tone="danger" icon={Siren} title={t("console.banner.setupTitle")}>
+                <Trans t={t} i18nKey="console.banner.setupBody" components={{ link: PROFILE_LINK }} />
             </Alert>
         );
     }
@@ -98,42 +104,60 @@ const StatusBanners = ({ profile, inboxError }) => {
     return (
         <>
             {!hospital.isVerified && (
-                <Alert tone="danger" icon={Siren} title="Not receiving emergencies: hospital not verified">
-                    Status: <strong>{hospital.verificationStatus || "PENDING"}</strong>.{" "}
-                    {hospital.verificationNote && <>Note: {hospital.verificationNote}. </>}
-                    Patients&apos; SOS requests only go to verified hospitals. An Arogya Mitra admin reviews your
-                    registration. <Link to="/hospital/profile">View profile</Link>
+                <Alert tone="danger" icon={Siren} title={t("console.banner.notVerifiedTitle")}>
+                    <Trans
+                        t={t}
+                        i18nKey="console.banner.notVerifiedStatus"
+                        values={{ status: statusLabel(hospital.verificationStatus || "PENDING") }}
+                        components={{ strong: <strong /> }}
+                    />{" "}
+                    {hospital.verificationNote && (
+                        <>{t("console.banner.notVerifiedNote", { note: hospital.verificationNote })} </>
+                    )}
+                    <Trans t={t} i18nKey="console.banner.notVerifiedBody" components={{ link: PROFILE_LINK }} />
                 </Alert>
             )}
             {!hospital.emergencyAvailable && (
-                <Alert tone="warning" icon={Siren} title="Emergency service is switched off">
-                    Your hospital is not offered to patients raising an SOS.{" "}
-                    <Link to="/hospital/profile">Turn it on in your profile</Link>
+                <Alert tone="warning" icon={Siren} title={t("console.banner.emergencyOffTitle")}>
+                    <Trans t={t} i18nKey="console.banner.emergencyOffBody" components={{ link: PROFILE_LINK }} />
                 </Alert>
             )}
             {hospital.emergencyAvailable && !realCoordinates(hospital.location?.coordinates) && (
-                <Alert tone="warning" icon={Siren} title="Hospital location missing">
-                    SOS routing finds hospitals by location. <Link to="/hospital/profile">Add your location</Link>
+                <Alert tone="warning" icon={Siren} title={t("console.banner.locationMissingTitle")}>
+                    <Trans t={t} i18nKey="console.banner.locationMissingBody" components={{ link: PROFILE_LINK }} />
                 </Alert>
             )}
         </>
     );
 };
 
-const Notices = ({ notices, onDismiss }) => (
-    <div className="stack-sm" aria-live="polite">
-        {notices.map((notice) => (
-            <div key={notice.id} className={`alert alert-${notice.tone}`} style={{ alignItems: "center" }}>
-                <span style={{ flex: 1, fontWeight: 600 }}>{notice.text}</span>
-                <Button variant="ghost" size="sm" aria-label="Dismiss" onClick={() => onDismiss(notice.id)}>
-                    <X size={16} />
-                </Button>
-            </div>
-        ))}
-    </div>
-);
+const Notices = ({ notices, onDismiss }) => {
+    const { t } = useTranslation("hospital");
+
+    return (
+        <div className="stack-sm" aria-live="polite">
+            {notices.map((notice) => (
+                <div key={notice.id} className={`alert alert-${notice.tone}`} style={{ alignItems: "center" }}>
+                    <span style={{ flex: 1, fontWeight: 600 }}>{notice.text}</span>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t("console.dismiss")}
+                        onClick={() => onDismiss(notice.id)}
+                    >
+                        <X size={16} />
+                    </Button>
+                </div>
+            ))}
+        </div>
+    );
+};
+
+// Time with seconds, as the console refreshes several times a minute.
+const clockTime = (value) => formatDateParts(value, { hour: "numeric", minute: "2-digit", second: "2-digit" });
 
 export const EmergencyConsole = () => {
+    const { t } = useTranslation("hospital");
     const queryClient = useQueryClient();
     const profile = useHospitalProfile();
     const alarm = useAlarm();
@@ -184,24 +208,18 @@ export const EmergencyConsole = () => {
         refresh();
         if (payload?.status === "CANCELLED") {
             const name = nameFor(payload.emergencyId);
-            notify(
-                "warning",
-                `${name ? `${name}'s` : "An"} emergency was cancelled by the patient${
-                    payload.cancellationReason ? `: ${payload.cancellationReason}` : "."
-                }`
-            );
+            const reason = payload.cancellationReason;
+            const key = `console.notice.cancelled${name ? "Named" : ""}${reason ? "Reason" : ""}`;
+            notify("warning", t(key, { name, reason }));
         }
     });
 
     useSocketEvent("emergency:withdrawn", (payload) => {
         const name = nameFor(payload?.emergencyId);
+        const reason = payload?.reason;
         refresh();
-        notify(
-            "info",
-            `${name ? `SOS from ${name}` : "An SOS"} was withdrawn from your hospital${
-                payload?.reason ? `: ${payload.reason}` : "."
-            }`
-        );
+        const key = `console.notice.withdrawn${name ? "Named" : ""}${reason ? "Reason" : ""}`;
+        notify("info", t(key, { name, reason }));
     });
 
     // Live ambulance position and ETA for accepted emergencies.
@@ -238,7 +256,7 @@ export const EmergencyConsole = () => {
     });
     useSocketEvent("disconnect", () => setConnected(false));
 
-    useTitleFlash(incoming.length);
+    useTitleFlash(incoming.length, t("console.tabTitle", { n: incoming.length }));
 
     // Keep sounding while requests wait unanswered.
     useEffect(() => {
@@ -252,28 +270,28 @@ export const EmergencyConsole = () => {
     return (
         <div className="stack hospital-page">
             <PageHeader
-                title="Emergency console"
-                description="Answer SOS requests and move each accepted emergency through to completion."
+                title={t("console.title")}
+                description={t("console.description")}
                 actions={
                     <>
                         {connected ? (
-                            <Badge tone="success"><Wifi size={14} aria-hidden /> Live</Badge>
+                            <Badge tone="success"><Wifi size={14} aria-hidden /> {t("console.live")}</Badge>
                         ) : (
-                            <Badge tone="warning"><WifiOff size={14} aria-hidden /> Reconnecting · polling</Badge>
+                            <Badge tone="warning"><WifiOff size={14} aria-hidden /> {t("console.reconnecting")}</Badge>
                         )}
                         {alarm.supported && (
                             <Button variant="secondary" size="sm" onClick={alarm.toggle} aria-pressed={alarm.enabled}>
                                 {alarm.enabled ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}
-                                {alarm.enabled ? "Sound on" : "Turn sound on"}
+                                {alarm.enabled ? t("console.soundOn") : t("console.turnSoundOn")}
                             </Button>
                         )}
                         <Button
                             variant="secondary"
                             size="sm"
                             onClick={() => inbox.refetch()}
-                            aria-label="Refresh inbox"
+                            aria-label={t("console.refreshInbox")}
                         >
-                            <RefreshCw size={16} aria-hidden /> Refresh
+                            <RefreshCw size={16} aria-hidden /> {t("common:actions.refresh")}
                         </Button>
                     </>
                 }
@@ -287,11 +305,7 @@ export const EmergencyConsole = () => {
                 {incoming.length > 0 && (
                     <div className="sos-banner">
                         <BellRing size={28} aria-hidden />
-                        <span>
-                            {incoming.length === 1
-                                ? "1 SOS is waiting for your answer"
-                                : `${incoming.length} SOS requests are waiting for your answer`}
-                        </span>
+                        <span>{t("console.waiting", { count: incoming.length })}</span>
                     </div>
                 )}
             </div>
@@ -299,21 +313,23 @@ export const EmergencyConsole = () => {
             <Notices notices={notices} onDismiss={dismiss} />
 
             {inbox.isError && inbox.data && (
-                <Alert tone="warning" title="Couldn't refresh">
-                    Showing the last update from {new Date(inbox.dataUpdatedAt).toLocaleTimeString("en-IN")}.
-                    Retrying automatically. ({inbox.error.message})
+                <Alert tone="warning" title={t("console.refreshFailedTitle")}>
+                    {t("console.refreshFailedBody", {
+                        time: clockTime(inbox.dataUpdatedAt),
+                        error: inbox.error.message,
+                    })}
                 </Alert>
             )}
 
             {inbox.isPending ? (
-                <Spinner label="Loading emergencies…" />
+                <Spinner label={t("console.loading")} />
             ) : inbox.isError && !inbox.data ? (
                 inboxMissingProfile ? null : <ErrorState error={inbox.error} onRetry={() => inbox.refetch()} />
             ) : (
                 <div className="console-grid">
                     <section className="stack" aria-labelledby="incoming-title">
                         <h2 id="incoming-title" className="console-column-title">
-                            <Siren size={20} aria-hidden /> Incoming
+                            <Siren size={20} aria-hidden /> {t("console.incoming")}
                             <span className={`count-pill ${incoming.length ? "count-pill-danger" : ""}`}>
                                 {incoming.length}
                             </span>
@@ -322,8 +338,8 @@ export const EmergencyConsole = () => {
                             <div className="card card-tight">
                                 <EmptyState
                                     icon={Siren}
-                                    title="No SOS waiting"
-                                    description="New requests appear here instantly and the tab title flashes."
+                                    title={t("console.noIncomingTitle")}
+                                    description={t("console.noIncomingDescription")}
                                 />
                             </div>
                         ) : (
@@ -341,15 +357,15 @@ export const EmergencyConsole = () => {
 
                     <section className="stack" aria-labelledby="active-title">
                         <h2 id="active-title" className="console-column-title">
-                            <Activity size={20} aria-hidden /> Active
+                            <Activity size={20} aria-hidden /> {t("console.active")}
                             <span className="count-pill">{active.length}</span>
                         </h2>
                         {active.length === 0 ? (
                             <div className="card card-tight">
                                 <EmptyState
                                     icon={Activity}
-                                    title="No active emergencies"
-                                    description="Accepted emergencies stay here until you complete them."
+                                    title={t("console.noActiveTitle")}
+                                    description={t("console.noActiveDescription")}
                                 />
                             </div>
                         ) : (
@@ -367,10 +383,7 @@ export const EmergencyConsole = () => {
             )}
 
             {inbox.dataUpdatedAt > 0 && (
-                <p className="subtle">
-                    Last updated {new Date(inbox.dataUpdatedAt).toLocaleTimeString("en-IN")}. Checks every 15 seconds
-                    as a backup to live updates.
-                </p>
+                <p className="subtle">{t("console.lastUpdated", { time: clockTime(inbox.dataUpdatedAt) })}</p>
             )}
         </div>
     );

@@ -12,7 +12,11 @@ const { AccessGrant } = require("../consents/consent.model");
 const { authorizeDoctorAccess } = require("../consents/consent.service");
 const Doctor = require("../doctors/doctor.model");
 const { notify } = require("../notifications/notification.service");
-const { notifyCaregiversOfVitalAlert } = require("../caregivers/caregiver.notifications");
+const {
+    notifyCaregiversOfVitalAlert,
+    vitalAlertMessage,
+} = require("../caregivers/caregiver.notifications");
+const { msg, languagesFor } = require("../../i18n");
 
 const MAX_BATCH = 500;
 // Only fresh readings can raise alerts; a backfill of last month's data
@@ -147,17 +151,18 @@ const breaches = (rule, vital) => {
 const SEVERITY_RANK = { WARNING: 1, CRITICAL: 2 };
 
 const notifyCareTeam = async (patient, alert) => {
-    const priority = alert.severity === "CRITICAL" ? "CRITICAL" : "HIGH";
+    const critical = alert.severity === "CRITICAL";
+    const priority = critical ? "CRITICAL" : "HIGH";
+    const message = vitalAlertMessage(alert);
 
+    // Critical: the "call 108 / 112 or use SOS" advice is part of the text
+    // in every language (see the i18n catalogues).
     await notify(patient.userId, {
         type: "VITAL_ALERT",
-        title: `${alert.severity === "CRITICAL" ? "Urgent: " : ""}${alert.message}`,
-        body:
-            alert.severity === "CRITICAL"
-                ? "If you feel unwell, call 108 / 112 or use SOS now. Your doctor has been told."
-                : "Please re-check the reading. Your doctor can see it if you've shared vitals.",
+        title: critical ? msg("vitals.alert.critical.title", { alert: message }) : message,
+        body: msg(critical ? "vitals.alert.critical.body" : "vitals.alert.warning.body"),
         priority,
-        data: { alertId: alert._id, call: alert.severity === "CRITICAL" ? ["108", "112"] : undefined },
+        data: { alertId: alert._id, call: critical ? ["108", "112"] : undefined },
     });
 
     // Doctors the patient has shared vitals with get a triage item.
@@ -168,13 +173,21 @@ const notifyCareTeam = async (patient, alert) => {
         expiresAt: { $gt: new Date() },
     }).populate("doctorId", "userId");
 
+    const doctorLanguages = await languagesFor(grants.map((grant) => grant.doctorId?.userId));
+
     for (const grant of grants) {
-        await notify(grant.doctorId?.userId, {
-            type: "PATIENT_VITAL_ALERT",
-            title: `Patient vital alert: ${alert.message}`,
-            priority,
-            data: { alertId: alert._id, patientId: patient._id },
-        });
+        const doctorUserId = grant.doctorId?.userId;
+
+        await notify(
+            doctorUserId,
+            {
+                type: "PATIENT_VITAL_ALERT",
+                title: msg("vitals.alert.doctor.title", { alert: message }),
+                priority,
+                data: { alertId: alert._id, patientId: patient._id },
+            },
+            { language: doctorUserId && doctorLanguages.get(String(doctorUserId)) }
+        );
     }
 
     // Family caregivers who asked for alerts (never throws).
@@ -579,7 +592,7 @@ const acknowledgeAlert = async (doctorUserId, alertId, note) => {
     const patient = await Patient.findById(alert.patientId).select("userId");
     await notify(patient?.userId, {
         type: "VITAL_ALERT_REVIEWED",
-        title: "Your doctor reviewed your vital alert",
+        title: msg("vitals.alertReviewed.title"),
         body: updated.acknowledgementNote,
         data: { alertId: updated._id },
     });

@@ -52,6 +52,8 @@ module.exports = () => ({
             infoPlist: {
                 NSLocationWhenInUseUsageDescription: LOCATION_TEXT,
                 ITSAppUsesNonExemptEncryption: false,
+                // Lets the system use the app's Hindi / Telugu strings.
+                CFBundleAllowMixedLocalizations: true,
             },
         },
         android: {
@@ -115,6 +117,18 @@ module.exports = () => ({
                     background: true,
                 },
             ],
+            // App languages (also lets Android 13+ users pick the app's
+            // language in system settings; read at start-up when the patient
+            // hasn't chosen one in the app).
+            [
+                "expo-localization",
+                {
+                    supportedLocales: {
+                        ios: ["en", "hi", "te"],
+                        android: ["en", "hi", "te"],
+                    },
+                },
+            ],
             [
                 "expo-build-properties",
                 {
@@ -123,6 +137,12 @@ module.exports = () => ({
                 },
             ],
         ],
+        // Hindi and Telugu text for the iOS location and HealthKit permission
+        // prompts (the English text above is the default).
+        locales: {
+            hi: "./src/locales/native/hi.json",
+            te: "./src/locales/native/te.json",
+        },
         experiments: {
             typedRoutes: false,
         },

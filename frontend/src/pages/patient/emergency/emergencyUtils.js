@@ -1,4 +1,7 @@
 // Helpers for the SOS screens. Coordinates are GeoJSON: [longitude, latitude].
+// Text helpers take the caller's `t` (from useTranslation) and use fully
+// qualified "emergency:" keys, so they work from any namespace.
+import { formatNumber } from "../../../lib/format";
 
 // A real fix is never exactly [0, 0]; that's the ambulance model's default.
 export const hasCoordinates = (coordinates) =>
@@ -22,22 +25,48 @@ export const distanceKm = (a, b) => {
     return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 };
 
-export const formatDistance = (km) => {
+export const formatDistance = (km, t) => {
     if (km === null || km === undefined) return null;
-    return km < 1 ? `${Math.round(km * 1000)} m away` : `${km.toFixed(1)} km away`;
+    return km < 1
+        ? t("emergency:distance.metersAway", { distance: formatNumber(Math.round(km * 1000)) })
+        : t("emergency:distance.kmAway", {
+              distance: formatNumber(km, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+          });
 };
 
 // The id of a field that may be populated ({ _id, ... }) or a raw id.
 export const idOf = (value) => (value && typeof value === "object" ? value._id : value) || null;
 
 export const EMERGENCY_TYPES = [
-    { value: "MEDICAL", label: "Medical emergency" },
-    { value: "CARDIAC", label: "Chest pain / heart" },
-    { value: "BREATHING", label: "Breathing difficulty" },
-    { value: "ACCIDENT", label: "Accident / injury" },
-    { value: "UNCONSCIOUS", label: "Unconscious / fainted" },
-    { value: "OTHER", label: "Something else" },
+    { value: "MEDICAL", labelKey: "emergency:type.MEDICAL" },
+    { value: "CARDIAC", labelKey: "emergency:type.CARDIAC" },
+    { value: "BREATHING", labelKey: "emergency:type.BREATHING" },
+    { value: "ACCIDENT", labelKey: "emergency:type.ACCIDENT" },
+    { value: "UNCONSCIOUS", labelKey: "emergency:type.UNCONSCIOUS" },
+    { value: "OTHER", labelKey: "emergency:type.OTHER" },
 ];
+
+// Cancel reasons. `value` is what the server stores (and hospital staff
+// read), kept unchanged; the patient sees the translated label.
+export const DEFAULT_CANCEL_REASON = "Cancelled by patient";
+
+export const CANCEL_REASONS = [
+    { value: "I'm feeling better", labelKey: "emergency:cancel.reasons.feelingBetter" },
+    { value: "Pressed SOS by mistake", labelKey: "emergency:cancel.reasons.mistake" },
+    { value: "Going to hospital by my own transport", labelKey: "emergency:cancel.reasons.ownTransport" },
+    { value: "Got help from someone else", labelKey: "emergency:cancel.reasons.otherHelp" },
+];
+
+const KNOWN_REASONS = [
+    ...CANCEL_REASONS,
+    { value: DEFAULT_CANCEL_REASON, labelKey: "emergency:cancel.reasons.byPatient" },
+];
+
+// A stored reason in the patient's language when it is one of ours.
+const cancelReasonText = (reason, t) => {
+    const known = KNOWN_REASONS.find((item) => item.value === reason);
+    return known ? t(known.labelKey) : reason || "";
+};
 
 // Statuses after which the patient can no longer cancel (backend rule).
 export const NON_CANCELLABLE = ["PATIENT_PICKED_UP", "HOSPITAL_ARRIVED", "COMPLETED", "CANCELLED"];
@@ -80,48 +109,70 @@ export const applyStatusPayload = (emergency, payload) => {
 };
 
 // Plain-language headline for where the emergency stands.
-export const statusHeadline = (emergency) => {
+export const statusHeadline = (emergency, t) => {
     const hospital = typeof emergency.hospitalId === "object" ? emergency.hospitalId?.hospitalName : null;
-    const theHospital = hospital || "the hospital";
+    // Separate sentences for a named / unnamed hospital (grammar differs).
+    const named = (key) =>
+        hospital ? t(`emergency:headline.${key}`, { hospital }) : t(`emergency:headline.${key}Unnamed`);
 
     switch (emergency.status) {
         case "REQUESTED":
             if (emergency.routingStatus === "NO_HOSPITAL_AVAILABLE") {
                 return {
                     tone: "danger",
-                    title: "No nearby hospital could take your SOS",
-                    detail: "Call 108 or 112 now. You can also pick a hospital below.",
+                    title: t("emergency:headline.noHospitalTitle"),
+                    detail: t("emergency:headline.noHospitalDetail"),
                 };
             }
             if (emergency.routingStatus === "AWAITING_HOSPITAL") {
                 return {
                     tone: "warning",
-                    title: `Alerting ${theHospital}…`,
-                    detail: "Waiting for them to accept. If no one responds, we'll try the next nearest hospital.",
+                    title: named("alerting"),
+                    detail: t("emergency:headline.alertingDetail"),
                 };
             }
             return {
                 tone: "warning",
-                title: "SOS received, finding a hospital…",
-                detail: "If this takes more than a minute, call 108 or 112.",
+                title: t("emergency:headline.findingTitle"),
+                detail: t("emergency:headline.findingDetail"),
             };
         case "HOSPITAL_ACCEPTED":
-            return { tone: "info", title: `${hospital || "A hospital"} has accepted`, detail: "They're arranging an ambulance for you now." };
+            return { tone: "info", title: named("accepted"), detail: t("emergency:headline.acceptedDetail") };
         case "AMBULANCE_ASSIGNED":
-            return { tone: "info", title: "An ambulance has been assigned", detail: "It will set off shortly." };
+            return {
+                tone: "info",
+                title: t("emergency:headline.assignedTitle"),
+                detail: t("emergency:headline.assignedDetail"),
+            };
         case "AMBULANCE_DISPATCHED":
-            return { tone: "info", title: "The ambulance is on its way", detail: "Stay where you are if it's safe. Keep your phone nearby." };
+            return {
+                tone: "info",
+                title: t("emergency:headline.dispatchedTitle"),
+                detail: t("emergency:headline.dispatchedDetail"),
+            };
         case "ARRIVING":
-            return { tone: "success", title: "The ambulance is almost there", detail: "Be ready to meet the crew, or ask someone to guide them to you." };
+            return {
+                tone: "success",
+                title: t("emergency:headline.arrivingTitle"),
+                detail: t("emergency:headline.arrivingDetail"),
+            };
         case "PATIENT_PICKED_UP":
-            return { tone: "success", title: `On the way to ${theHospital}`, detail: "The ambulance crew is with you." };
+            return { tone: "success", title: named("pickedUp"), detail: t("emergency:headline.pickedUpDetail") };
         case "HOSPITAL_ARRIVED":
-            return { tone: "success", title: `Arrived at ${theHospital}`, detail: "The hospital team is taking over your care." };
+            return { tone: "success", title: named("arrived"), detail: t("emergency:headline.arrivedDetail") };
         case "COMPLETED":
-            return { tone: "success", title: "Emergency completed", detail: "We hope you're feeling better." };
+            return {
+                tone: "success",
+                title: t("emergency:headline.completedTitle"),
+                detail: t("emergency:headline.completedDetail"),
+            };
         case "CANCELLED":
-            return { tone: "info", title: "Emergency cancelled", detail: emergency.cancellationReason || "" };
+            return {
+                tone: "info",
+                title: t("emergency:headline.cancelledTitle"),
+                detail: cancelReasonText(emergency.cancellationReason, t),
+            };
         default:
-            return { tone: "info", title: "Emergency in progress", detail: "" };
+            return { tone: "info", title: t("emergency:headline.inProgressTitle"), detail: "" };
     }
 };

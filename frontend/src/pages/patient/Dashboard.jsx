@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { CalendarDays, FileUp, Pill, Search, Siren, UserRoundPlus } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../lib/auth";
 import { useActingFor } from "../../lib/actingFor";
 import { MedicinesCard } from "./MedicinesCard";
 import { formatDate, formatDateTime, formatRelative } from "../../lib/format";
+import { statusLabel } from "../../lib/labels";
 import {
     Card,
     EmptyState,
@@ -23,14 +25,16 @@ import {
     useProfile,
 } from "./patientData";
 
-const greeting = () => {
+// Key under `patient:dashboard.greeting` for the time of day.
+const greetingKey = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
+    if (hour < 12) return "morning";
+    if (hour < 17) return "afternoon";
+    return "evening";
 };
 
 const ActiveEmergencyBanner = () => {
+    const { t } = useTranslation("patient");
     const emergencies = useEmergencies({ refetchInterval: 30000 });
     const active = findActiveEmergency(emergencies.data);
 
@@ -40,74 +44,78 @@ const ActiveEmergencyBanner = () => {
         <div className="alert alert-danger" role="alert">
             <Siren size={22} aria-hidden />
             <div className="stack-sm" style={{ flex: 1 }}>
-                <strong>You have an active emergency</strong>
-                <span>
-                    Status: {active.status.replace(/_/g, " ").toLowerCase()}. Follow the
-                    ambulance and hospital updates live.
-                </span>
+                <strong>{t("dashboard.activeEmergency.title")}</strong>
+                <span>{t("dashboard.activeEmergency.body", { status: statusLabel(active.status) })}</span>
             </div>
             <Link className="btn btn-danger btn-sm" to="/patient/sos">
-                Open tracking
+                {t("dashboard.activeEmergency.open")}
             </Link>
         </div>
     );
 };
 
-const OnboardingCard = () => (
-    <Card>
-        <div className="row" style={{ alignItems: "flex-start" }}>
-            <UserRoundPlus size={28} aria-hidden style={{ color: "var(--brand-600)" }} />
-            <div className="stack-sm" style={{ flex: 1, minWidth: 220 }}>
-                <h2>Welcome! Let's set up your health profile</h2>
-                <p className="muted">
-                    Add your date of birth, blood group, allergies and an emergency contact.
-                    Doctors and ambulance teams use this to care for you safely, and you need
-                    it to book appointments, upload reports or send an SOS with your details.
-                </p>
-                <div>
-                    <Link className="btn btn-primary" to="/patient/profile">
-                        Create my profile
-                    </Link>
-                </div>
-            </div>
-        </div>
-    </Card>
-);
-
-const QuickActions = () => {
-    const actions = [
-        { to: "/patient/doctors", label: "Find a doctor", icon: Search },
-        { to: "/patient/reports", label: "Upload a report", icon: FileUp },
-        { to: "/patient/appointments", label: "My appointments", icon: CalendarDays },
-    ];
+const OnboardingCard = () => {
+    const { t } = useTranslation("patient");
 
     return (
-        <nav aria-label="Quick actions" className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
-            {actions.map(({ to, label, icon: Icon }) => (
+        <Card>
+            <div className="row" style={{ alignItems: "flex-start" }}>
+                <UserRoundPlus size={28} aria-hidden style={{ color: "var(--brand-600)" }} />
+                <div className="stack-sm" style={{ flex: 1, minWidth: 220 }}>
+                    <h2>{t("dashboard.onboarding.title")}</h2>
+                    <p className="muted">{t("dashboard.onboarding.body")}</p>
+                    <div>
+                        <Link className="btn btn-primary" to="/patient/profile">
+                            {t("profileRequired.create")}
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        </Card>
+    );
+};
+
+const QUICK_ACTIONS = [
+    { to: "/patient/doctors", labelKey: "dashboard.quickActions.findDoctor", icon: Search },
+    { to: "/patient/reports", labelKey: "dashboard.quickActions.uploadReport", icon: FileUp },
+    { to: "/patient/appointments", labelKey: "dashboard.quickActions.myAppointments", icon: CalendarDays },
+];
+
+const QuickActions = () => {
+    const { t } = useTranslation("patient");
+
+    return (
+        <nav aria-label={t("dashboard.quickActions.label")} className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+            {QUICK_ACTIONS.map(({ to, labelKey, icon: Icon }) => (
                 <Link key={to} to={to} className="btn btn-secondary btn-lg" style={{ justifyContent: "flex-start" }}>
-                    <Icon size={20} aria-hidden /> {label}
+                    <Icon size={20} aria-hidden /> {t(labelKey)}
                 </Link>
             ))}
             <Link to="/patient/sos" className="btn btn-lg sos-button" style={{ justifyContent: "flex-start", color: "var(--surface)" }}>
-                <Siren size={20} aria-hidden /> Emergency SOS
+                <Siren size={20} aria-hidden /> {t("common:shell.emergencySos")}
             </Link>
         </nav>
     );
 };
 
 const UpcomingAppointments = () => {
+    const { t } = useTranslation("patient");
     const appointments = useAppointments();
 
     return (
-        <Card title="Upcoming appointments" actions={<Link to="/patient/appointments">View all</Link>}>
+        <Card title={t("dashboard.upcoming.title")} actions={<Link to="/patient/appointments">{t("common:actions.viewAll")}</Link>}>
             <QueryState
                 query={appointments}
                 isEmpty={(items) => !items.some(isUpcomingAppointment)}
                 empty={
                     <EmptyState
                         icon={CalendarDays}
-                        title="No upcoming appointments"
-                        action={<Link className="btn btn-secondary btn-sm" to="/patient/doctors">Find a doctor</Link>}
+                        title={t("dashboard.upcoming.empty")}
+                        action={
+                            <Link className="btn btn-secondary btn-sm" to="/patient/doctors">
+                                {t("dashboard.quickActions.findDoctor")}
+                            </Link>
+                        }
                     />
                 }
             >
@@ -139,13 +147,20 @@ const UpcomingAppointments = () => {
 };
 
 const LatestPrescription = () => {
+    const { t } = useTranslation("patient");
     const prescriptions = usePrescriptions();
 
     return (
-        <Card title="Latest prescription" actions={<Link to="/patient/prescriptions">View all</Link>}>
+        <Card title={t("dashboard.latestPrescription.title")} actions={<Link to="/patient/prescriptions">{t("common:actions.viewAll")}</Link>}>
             <QueryState
                 query={prescriptions}
-                empty={<EmptyState icon={Pill} title="No prescriptions yet" description="Prescriptions from your doctors will appear here." />}
+                empty={
+                    <EmptyState
+                        icon={Pill}
+                        title={t("dashboard.latestPrescription.emptyTitle")}
+                        description={t("dashboard.latestPrescription.emptyBody")}
+                    />
+                }
             >
                 {(items) => {
                     const latest = [...items].sort(
@@ -178,17 +193,23 @@ const LatestPrescription = () => {
 };
 
 export const Dashboard = () => {
+    const { t } = useTranslation("patient");
     const { user } = useAuth();
     const actingFor = useActingFor();
     const profile = useProfile();
     const firstName = (actingFor?.name || user?.name)?.split(" ")[0];
     const hasProfile = Boolean(profile.data);
+    const greeting = greetingKey();
 
     return (
         <div className="stack">
             <PageHeader
-                title={`${greeting()}${firstName ? `, ${firstName}` : ""}`}
-                description="Your health at a glance."
+                title={
+                    firstName
+                        ? t(`dashboard.greeting.${greeting}Name`, { name: firstName })
+                        : t(`dashboard.greeting.${greeting}`)
+                }
+                description={t("dashboard.description")}
             />
 
             <ActiveEmergencyBanner />

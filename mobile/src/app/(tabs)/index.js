@@ -1,15 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { endpoints } from "../../api";
 import { useAuth } from "../../auth/AuthContext";
 import { Banner, Button, Card, Empty, ErrorState, Muted, Row, Screen } from "../../components/ui";
 import { useHealthSync } from "../../health/HealthSyncContext";
-import { VITAL_TYPES } from "../../health/vitalTypes";
 import { findActiveEmergency, statusHeadline } from "../../lib/emergency";
-import { doctorName, formatDateTime, formatReading, formatRelative } from "../../lib/format";
+import { doctorName, formatDateTime, formatReading, formatRelative, vitalLabel } from "../../lib/format";
 import { useApiData } from "../../lib/useApiData";
 import { colors, radius, space } from "../../theme";
 
@@ -20,23 +20,34 @@ const nextAppointment = (appointments) =>
         .filter((a) => ["PENDING", "CONFIRMED"].includes(a.status) && new Date(a.appointmentDate) >= Date.now() - 60 * 60000)
         .sort((a, b) => new Date(a.appointmentDate) - new Date(b.appointmentDate))[0] || null;
 
-const SosButton = ({ active }) => (
-    <Pressable
-        onPress={() => router.push("/sos")}
-        accessibilityRole="button"
-        accessibilityLabel={active ? "Open your active emergency" : "SOS. Get an ambulance from the nearest hospital"}
-        accessibilityHint="Opens the emergency screen"
-        style={({ pressed }) => [styles.sos, pressed && { opacity: 0.9 }]}
-    >
-        <Ionicons name="alert-circle" size={44} color={colors.surface} />
-        <View style={{ flexShrink: 1 }}>
-            <Text style={styles.sosTitle}>{active ? "Emergency in progress" : "SOS"}</Text>
-            <Text style={styles.sosText}>{active ? "Tap to see live updates" : "Get an ambulance. Calls 108 / 112 too."}</Text>
-        </View>
-    </Pressable>
-);
+const SosButton = ({ active }) => {
+    const { t } = useTranslation("home");
+    return (
+        <Pressable
+            onPress={() => router.push("/sos")}
+            accessibilityRole="button"
+            accessibilityLabel={active ? t("sos.activeLabel") : t("sos.label")}
+            accessibilityHint={t("sos.hint")}
+            style={({ pressed }) => [styles.sos, pressed && { opacity: 0.9 }]}
+        >
+            <Ionicons name="alert-circle" size={44} color={colors.surface} />
+            <View style={{ flexShrink: 1 }}>
+                <Text style={styles.sosTitle}>{active ? t("sos.activeTitle") : t("sos.title")}</Text>
+                <Text style={styles.sosText}>{active ? t("sos.activeText") : t("sos.text")}</Text>
+            </View>
+        </Pressable>
+    );
+};
+
+const appointmentStatusText = (t, appointment) => {
+    const hospital = appointment.hospitalId?.hospitalName;
+    const waiting = appointment.status === "PENDING";
+    if (hospital) return t(waiting ? "appointment.hospitalWaiting" : "appointment.hospitalConfirmed", { hospital });
+    return t(waiting ? "appointment.waiting" : "appointment.confirmed");
+};
 
 export default function Home() {
+    const { t } = useTranslation("home");
     const { user } = useAuth();
     const { syncState, syncing, syncNow, prefs } = useHealthSync();
 
@@ -53,33 +64,46 @@ export default function Home() {
 
     const upcoming = nextAppointment(appointments.data);
     const active = findActiveEmergency(emergencies.data);
+    const activeHeadline = active ? statusHeadline(active, t) : null;
     const openAlerts = (alerts.data || []).filter((a) => a.status === "OPEN").slice(0, 3);
     const byType = Object.fromEntries((summary.data || []).map((entry) => [entry.type, entry]));
+    const firstName = user?.name ? user.name.split(" ")[0] : null;
+
+    let syncText = t("vitals.syncOff");
+    if (syncing) syncText = t("vitals.syncing");
+    else if (prefs?.syncEnabled) syncText = t("vitals.lastSynced", { time: formatRelative(syncState?.lastSuccessAt) });
 
     return (
         <Screen refreshing={refreshing} onRefresh={onRefresh}>
             <Text style={styles.greeting} accessibilityRole="header">
-                Namaste{user?.name ? `, ${user.name.split(" ")[0]}` : ""}
+                {firstName ? t("greetingName", { name: firstName }) : t("greeting")}
             </Text>
 
             <SosButton active={Boolean(active)} />
-            {active ? <Banner tone="warning" title={statusHeadline(active).title}>{statusHeadline(active).detail}</Banner> : null}
+            {activeHeadline ? <Banner tone="warning" title={activeHeadline.title}>{activeHeadline.detail}</Banner> : null}
 
             {openAlerts.length > 0 && (
-                <Card title="Health alerts">
+                <Card title={t("alerts.title")}>
                     {openAlerts.map((alert) => (
                         <Banner key={alert._id} tone={alert.severity === "CRITICAL" ? "danger" : "warning"} title={alert.message}>
                             {alert.severity === "CRITICAL"
-                                ? "If you feel unwell, call 108 / 112 or use SOS now."
-                                : `Measured ${formatDateTime(alert.measuredAt)}. Please re-check.`}
+                                ? t("alerts.critical")
+                                : t("alerts.warning", { time: formatDateTime(alert.measuredAt) })}
                         </Banner>
                     ))}
                 </Card>
             )}
 
             <Card
-                title="Next appointment"
-                action={<Button title="All" variant="ghost" onPress={() => router.push("/appointments")} accessibilityLabel="See all appointments" />}
+                title={t("appointment.title")}
+                action={
+                    <Button
+                        title={t("appointment.all")}
+                        variant="ghost"
+                        onPress={() => router.push("/appointments")}
+                        accessibilityLabel={t("appointment.allLabel")}
+                    />
+                }
             >
                 {appointments.error ? <ErrorState error={appointments.error} onRetry={appointments.refresh} /> : null}
                 {upcoming ? (
@@ -87,43 +111,39 @@ export default function Home() {
                         <Text style={styles.strong}>{doctorName(upcoming.doctorId)}</Text>
                         <Muted>{upcoming.doctorId?.specialization}</Muted>
                         <Text style={styles.body}>{formatDateTime(upcoming.appointmentDate)}</Text>
-                        <Muted>
-                            {upcoming.hospitalId?.hospitalName || ""}
-                            {upcoming.status === "PENDING" ? " · waiting for confirmation" : " · confirmed"}
-                        </Muted>
+                        <Muted>{appointmentStatusText(t, upcoming)}</Muted>
                     </View>
                 ) : (
-                    !appointments.loading && <Empty>No upcoming appointments.</Empty>
+                    !appointments.loading && <Empty>{t("appointment.none")}</Empty>
                 )}
             </Card>
 
             <Card
-                title="Latest vitals"
-                action={<Button title="Details" variant="ghost" onPress={() => router.push("/vitals")} accessibilityLabel="See vitals details" />}
+                title={t("vitals.title")}
+                action={
+                    <Button
+                        title={t("vitals.details")}
+                        variant="ghost"
+                        onPress={() => router.push("/vitals")}
+                        accessibilityLabel={t("vitals.detailsLabel")}
+                    />
+                }
             >
                 {summary.error ? <ErrorState error={summary.error} onRetry={summary.refresh} /> : null}
                 {HOME_VITALS.filter((type) => byType[type]?.latest).map((type) => (
                     <Row
                         key={type}
-                        label={VITAL_TYPES[type].label}
+                        label={vitalLabel(type)}
                         value={formatReading(type, byType[type].latest, byType[type].unit)}
                     />
                 ))}
-                {!summary.loading && !HOME_VITALS.some((type) => byType[type]?.latest) && (
-                    <Empty>No readings yet. Connect your watch in Settings to sync automatically.</Empty>
-                )}
-                <Muted>
-                    {syncing
-                        ? "Syncing from your watch…"
-                        : prefs?.syncEnabled
-                            ? `Last synced ${formatRelative(syncState?.lastSuccessAt)}`
-                            : "Watch sync is off."}
-                </Muted>
+                {!summary.loading && !HOME_VITALS.some((type) => byType[type]?.latest) && <Empty>{t("vitals.none")}</Empty>}
+                <Muted>{syncText}</Muted>
             </Card>
 
-            <Card title="My care">
-                <Row label="Appointments" value="Open" onPress={() => router.push("/appointments")} />
-                <Row label="Prescriptions" value="Open" onPress={() => router.push("/prescriptions")} />
+            <Card title={t("care.title")}>
+                <Row label={t("common:nav.appointments")} value={t("common:actions.open")} onPress={() => router.push("/appointments")} />
+                <Row label={t("common:nav.prescriptions")} value={t("common:actions.open")} onPress={() => router.push("/prescriptions")} />
             </Card>
         </Screen>
     );

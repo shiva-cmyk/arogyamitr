@@ -3,7 +3,7 @@ import { AppState } from "react-native";
 
 import { useAuth } from "../auth/AuthContext";
 import { registerBackgroundSync } from "./backgroundSync";
-import { getHealthProvider, loadHealthPrefs, saveHealthPrefs, unsupportedReason } from "./index";
+import { getHealthProvider, loadHealthPrefs, saveHealthPrefs, unsupportedReason, unsupportedReasonKey } from "./index";
 import { readSyncState } from "./sync/stateStore";
 import { isSyncRunning, runHealthSync, subscribeToSync } from "./syncService";
 
@@ -30,7 +30,7 @@ export const HealthSyncProvider = ({ children }) => {
         const nextProvider = getHealthProvider(nextPrefs);
 
         if (!nextProvider) {
-            setAvailability({ available: false, reason: unsupportedReason() });
+            setAvailability({ available: false, reason: unsupportedReason(), reasonKey: unsupportedReasonKey() });
             setPermissions(null);
         } else {
             const nextAvailability = await nextProvider.isAvailable();
@@ -75,26 +75,27 @@ export const HealthSyncProvider = ({ children }) => {
     // Asks the OS for read permission, then turns sync on.
     const connect = useCallback(async () => {
         const current = getHealthProvider(await loadHealthPrefs());
-        if (!current) return { error: unsupportedReason() };
+        if (!current) return { errorKey: unsupportedReasonKey() };
 
         const nextAvailability = await current.isAvailable();
         if (!nextAvailability.available) {
             setAvailability(nextAvailability);
-            return { error: nextAvailability.reason };
+            return nextAvailability.reasonKey ? { errorKey: nextAvailability.reasonKey } : { error: nextAvailability.reason };
         }
 
         try {
             const granted = await current.requestPermissions();
             setPermissions(granted);
             if (granted.granted.length === 0) {
-                return { error: "No health data was shared. You can allow it any time from Settings." };
+                return { errorKey: "health:settings.noneShared" };
             }
             setPrefs(await saveHealthPrefs({ syncEnabled: true }));
             await registerBackgroundSync();
             runHealthSync({ reason: "connected" });
             return { ok: true };
         } catch (error) {
-            return { error: error?.message || "Couldn't ask for permission." };
+            if (error?.i18nKey) return { errorKey: error.i18nKey };
+            return error?.message ? { error: error.message } : { errorKey: "health:settings.permissionFailed" };
         }
     }, []);
 

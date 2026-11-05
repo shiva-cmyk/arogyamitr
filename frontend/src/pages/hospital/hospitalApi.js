@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "../../lib/api";
+import { formatNumber } from "../../lib/format";
 
 export const PROFILE_KEY = ["hospital", "profile"];
 export const INBOX_KEY = ["hospital", "inbox"];
@@ -48,9 +49,14 @@ export const distanceKm = (from, to) => {
     return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
-export const formatDistance = (km) => {
-    if (km === null || km === undefined) return "Distance unknown";
-    return km < 1 ? `${Math.round(km * 1000)} m away` : `${km.toFixed(1)} km away`;
+// Distance text; `t` is the caller's t() from useTranslation().
+export const formatDistance = (km, t) => {
+    if (km === null || km === undefined) return t("hospital:distance.unknown");
+    return km < 1
+        ? t("hospital:distance.metres", { distance: formatNumber(Math.round(km * 1000)) })
+        : t("hospital:distance.km", {
+              distance: formatNumber(km, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+          });
 };
 
 // "4:07" / "1:02:30" since `from`.
@@ -96,24 +102,27 @@ export const mapsLink = ([lng, lat]) =>
 
 export const telLink = (phone) => `tel:${String(phone).replace(/[^\d+]/g, "")}`;
 
-// Reads the browser's position once. Resolves to [lng, lat].
-export const getDevicePosition = () =>
+// Reads the browser's position once. Resolves to [lng, lat]. Error
+// messages come from `t`, the caller's t() from useTranslation().
+export const getDevicePosition = (t) =>
     new Promise((resolve, reject) => {
         if (!navigator.geolocation) {
-            reject(new Error("This browser can't share its location."));
+            reject(new Error(t("hospital:geo.unsupported")));
             return;
         }
 
         navigator.geolocation.getCurrentPosition(
             (position) => resolve([position.coords.longitude, position.coords.latitude]),
-            (error) => reject(new Error(geoErrorMessage(error))),
+            (error) => reject(new Error(geoErrorMessage(error, t))),
             { enableHighAccuracy: true, timeout: 15000 }
         );
     });
 
-export const geoErrorMessage = (error) =>
-    ({
-        1: "Location permission was denied. Allow location access for this site and try again.",
-        2: "This device couldn't determine its location.",
-        3: "Getting the location timed out. Try again.",
-    })[error?.code] || error?.message || "Couldn't get this device's location.";
+const GEO_ERROR_KEYS = {
+    1: "hospital:geo.denied",
+    2: "hospital:geo.unavailable",
+    3: "hospital:geo.timeout",
+};
+
+export const geoErrorMessage = (error, t) =>
+    GEO_ERROR_KEYS[error?.code] ? t(GEO_ERROR_KEYS[error.code]) : error?.message || t("hospital:geo.failed");

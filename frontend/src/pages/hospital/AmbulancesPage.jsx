@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import { Ambulance, KeyRound, Plus, UserX } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -24,6 +25,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 const EMPTY = { vehicleNumber: "", driverName: "", driverPhone: "" };
 
 const AddAmbulanceDialog = ({ onClose }) => {
+    const { t } = useTranslation("hospital");
     const queryClient = useQueryClient();
     const [form, setForm] = useState(EMPTY);
 
@@ -51,11 +53,11 @@ const AddAmbulanceDialog = ({ onClose }) => {
     const ready = form.vehicleNumber.trim() && form.driverName.trim() && form.driverPhone.trim();
 
     return (
-        <Modal title="Add ambulance" onClose={close}>
+        <Modal title={t("ambulances.add")} onClose={close}>
             <form className="stack" onSubmit={submit} noValidate>
                 <TextField
-                    label="Vehicle number"
-                    placeholder="TS09 AB 1234"
+                    label={t("ambulances.vehicleNumber")}
+                    placeholder={t("ambulances.vehicleNumberPlaceholder")}
                     value={form.vehicleNumber}
                     onChange={set("vehicleNumber")}
                     error={errors.vehicleNumber}
@@ -63,14 +65,14 @@ const AddAmbulanceDialog = ({ onClose }) => {
                     required
                 />
                 <TextField
-                    label="Driver name"
+                    label={t("ambulances.driverName")}
                     value={form.driverName}
                     onChange={set("driverName")}
                     error={errors.driverName}
                     required
                 />
                 <TextField
-                    label="Driver phone"
+                    label={t("ambulances.driverPhone")}
                     type="tel"
                     inputMode="tel"
                     value={form.driverPhone}
@@ -78,7 +80,7 @@ const AddAmbulanceDialog = ({ onClose }) => {
                     error={errors.driverPhone}
                     required
                 />
-                <p className="subtle">The ambulance starts as Available, parked at your hospital&apos;s location.</p>
+                <p className="subtle">{t("ambulances.startsAvailable")}</p>
                 {create.error && Object.keys(errors).length === 0 && (
                     <p role="alert" style={{ color: "var(--danger-600)", fontWeight: 600 }}>
                         {create.error.message}
@@ -86,10 +88,10 @@ const AddAmbulanceDialog = ({ onClose }) => {
                 )}
                 <div className="row" style={{ justifyContent: "flex-end" }}>
                     <Button variant="secondary" onClick={close} disabled={create.isPending}>
-                        Cancel
+                        {t("common:actions.cancel")}
                     </Button>
                     <Button type="submit" loading={create.isPending} disabled={!ready}>
-                        Add ambulance
+                        {t("ambulances.add")}
                     </Button>
                 </div>
             </form>
@@ -100,6 +102,7 @@ const AddAmbulanceDialog = ({ onClose }) => {
 // A login for the ambulance's driver, who then uses the driver app
 // (/driver) to see the job, update its status and share GPS.
 const DriverLoginDialog = ({ ambulance, onClose }) => {
+    const { t } = useTranslation("hospital");
     const queryClient = useQueryClient();
     const [form, setForm] = useState({
         name: ambulance.driverName || "",
@@ -132,15 +135,19 @@ const DriverLoginDialog = ({ ambulance, onClose }) => {
     };
 
     return (
-        <Modal title={`Driver login for ${ambulance.vehicleNumber}`} onClose={close}>
+        <Modal title={t("ambulances.driverLogin.title", { vehicle: ambulance.vehicleNumber })} onClose={close}>
             <form className="stack" onSubmit={submit} noValidate>
-                <p className="muted">
-                    The driver signs in with this email and password and sees only this ambulance&apos;s current job.
-                    Share the password with them in person.
-                </p>
-                <TextField label="Driver name" value={form.name} onChange={set("name")} error={errors.name} autoFocus required />
+                <p className="muted">{t("ambulances.driverLogin.intro")}</p>
                 <TextField
-                    label="Driver phone"
+                    label={t("ambulances.driverName")}
+                    value={form.name}
+                    onChange={set("name")}
+                    error={errors.name}
+                    autoFocus
+                    required
+                />
+                <TextField
+                    label={t("ambulances.driverPhone")}
                     type="tel"
                     inputMode="tel"
                     value={form.phone}
@@ -149,7 +156,7 @@ const DriverLoginDialog = ({ ambulance, onClose }) => {
                     required
                 />
                 <TextField
-                    label="Login email"
+                    label={t("ambulances.driverLogin.email")}
                     type="email"
                     autoComplete="off"
                     value={form.email}
@@ -158,13 +165,13 @@ const DriverLoginDialog = ({ ambulance, onClose }) => {
                     required
                 />
                 <TextField
-                    label="Password"
+                    label={t("ambulances.driverLogin.password")}
                     type="password"
                     autoComplete="new-password"
                     value={form.password}
                     onChange={set("password")}
                     error={errors.password}
-                    hint="At least 8 characters, with a letter and a number."
+                    hint={t("ambulances.driverLogin.passwordHint")}
                     required
                 />
                 {create.error && Object.keys(errors).length === 0 && (
@@ -174,10 +181,10 @@ const DriverLoginDialog = ({ ambulance, onClose }) => {
                 )}
                 <div className="row" style={{ justifyContent: "flex-end" }}>
                     <Button variant="secondary" onClick={close} disabled={create.isPending}>
-                        Cancel
+                        {t("common:actions.cancel")}
                     </Button>
                     <Button type="submit" loading={create.isPending} disabled={!ready}>
-                        Create login
+                        {t("ambulances.driverLogin.create")}
                     </Button>
                 </div>
             </form>
@@ -186,6 +193,7 @@ const DriverLoginDialog = ({ ambulance, onClose }) => {
 };
 
 const RemoveDriverDialog = ({ ambulance, onClose }) => {
+    const { t } = useTranslation("hospital");
     const queryClient = useQueryClient();
     const remove = useMutation({
         mutationFn: () => api(`/ambulances/${ambulance._id}/driver`, { method: "DELETE" }),
@@ -197,28 +205,33 @@ const RemoveDriverDialog = ({ ambulance, onClose }) => {
 
     return (
         <ConfirmDialog
-            title={`Remove driver login for ${ambulance.vehicleNumber}?`}
-            confirmLabel="Remove login"
+            title={t("ambulances.removeDriver.title", { vehicle: ambulance.vehicleNumber })}
+            confirmLabel={t("ambulances.removeDriver.confirm")}
             pending={remove.isPending}
             error={remove.error}
             onConfirm={() => remove.mutate()}
             onClose={onClose}
         >
             <p>
-                <strong>{ambulance.driverUserId?.email}</strong> loses access to the driver app straight away and
-                can&apos;t sign in again. You can create a new login afterwards.
+                <Trans
+                    t={t}
+                    i18nKey="ambulances.removeDriver.body"
+                    values={{ email: ambulance.driverUserId?.email || "" }}
+                    components={{ strong: <strong /> }}
+                />
             </p>
         </ConfirmDialog>
     );
 };
 
 const DriverLoginCell = ({ ambulance, onCreate, onRemove }) => {
+    const { t } = useTranslation("hospital");
     const login = ambulance.driverUserId && typeof ambulance.driverUserId === "object" ? ambulance.driverUserId : null;
 
     if (!login) {
         return (
             <Button size="sm" variant="secondary" onClick={onCreate}>
-                <KeyRound size={16} aria-hidden /> Create login
+                <KeyRound size={16} aria-hidden /> {t("ambulances.driverLogin.create")}
             </Button>
         );
     }
@@ -226,14 +239,20 @@ const DriverLoginCell = ({ ambulance, onCreate, onRemove }) => {
     return (
         <div className="stack-sm" style={{ alignItems: "flex-start", gap: 4 }}>
             <span className="subtle" style={{ overflowWrap: "anywhere" }}>{login.email}</span>
-            <Button size="sm" variant="ghost" onClick={onRemove} aria-label={`Remove driver login for ${ambulance.vehicleNumber}`}>
-                <UserX size={16} aria-hidden /> Remove
+            <Button
+                size="sm"
+                variant="ghost"
+                onClick={onRemove}
+                aria-label={t("ambulances.removeDriver.ariaLabel", { vehicle: ambulance.vehicleNumber })}
+            >
+                <UserX size={16} aria-hidden /> {t("common:actions.remove")}
             </Button>
         </div>
     );
 };
 
 export const AmbulancesPage = () => {
+    const { t } = useTranslation("hospital");
     const ambulances = useAmbulances();
     const [adding, setAdding] = useState(false);
     const closeAdd = useStableCallback(() => setAdding(false));
@@ -245,21 +264,21 @@ export const AmbulancesPage = () => {
     return (
         <div className="stack hospital-page">
             <PageHeader
-                title="Ambulances"
-                description="Your fleet. Only Available ambulances can be assigned to an emergency."
+                title={t("ambulances.title")}
+                description={t("ambulances.description")}
                 actions={
                     <Button onClick={() => setAdding(true)} disabled={ambulances.error?.status === 404}>
-                        <Plus size={18} aria-hidden /> Add ambulance
+                        <Plus size={18} aria-hidden /> {t("ambulances.add")}
                     </Button>
                 }
             />
 
             {list.length > 0 && (
                 <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))" }}>
-                    <Stat label="Available" value={count("AVAILABLE")} />
-                    <Stat label="Assigned" value={count("ASSIGNED")} />
-                    <Stat label="On trip" value={count("ON_TRIP")} />
-                    <Stat label="Offline" value={count("OFFLINE")} />
+                    <Stat label={t("ambulances.stats.available")} value={count("AVAILABLE")} />
+                    <Stat label={t("ambulances.stats.assigned")} value={count("ASSIGNED")} />
+                    <Stat label={t("ambulances.stats.onTrip")} value={count("ON_TRIP")} />
+                    <Stat label={t("ambulances.stats.offline")} value={count("OFFLINE")} />
                 </div>
             )}
 
@@ -267,8 +286,8 @@ export const AmbulancesPage = () => {
                 {ambulances.error?.status === 404 ? (
                     <EmptyState
                         icon={Ambulance}
-                        title="Create your hospital profile first"
-                        action={<Link to="/hospital/profile">Go to profile</Link>}
+                        title={t("shared.createProfileFirst")}
+                        action={<Link to="/hospital/profile">{t("shared.goToProfile")}</Link>}
                     />
                 ) : ambulances.isError && !ambulances.data ? (
                     <ErrorState error={ambulances.error} onRetry={() => ambulances.refetch()} />
@@ -278,9 +297,9 @@ export const AmbulancesPage = () => {
                         empty={
                             <EmptyState
                                 icon={Ambulance}
-                                title="No ambulances yet"
-                                description="Add your ambulances so you can send them to accepted emergencies."
-                                action={<Button onClick={() => setAdding(true)}>Add ambulance</Button>}
+                                title={t("ambulances.emptyTitle")}
+                                description={t("ambulances.emptyDescription")}
+                                action={<Button onClick={() => setAdding(true)}>{t("ambulances.add")}</Button>}
                             />
                         }
                     >
@@ -289,11 +308,11 @@ export const AmbulancesPage = () => {
                                 <table className="table">
                                     <thead>
                                         <tr>
-                                            <th>Vehicle</th>
-                                            <th>Driver</th>
-                                            <th>Status</th>
-                                            <th>Driver app</th>
-                                            <th>Last update</th>
+                                            <th>{t("ambulances.table.vehicle")}</th>
+                                            <th>{t("ambulances.table.driver")}</th>
+                                            <th>{t("ambulances.table.status")}</th>
+                                            <th>{t("ambulances.table.driverApp")}</th>
+                                            <th>{t("ambulances.table.lastUpdate")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -309,7 +328,9 @@ export const AmbulancesPage = () => {
                                                     <div className="stack-sm" style={{ alignItems: "flex-start" }}>
                                                         <StatusBadge status={a.status} />
                                                         {a.assignedEmergencyId && (
-                                                            <Link to="/hospital" className="subtle">On an emergency</Link>
+                                                            <Link to="/hospital" className="subtle">
+                                                                {t("ambulances.onEmergency")}
+                                                            </Link>
                                                         )}
                                                     </div>
                                                 </td>

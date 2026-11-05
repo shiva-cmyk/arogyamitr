@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, onUnauthorized } from "./api";
 import { onSessionChange, refreshSession, removeToken, saveToken } from "../auth";
 import socket from "../socket";
+import i18n, { isSupportedLanguage } from "../i18n";
 
 const AuthContext = createContext(null);
 
@@ -17,7 +18,33 @@ const toUser = (user) => ({
     email: user.email,
     role: user.role,
     phone: user.phone,
+    preferredLanguage: user.preferredLanguage,
 });
+
+// A language picked on the sign-in pages (before we know the account) is
+// remembered for this tab and saved to the account at the next sign-in,
+// instead of being overwritten by the account's stored language.
+const PENDING_LANGUAGE_KEY = "arogya-language-pending";
+
+const readPending = () => {
+    try {
+        return sessionStorage.getItem(PENDING_LANGUAGE_KEY);
+    } catch {
+        return null;
+    }
+};
+
+const writePending = (code) => {
+    try {
+        if (code) sessionStorage.setItem(PENDING_LANGUAGE_KEY, code);
+        else sessionStorage.removeItem(PENDING_LANGUAGE_KEY);
+    } catch {
+        // Storage blocked: the choice still applies to this page.
+    }
+};
+
+const savePreferredLanguage = (code) =>
+    api("/auth/preferences", { method: "PUT", body: { preferredLanguage: code } });
 
 export const AuthProvider = ({ children }) => {
     const queryClient = useQueryClient();
@@ -36,10 +63,43 @@ export const AuthProvider = ({ children }) => {
 
     const startSession = useCallback((data) => {
         saveToken(data.token, data.expiresIn);
-        setUser(toUser(data.user));
+        const next = toUser(data.user);
+        setUser(next);
         setStatus("authenticated");
         if (!socket.connected) socket.connect();
+
+        // Apply the account's language, unless the user just picked one on
+        // the sign-in page: then that choice is saved to the account.
+        const pending = readPending();
+        writePending(null);
+
+        if (isSupportedLanguage(pending) && pending !== next.preferredLanguage) {
+            i18n.changeLanguage(pending);
+            savePreferredLanguage(pending)
+                .then((saved) => saved?.user && setUser(toUser(saved.user)))
+                .catch(() => {});
+        } else if (isSupportedLanguage(next.preferredLanguage) && next.preferredLanguage !== i18n.resolvedLanguage) {
+            i18n.changeLanguage(next.preferredLanguage);
+        }
     }, []);
+
+    // Switches the UI language now and saves it to the account when signed
+    // in. Rejects if the account couldn't be updated (the UI still switches).
+    const setLanguage = useCallback(
+        async (code) => {
+            if (!isSupportedLanguage(code)) return;
+            await i18n.changeLanguage(code);
+
+            if (status !== "authenticated") {
+                writePending(code);
+                return;
+            }
+
+            const saved = await savePreferredLanguage(code);
+            if (saved?.user) setUser(toUser(saved.user));
+        },
+        [status]
+    );
 
     // Restore the session on load (or in a new tab) from the refresh cookie.
     useEffect(() => {
@@ -111,8 +171,8 @@ export const AuthProvider = ({ children }) => {
     );
 
     const value = useMemo(
-        () => ({ user, status, login, register, logout, logoutEverywhere, startSession }),
-        [user, status, login, register, logout, logoutEverywhere, startSession]
+        () => ({ user, status, login, register, logout, logoutEverywhere, startSession, setLanguage }),
+        [user, status, login, register, logout, logoutEverywhere, startSession, setLanguage]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

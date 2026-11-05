@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
     Ambulance,
     Check,
@@ -16,7 +17,8 @@ import {
 
 import "./driver.css";
 import { api } from "../../lib/api";
-import { humanize } from "../../lib/format";
+import { formatDateParts, formatNumber } from "../../lib/format";
+import { bloodGroupLabel, emergencyTypeLabel, statusLabel } from "../../lib/labels";
 import { useSocketEvent } from "../../lib/useSocketEvent";
 import socket from "../../socket";
 import { Alert, Badge, Button, EmptyState, ErrorState, Modal, Spinner, StatusBadge } from "../../components/ui";
@@ -27,37 +29,41 @@ import { hasGeolocation, useGpsSharing } from "./useGpsSharing";
 const ASSIGNMENT_KEY = ["driver", "assignment"];
 const POLL_MS = 15000;
 
+// Clock time with seconds, in the active language.
+const TIME_WITH_SECONDS = { hour: "numeric", minute: "2-digit", second: "2-digit" };
+const clockTime = (value) => formatDateParts(value, TIME_WITH_SECONDS);
+
 // The driver's four taps, in order. Each is allowed only from `from`.
 const STEPS = [
-    { status: "ARRIVING", label: "Arriving", hint: "Almost at the patient", from: "AMBULANCE_DISPATCHED" },
-    { status: "PATIENT_PICKED_UP", label: "Picked up", hint: "Patient is on board", from: "ARRIVING" },
-    { status: "HOSPITAL_ARRIVED", label: "At hospital", hint: "Reached the hospital", from: "PATIENT_PICKED_UP" },
-    { status: "COMPLETED", label: "Complete", hint: "Handed over, job done", from: "HOSPITAL_ARRIVED", confirm: true },
+    { status: "ARRIVING", key: "arriving", from: "AMBULANCE_DISPATCHED" },
+    { status: "PATIENT_PICKED_UP", key: "pickedUp", from: "ARRIVING" },
+    { status: "HOSPITAL_ARRIVED", key: "atHospital", from: "PATIENT_PICKED_UP" },
+    { status: "COMPLETED", key: "complete", from: "HOSPITAL_ARRIVED", confirm: true },
 ];
 const ORDER = ["AMBULANCE_ASSIGNED", "AMBULANCE_DISPATCHED", ...STEPS.map((s) => s.status)];
 
+// Headline per job status: tone + key under `headline.<key>Title/Detail`.
 const HEADLINES = {
-    AMBULANCE_ASSIGNED: { tone: "warning", title: "New job assigned", detail: "Get ready. Your hospital will dispatch you." },
-    AMBULANCE_DISPATCHED: { tone: "danger", title: "Drive to the patient", detail: "Tap Arriving when you are close." },
-    ARRIVING: { tone: "danger", title: "Arriving at the patient", detail: "Tap Picked up once the patient is on board." },
-    PATIENT_PICKED_UP: { tone: "info", title: "Patient on board", detail: "Drive to the hospital." },
-    HOSPITAL_ARRIVED: { tone: "success", title: "At the hospital", detail: "Hand over the patient, then tap Complete." },
+    AMBULANCE_ASSIGNED: { tone: "warning", key: "assigned" },
+    AMBULANCE_DISPATCHED: { tone: "danger", key: "dispatched" },
+    ARRIVING: { tone: "danger", key: "arriving" },
+    PATIENT_PICKED_UP: { tone: "info", key: "pickedUp" },
+    HOSPITAL_ARRIVED: { tone: "success", key: "atHospital" },
 };
 
 const directionsLink = ([lng, lat]) =>
     `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
 
-const etaText = (minutes, target) =>
-    minutes ? `About ${minutes} min to the ${target === "HOSPITAL" ? "hospital" : "patient"}` : null;
-
 // Live GPS indicator. Remounted by the parent (key) to retry.
 const GpsPanel = ({ active, paused, onTogglePause, onRetry, onSent }) => {
+    const { t } = useTranslation("driver");
     const gps = useGpsSharing({ active: active && !paused, onSent });
+    const gpsError = gps.errorKey ? t(gps.errorKey) : gps.error;
 
     if (!hasGeolocation) {
         return (
-            <Alert tone="danger" icon={LocateOff} title="This browser can't share GPS">
-                The patient and hospital won&apos;t see you moving. Use Chrome or Safari on your phone.
+            <Alert tone="danger" icon={LocateOff} title={t("gps.unsupportedTitle")}>
+                {t("gps.unsupportedBody")}
             </Alert>
         );
     }
@@ -67,7 +73,7 @@ const GpsPanel = ({ active, paused, onTogglePause, onRetry, onSent }) => {
             <div className="gps-indicator gps-off" role="status">
                 <LocateOff size={20} aria-hidden />
                 <span>
-                    <strong>GPS sharing off</strong> · starts automatically when you are dispatched
+                    <strong>{t("gps.off")}</strong> · {t("gps.offHint")}
                 </span>
             </div>
         );
@@ -78,33 +84,36 @@ const GpsPanel = ({ active, paused, onTogglePause, onRetry, onSent }) => {
             <div className="stack-sm" role="alert">
                 <div className="gps-indicator gps-error">
                     <LocateOff size={20} aria-hidden />
-                    <strong>GPS blocked</strong>
+                    <strong>{t("gps.blocked")}</strong>
                 </div>
-                <p>{gps.error}</p>
+                <p>{gpsError}</p>
                 <Button onClick={onRetry} variant="secondary">
-                    <RefreshCw size={18} aria-hidden /> Try again
+                    <RefreshCw size={18} aria-hidden /> {t("gps.tryAgain")}
                 </Button>
             </div>
         );
     }
+
+    const sentStatus = gps.lastSentAt
+        ? gps.accuracy
+            ? t("gps.lastSentAccuracy", { time: clockTime(gps.lastSentAt), accuracy: formatNumber(gps.accuracy) })
+            : t("gps.lastSent", { time: clockTime(gps.lastSentAt) })
+        : t("gps.waitingFix");
 
     return (
         <div className="stack-sm">
             <div className={`gps-indicator ${paused ? "gps-off" : gps.phase === "sharing" ? "gps-on" : "gps-wait"}`} role="status">
                 {paused ? <LocateOff size={20} aria-hidden /> : <LocateFixed size={20} aria-hidden />}
                 <span>
-                    <strong>{paused ? "GPS sharing paused" : "GPS sharing on"}</strong>
-                    {!paused &&
-                        (gps.lastSentAt
-                            ? ` · last sent ${gps.lastSentAt.toLocaleTimeString("en-IN")}${gps.accuracy ? ` (±${gps.accuracy} m)` : ""}`
-                            : " · waiting for a GPS fix…")}
+                    <strong>{paused ? t("gps.paused") : t("gps.on")}</strong>
+                    {!paused && <> · {sentStatus}</>}
                 </span>
             </div>
-            {!paused && gps.error && <p className="subtle" role="alert">{gps.error}</p>}
+            {!paused && gpsError && <p className="subtle" role="alert">{gpsError}</p>}
             <Button variant={paused ? "primary" : "ghost"} size="sm" onClick={onTogglePause} aria-pressed={paused}>
-                {paused ? "Resume GPS sharing" : "Pause GPS sharing"}
+                {paused ? t("gps.resume") : t("gps.pause")}
             </Button>
-            {!paused && <p className="subtle">Keep this screen open so your location keeps updating.</p>}
+            {!paused && <p className="subtle">{t("gps.keepOpen")}</p>}
         </div>
     );
 };
@@ -117,10 +126,11 @@ const CallLink = ({ phone, children }) =>
     ) : null;
 
 const StatusButtons = ({ job, pending, onStep }) => {
+    const { t } = useTranslation("driver");
     const currentIndex = ORDER.indexOf(job.status);
 
     return (
-        <ol className="driver-steps" aria-label="Trip progress">
+        <ol className="driver-steps" aria-label={t("steps.label")}>
             {STEPS.map((step) => {
                 const done = ORDER.indexOf(step.status) <= currentIndex;
                 const next = job.status === step.from;
@@ -139,8 +149,8 @@ const StatusButtons = ({ job, pending, onStep }) => {
                         >
                             {done ? <Check size={22} aria-hidden /> : null}
                             <span className="stack-sm" style={{ gap: 0, alignItems: "flex-start" }}>
-                                <span>{step.label}</span>
-                                <span className="driver-step-hint">{done ? "Done" : step.hint}</span>
+                                <span>{t(`steps.${step.key}.label`)}</span>
+                                <span className="driver-step-hint">{done ? t("steps.done") : t(`steps.${step.key}.hint`)}</span>
                             </span>
                         </Button>
                     </li>
@@ -150,22 +160,29 @@ const StatusButtons = ({ job, pending, onStep }) => {
     );
 };
 
-const IdleCard = ({ ambulance }) => (
-    <div className="card stack" style={{ alignItems: "center", textAlign: "center" }}>
-        <EmptyState
-            icon={Clock}
-            title="No job right now"
-            description="This screen updates by itself. When your hospital assigns an emergency it appears here straight away."
-        />
-        {ambulance.hospital?.phone && (
-            <a href={telLink(ambulance.hospital.phone)} className="btn btn-secondary">
-                <Phone size={18} aria-hidden /> Call {ambulance.hospital.hospitalName || "hospital"}
-            </a>
-        )}
-    </div>
-);
+const IdleCard = ({ ambulance }) => {
+    const { t } = useTranslation("driver");
+    const hospitalName = ambulance.hospital?.hospitalName;
+
+    return (
+        <div className="card stack" style={{ alignItems: "center", textAlign: "center" }}>
+            <EmptyState
+                icon={Clock}
+                title={t("idle.title")}
+                description={t("idle.description")}
+            />
+            {ambulance.hospital?.phone && (
+                <a href={telLink(ambulance.hospital.phone)} className="btn btn-secondary">
+                    <Phone size={18} aria-hidden />{" "}
+                    {hospitalName ? t("call.hospitalNamed", { hospital: hospitalName }) : t("call.hospital")}
+                </a>
+            )}
+        </div>
+    );
+};
 
 export const DriverJobPage = () => {
+    const { t } = useTranslation("driver");
     const queryClient = useQueryClient();
     const [connected, setConnected] = useState(() => socket.connected);
     const [paused, setPaused] = useState(false);
@@ -218,15 +235,15 @@ export const DriverJobPage = () => {
         else advance.mutate(step.status);
     };
 
-    if (assignment.isPending) return <Spinner label="Loading your job…" />;
+    if (assignment.isPending) return <Spinner label={t("loading")} />;
 
     if (assignment.error?.status === 404) {
         return (
             <div className="card">
                 <EmptyState
                     icon={Ambulance}
-                    title="No ambulance is linked to this login"
-                    description="Ask your hospital's emergency desk to link your driver login to an ambulance."
+                    title={t("notLinked.title")}
+                    description={t("notLinked.description")}
                 />
             </div>
         );
@@ -245,8 +262,14 @@ export const DriverJobPage = () => {
     const sameJobEta = liveEta && liveEta.jobId === jobId && liveEta.status === job?.status ? liveEta : null;
     const etaMinutes = sameJobEta?.etaMinutes ?? job?.etaMinutes;
     const etaTarget = sameJobEta?.etaTarget ?? job?.etaTarget;
+    const etaText = etaMinutes
+        ? t(etaTarget === "HOSPITAL" ? "eta.toHospital" : "eta.toPatient", { count: etaMinutes })
+        : null;
     const ambulancePosition = sameJobEta?.coordinates || ambulance.currentLocation?.coordinates;
     const allergies = (job?.patient?.allergies || []).filter(Boolean);
+    const contact = job?.patient?.emergencyContact;
+    const contactName = contact?.name || t("patient.emergencyContact");
+    const hospitalName = job?.hospital?.hospitalName;
 
     return (
         <div className="stack driver-page">
@@ -258,16 +281,16 @@ export const DriverJobPage = () => {
                 <div className="row" style={{ gap: "var(--space-2)" }}>
                     <StatusBadge status={ambulance.status} />
                     {connected ? (
-                        <Badge tone="success"><Wifi size={14} aria-hidden /> Live</Badge>
+                        <Badge tone="success"><Wifi size={14} aria-hidden /> {t("connection.live")}</Badge>
                     ) : (
-                        <Badge tone="warning"><WifiOff size={14} aria-hidden /> Offline · checking every 15 s</Badge>
+                        <Badge tone="warning"><WifiOff size={14} aria-hidden /> {t("connection.offline")}</Badge>
                     )}
                 </div>
             </header>
 
             {assignment.isError && (
-                <Alert tone="warning" title="Couldn't refresh">
-                    Showing the last update. Retrying automatically. ({assignment.error.message})
+                <Alert tone="warning" title={t("refreshFailed.title")}>
+                    {t("refreshFailed.body", { message: assignment.error.message })}
                 </Alert>
             )}
 
@@ -278,12 +301,12 @@ export const DriverJobPage = () => {
                     <div className={`alert alert-${headline?.tone || "info"} driver-headline`} role="status" aria-live="assertive" aria-atomic="true">
                         <Ambulance size={28} aria-hidden />
                         <div className="stack-sm" style={{ gap: 2 }}>
-                            <strong>{headline?.title || humanize(job.status)}</strong>
-                            {headline?.detail && <span>{headline.detail}</span>}
-                            {etaText(etaMinutes, etaTarget) && (
+                            <strong>{headline ? t(`headline.${headline.key}Title`) : statusLabel(job.status)}</strong>
+                            {headline && <span>{t(`headline.${headline.key}Detail`)}</span>}
+                            {etaText && (
                                 <span className="driver-eta">
-                                    {etaText(etaMinutes, etaTarget)}
-                                    <span className="subtle"> · estimate (straight line at 30 km/h, not live traffic)</span>
+                                    {etaText}
+                                    <span className="subtle"> · {t("eta.note")}</span>
                                 </span>
                             )}
                         </div>
@@ -296,11 +319,12 @@ export const DriverJobPage = () => {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            <Navigation size={20} aria-hidden /> Navigate to {heading === "HOSPITAL" ? "hospital" : "patient"}
+                            <Navigation size={20} aria-hidden />{" "}
+                            {heading === "HOSPITAL" ? t("navigate.toHospital") : t("navigate.toPatient")}
                         </a>
                     )}
 
-                    <section className="card card-tight stack-sm" aria-label="GPS sharing">
+                    <section className="card card-tight stack-sm" aria-label={t("gps.sectionLabel")}>
                         <GpsPanel
                             key={`${jobId}:${onTrip}:${gpsAttempt}`}
                             active={onTrip}
@@ -313,47 +337,52 @@ export const DriverJobPage = () => {
                         />
                     </section>
 
-                    <section className="stack-sm" aria-label="Trip status">
+                    <section className="stack-sm" aria-label={t("steps.sectionLabel")}>
                         {job.status === "AMBULANCE_ASSIGNED" && (
-                            <p className="subtle">The buttons unlock once your hospital dispatches you.</p>
+                            <p className="subtle">{t("steps.locked")}</p>
                         )}
                         <StatusButtons job={job} pending={advance.isPending} onStep={onStep} />
                         {advance.error && !confirmStep && (
-                            <p role="alert" className="driver-error">Couldn&apos;t update: {advance.error.message}</p>
+                            <p role="alert" className="driver-error">{t("steps.updateFailed", { message: advance.error.message })}</p>
                         )}
                     </section>
 
-                    <section className="card card-tight stack" aria-label="Patient">
+                    <section className="card card-tight stack" aria-label={t("patient.sectionLabel")}>
                         <div className="row-between" style={{ alignItems: "flex-start" }}>
                             <div className="stack-sm" style={{ gap: 2 }}>
-                                <strong style={{ fontSize: "1.2rem" }}>{job.patient.name || "Patient"}</strong>
-                                <span className="muted">{humanize(job.emergencyType || "MEDICAL")}</span>
+                                <strong style={{ fontSize: "1.2rem" }}>{job.patient.name || t("patient.fallbackName")}</strong>
+                                <span className="muted">{emergencyTypeLabel(job.emergencyType || "MEDICAL")}</span>
                             </div>
                             <div className="stack-sm" style={{ gap: 0, alignItems: "flex-end" }}>
-                                <span className="subtle">Blood group</span>
-                                <strong style={{ fontSize: "1.3rem" }}>{job.patient.bloodGroup || "Unknown"}</strong>
+                                <span className="subtle">{t("patient.bloodGroup")}</span>
+                                <strong style={{ fontSize: "1.3rem" }}>
+                                    {job.patient.bloodGroup ? bloodGroupLabel(job.patient.bloodGroup) : t("patient.bloodGroupUnknown")}
+                                </strong>
                             </div>
                         </div>
-                        {job.description && <p><strong>Reported:</strong> {job.description}</p>}
+                        {job.description && <p><strong>{t("patient.reported")}</strong> {job.description}</p>}
                         {allergies.length > 0 ? (
                             <div className="driver-allergies row" style={{ gap: "var(--space-2)" }}>
                                 <ShieldAlert size={18} aria-hidden />
-                                <span>ALLERGIES: {allergies.join(", ")}</span>
+                                <span>{t("patient.allergies", { list: allergies.join(", ") })}</span>
                             </div>
                         ) : (
-                            <span className="subtle">Allergies: none recorded</span>
+                            <span className="subtle">{t("patient.noAllergies")}</span>
                         )}
                         <div className="stack-sm">
-                            <CallLink phone={job.patient.phone}>Call patient</CallLink>
-                            <CallLink phone={job.patient.emergencyContact?.phone}>
-                                Call {job.patient.emergencyContact?.name || "emergency contact"}
-                                {job.patient.emergencyContact?.relationship ? ` (${job.patient.emergencyContact.relationship})` : ""}
+                            <CallLink phone={job.patient.phone}>{t("call.patient")}</CallLink>
+                            <CallLink phone={contact?.phone}>
+                                {contact?.relationship
+                                    ? t("call.contactWithRelation", { name: contactName, relationship: contact.relationship })
+                                    : t("call.contact", { name: contactName })}
                             </CallLink>
-                            <CallLink phone={job.hospital?.phone}>Call {job.hospital?.hospitalName || "hospital"}</CallLink>
+                            <CallLink phone={job.hospital?.phone}>
+                                {hospitalName ? t("call.hospitalNamed", { hospital: hospitalName }) : t("call.hospital")}
+                            </CallLink>
                         </div>
                     </section>
 
-                    <section className="card card-tight" aria-label="Map">
+                    <section className="card card-tight" aria-label={t("map.sectionLabel")}>
                         <DriverMap
                             patient={job.patientLocation?.coordinates}
                             ambulance={ambulancePosition}
@@ -364,26 +393,25 @@ export const DriverJobPage = () => {
             )}
 
             <p className="subtle">
-                Last checked {assignment.dataUpdatedAt ? new Date(assignment.dataUpdatedAt).toLocaleTimeString("en-IN") : "—"}.
-                Updates arrive live, with a check every 15 seconds as a backup.
+                {t("lastChecked", { time: assignment.dataUpdatedAt ? clockTime(assignment.dataUpdatedAt) : "—" })}
             </p>
 
             {confirmStep && (
                 <Modal
-                    title="Complete this job?"
+                    title={t("confirmComplete.title")}
                     onClose={() => !advance.isPending && setConfirmStep(null)}
                     footer={
                         <>
                             <Button variant="secondary" onClick={() => setConfirmStep(null)} disabled={advance.isPending}>
-                                Go back
+                                {t("confirmComplete.goBack")}
                             </Button>
                             <Button loading={advance.isPending} onClick={() => advance.mutate(confirmStep.status)}>
-                                Complete job
+                                {t("confirmComplete.confirm")}
                             </Button>
                         </>
                     }
                 >
-                    <p>Only complete once the patient has been handed over to the hospital team. Your ambulance becomes available for the next job.</p>
+                    <p>{t("confirmComplete.body")}</p>
                     {advance.error && <p role="alert" className="driver-error">{advance.error.message}</p>}
                 </Modal>
             )}

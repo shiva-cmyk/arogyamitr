@@ -2,13 +2,17 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BellRing } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../../lib/api";
-import { formatDateTime, formatRelative, humanize } from "../../lib/format";
+import { formatDateTime, formatRelative } from "../../lib/format";
+import { severityLabel } from "../../lib/labels";
 import { useSocketEvent } from "../../lib/useSocketEvent";
+import { vitalAlertText } from "../../lib/vitals";
 import { Badge, Button, Card, EmptyState, Modal, PageHeader, QueryState, Tabs, TextArea } from "../../components/ui";
 
 const AcknowledgeDialog = ({ alert, onClose }) => {
+    const { t } = useTranslation("doctor");
     const queryClient = useQueryClient();
     const [note, setNote] = useState("");
 
@@ -22,20 +26,20 @@ const AcknowledgeDialog = ({ alert, onClose }) => {
 
     return (
         <Modal
-            title="Review alert"
+            title={t("alerts.reviewTitle")}
             onClose={onClose}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
-                    <Button loading={ack.isPending} onClick={() => ack.mutate()}>Mark reviewed</Button>
+                    <Button variant="secondary" onClick={onClose}>{t("common:actions.cancel")}</Button>
+                    <Button loading={ack.isPending} onClick={() => ack.mutate()}>{t("alerts.markReviewed")}</Button>
                 </>
             }
         >
-            <p><strong>{alert.message}</strong></p>
-            <p className="subtle">Measured {formatDateTime(alert.measuredAt)}</p>
+            <p><strong>{vitalAlertText(alert)}</strong></p>
+            <p className="subtle">{t("alerts.measured", { date: formatDateTime(alert.measuredAt) })}</p>
             <TextArea
-                label="Note to the patient (optional)"
-                hint="For example the advice you gave. The patient is notified that you reviewed it."
+                label={t("alerts.noteLabel")}
+                hint={t("alerts.noteHint")}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
             />
@@ -46,6 +50,7 @@ const AcknowledgeDialog = ({ alert, onClose }) => {
 
 // Remote-monitoring triage: vital alerts from patients who share vitals.
 export const AlertsPage = () => {
+    const { t } = useTranslation("doctor");
     const queryClient = useQueryClient();
     const [status, setStatus] = useState("OPEN");
     const [reviewing, setReviewing] = useState(null);
@@ -64,17 +69,22 @@ export const AlertsPage = () => {
 
     return (
         <div className="stack">
-            <PageHeader
-                title="Vital alerts"
-                description="Readings outside the safe range from patients who share their vitals with you. Critical alerts come first."
-            />
+            <PageHeader title={t("alerts.title")} description={t("alerts.description")} />
             <Card>
                 <div className="stack">
-                    <Tabs label="Alert status" value={status} onChange={setStatus}
-                        tabs={[{ value: "OPEN", label: "Needs review" }, { value: "ACKNOWLEDGED", label: "Reviewed" }]} />
+                    <Tabs label={t("alerts.statusTabs")} value={status} onChange={setStatus}
+                        tabs={[
+                            { value: "OPEN", label: t("alerts.tabOpen") },
+                            { value: "ACKNOWLEDGED", label: t("alerts.tabReviewed") },
+                        ]} />
                     <QueryState
                         query={alerts}
-                        empty={<EmptyState icon={BellRing} title={status === "OPEN" ? "No alerts need review" : "No reviewed alerts"} />}
+                        empty={
+                            <EmptyState
+                                icon={BellRing}
+                                title={status === "OPEN" ? t("alerts.emptyOpen") : t("alerts.emptyReviewed")}
+                            />
+                        }
                     >
                         {(items) => (
                             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
@@ -85,22 +95,25 @@ export const AlertsPage = () => {
                                             <div className="stack-sm" style={{ gap: 2 }}>
                                                 <span className="row" style={{ gap: 8 }}>
                                                     <Badge tone={alert.severity === "CRITICAL" ? "danger" : "warning"}>
-                                                        {humanize(alert.severity)}
+                                                        {severityLabel(alert.severity)}
                                                     </Badge>
-                                                    <strong>{alert.patientId?.userId?.name || "Patient"}</strong>
+                                                    <strong>{alert.patientId?.userId?.name || t("patient.fallbackName")}</strong>
                                                 </span>
-                                                <span>{alert.message}</span>
+                                                <span>{vitalAlertText(alert)}</span>
                                                 <span className="subtle">
-                                                    {formatRelative(alert.createdAt)} · rule: {alert.ruleSource === "DOCTOR" ? "yours" : "default"}
-                                                    {alert.acknowledgementNote && ` · note: ${alert.acknowledgementNote}`}
+                                                    {t(alert.ruleSource === "DOCTOR" ? "alerts.metaYourRule" : "alerts.metaDefaultRule", {
+                                                        when: formatRelative(alert.createdAt),
+                                                    })}
+                                                    {alert.acknowledgementNote &&
+                                                        ` · ${t("alerts.metaNote", { note: alert.acknowledgementNote })}`}
                                                 </span>
                                             </div>
                                             <div className="row">
                                                 <Link className="btn btn-secondary btn-sm" to={`/doctor/patients/${alert.patientId?._id}`}>
-                                                    Open record
+                                                    {t("alerts.openRecord")}
                                                 </Link>
                                                 {alert.status === "OPEN" && (
-                                                    <Button size="sm" onClick={() => setReviewing(alert)}>Review</Button>
+                                                    <Button size="sm" onClick={() => setReviewing(alert)}>{t("alerts.review")}</Button>
                                                 )}
                                             </div>
                                         </li>

@@ -9,11 +9,11 @@ const EmergencyConsole = lazyPage(() => import("./EmergencyConsole"), "Emergency
 const ProfilePage = lazyPage(() => import("./ProfilePage"), "ProfilePage");
 
 export const nav = [
-    { path: "", label: "Emergencies", icon: Siren },
-    { path: "ambulances", label: "Ambulances", icon: Ambulance },
-    { path: "appointments", label: "Appointments", icon: CalendarDays },
-    { path: "doctors", label: "Doctors", icon: Stethoscope },
-    { path: "profile", label: "Profile", icon: Building2 },
+    { path: "", labelKey: "hospital:nav.emergencies", icon: Siren },
+    { path: "ambulances", labelKey: "hospital:nav.ambulances", icon: Ambulance },
+    { path: "appointments", labelKey: "hospital:nav.appointments", icon: CalendarDays },
+    { path: "doctors", labelKey: "hospital:nav.doctors", icon: Stethoscope },
+    { path: "profile", labelKey: "hospital:nav.profile", icon: Building2 },
 ];
 
 export const routes = [

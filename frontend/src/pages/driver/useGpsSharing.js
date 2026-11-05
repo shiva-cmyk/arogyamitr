@@ -6,10 +6,11 @@ const SEND_EVERY_MS = 10000;
 
 export const hasGeolocation = typeof navigator !== "undefined" && "geolocation" in navigator;
 
-const GEO_ERRORS = {
-    1: "Location permission is blocked. Allow location for this site in your browser settings, then tap Try again.",
-    2: "This phone can't find its location right now. Move to open sky if you can.",
-    3: "Getting a GPS fix is taking too long. Still trying…",
+// Translation keys for geolocation error codes, rendered by the caller.
+const GEO_ERROR_KEYS = {
+    1: "driver:gps.errors.denied",
+    2: "driver:gps.errors.unavailable",
+    3: "driver:gps.errors.timeout",
 };
 
 // Shares the phone's GPS as the ambulance position while `active`, posting
@@ -17,12 +18,15 @@ const GEO_ERRORS = {
 // uses this hook (via `key`) to restart it, e.g. after permission is fixed.
 //
 // phase: "off" | "waiting" (no fix sent yet) | "sharing" | "denied" | "error"
+// errorKey: a translation key for a known GPS problem; error: a server or
+// browser message shown as returned (when there's no key).
 export const useGpsSharing = ({ active, onSent }) => {
     const [state, setState] = useState(() => ({
         phase: active && hasGeolocation ? "waiting" : "off",
         lastSentAt: null,
         accuracy: null,
         error: null,
+        errorKey: null,
     }));
     const onSentRef = useRef(onSent);
 
@@ -46,13 +50,13 @@ export const useGpsSharing = ({ active, onSent }) => {
                 const result = await api("/driver/location", { method: "PUT", body: { coordinates: latest } });
                 lastSentAt = Date.now();
                 if (stopped) return;
-                setState((s) => ({ ...s, phase: "sharing", lastSentAt: new Date(lastSentAt), error: null }));
+                setState((s) => ({ ...s, phase: "sharing", lastSentAt: new Date(lastSentAt), error: null, errorKey: null }));
                 onSentRef.current?.(result, latest);
             } catch (error) {
                 if (stopped) return;
                 // 400 means the ambulance is no longer on a trip: the job
                 // refresh turns sharing off. Anything else retries next tick.
-                setState((s) => ({ ...s, phase: "error", error: error.message }));
+                setState((s) => ({ ...s, phase: "error", error: error.message, errorKey: null }));
             } finally {
                 inFlight = false;
             }
@@ -66,10 +70,12 @@ export const useGpsSharing = ({ active, onSent }) => {
             },
             (error) => {
                 if (stopped) return;
+                const errorKey = GEO_ERROR_KEYS[error.code] || null;
                 setState((s) => ({
                     ...s,
                     phase: error.code === 1 ? "denied" : s.phase === "sharing" ? "sharing" : "error",
-                    error: GEO_ERRORS[error.code] || error.message,
+                    error: errorKey ? null : error.message,
+                    errorKey,
                 }));
             },
             { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }

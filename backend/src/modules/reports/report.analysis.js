@@ -11,6 +11,7 @@ const Patient = require("../patients/patient.model");
 const { storage } = require("../../services/storage");
 const { extractLabResults } = require("../../services/aiService");
 const { notify } = require("../notifications/notification.service");
+const { msg, languageForPatient } = require("../../i18n");
 
 const STUCK_AFTER_MS = 10 * 60 * 1000;
 
@@ -66,10 +67,15 @@ const runAnalysis = async (reportId) => {
 
     const patient = await Patient.findById(claimed.patientId).populate(
         "userId",
-        "name email phone"
+        "name email phone preferredLanguage"
     );
 
     try {
+        // The plain-language explanation is written in the language of
+        // whoever reads it: the patient, or a dependant's guardian.
+        const language = await languageForPatient(
+            patient && { managedBy: patient.managedBy, userId: patient.userId }
+        );
         const buffer = await readAll(storage.createReadStream(claimed.storageKey));
 
         const result = await extractLabResults({
@@ -84,6 +90,7 @@ const runAnalysis = async (reportId) => {
                 patient?.emergencyContact?.phone,
             ].filter(Boolean),
             allowVision: Boolean(patient?.aiConsent?.images),
+            language,
         });
 
         await Report.updateOne(
@@ -104,8 +111,8 @@ const runAnalysis = async (reportId) => {
 
         await notify(patient?.userId?._id, {
             type: "REPORT_ANALYSED",
-            title: `Your report "${claimed.title}" has been read`,
-            body: "Please check the values against your report and confirm them.",
+            title: msg("report.analysed.title", { title: claimed.title }),
+            body: msg("report.analysed.body"),
             data: { reportId },
         });
     } catch (error) {
@@ -121,8 +128,13 @@ const runAnalysis = async (reportId) => {
 
         await notify(patient?.userId?._id, {
             type: "REPORT_ANALYSIS_FAILED",
-            title: `We couldn't read "${claimed.title}"`,
-            body: error.message,
+            title: msg("report.analysisFailed.title", { title: claimed.title }),
+            // A 422 carries the AI service's own patient-facing reason;
+            // anything else gets the generic, translated "try again later".
+            body:
+                error.statusCode === 422 && error.message
+                    ? error.message
+                    : msg("report.analysisFailed.body"),
             data: { reportId },
         });
     }

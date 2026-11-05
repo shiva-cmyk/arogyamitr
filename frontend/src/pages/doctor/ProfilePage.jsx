@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Building2, CheckCircle2, Copy, Plus, Search, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { api, queryString } from "../../lib/api";
-import { formatCurrency, formatDate, humanize } from "../../lib/format";
+import { formatCurrency, formatDate } from "../../lib/format";
+import { dayLabel } from "../../lib/labels";
 import {
     Alert,
     Button,
@@ -98,26 +100,26 @@ const toPayload = (form) => {
     };
 };
 
-const validate = (form) => {
+const validate = (form, t) => {
     const errors = {};
-    if (!form.hospitalId) errors.hospitalId = "Choose the hospital you practise at";
-    if (form.specialization.trim().length < 2) errors.specialization = "Specialization is required";
-    if (form.qualification.trim().length < 2) errors.qualification = "Qualification is required";
-    if (form.licenseNumber.trim().length < 2) errors.licenseNumber = "Registration number is required";
-    if (form.hprId.trim() && !/^\d{14}$/.test(form.hprId.replace(/[\s-]/g, ""))) errors.hprId = "HPR ID is 14 digits, e.g. 71-1234-5678-9012";
-    if (form.experience !== "" && !(Number(form.experience) >= 0)) errors.experience = "Enter years as a positive number";
-    if (form.consultationFee !== "" && !(Number(form.consultationFee) >= 0)) errors.consultationFee = "Enter a fee of 0 or more";
-    if (form.bio.length > 1000) errors.bio = "Keep the bio under 1000 characters";
+    if (!form.hospitalId) errors.hospitalId = t("profile.errors.hospital");
+    if (form.specialization.trim().length < 2) errors.specialization = t("profile.errors.specialization");
+    if (form.qualification.trim().length < 2) errors.qualification = t("profile.errors.qualification");
+    if (form.licenseNumber.trim().length < 2) errors.licenseNumber = t("profile.errors.licenseNumber");
+    if (form.hprId.trim() && !/^\d{14}$/.test(form.hprId.replace(/[\s-]/g, ""))) errors.hprId = t("profile.errors.hprId");
+    if (form.experience !== "" && !(Number(form.experience) >= 0)) errors.experience = t("profile.errors.experience");
+    if (form.consultationFee !== "" && !(Number(form.consultationFee) >= 0)) errors.consultationFee = t("profile.errors.fee");
+    if (form.bio.length > 1000) errors.bio = t("profile.errors.bio");
 
     DAYS.forEach((day) => {
         const windows = [...form.timings[day]].sort((a, b) => a.startTime.localeCompare(b.startTime));
         windows.forEach((w, index) => {
             if (!TIME.test(w.startTime) || !TIME.test(w.endTime)) {
-                errors[`window.${w.key}`] = "Enter both times as HH:MM";
+                errors[`window.${w.key}`] = t("profile.errors.timeFormat");
             } else if (w.startTime >= w.endTime) {
-                errors[`window.${w.key}`] = "Start must be before end";
+                errors[`window.${w.key}`] = t("profile.errors.startBeforeEnd");
             } else if (index > 0 && windows[index - 1].endTime > w.startTime) {
-                errors[`window.${w.key}`] = "Overlaps the previous window";
+                errors[`window.${w.key}`] = t("profile.errors.overlap");
             }
         });
     });
@@ -145,6 +147,7 @@ const useDebounced = (value, delay = 300) => {
 };
 
 const HospitalPicker = ({ value, onChange, error }) => {
+    const { t } = useTranslation("doctor");
     const [search, setSearch] = useState("");
     const [open, setOpen] = useState(!value);
     const term = useDebounced(search.trim());
@@ -167,28 +170,28 @@ const HospitalPicker = ({ value, onChange, error }) => {
     const currentLabel = current.data
         ? [current.data.hospitalName, current.data.address?.city].filter(Boolean).join(", ")
         : current.isPending && value
-            ? "Loading…"
+            ? t("common:state.loading")
             : value
-                ? "Your current hospital (not listed publicly yet)"
+                ? t("profile.hospital.currentUnlisted")
                 : null;
 
     return (
         <fieldset className="stack-sm" style={{ border: 0, margin: 0, padding: 0 }}>
-            <legend style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: 6 }}>Hospital *</legend>
+            <legend style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: 6 }}>{t("profile.hospital.label")}</legend>
             {value && (
                 <div className="row-between dr-option" aria-pressed="true" style={{ cursor: "default" }}>
                     <span className="row" style={{ gap: "var(--space-2)" }}>
                         <Building2 size={18} aria-hidden /> <strong>{currentLabel}</strong>
                     </span>
                     <Button size="sm" variant="ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-                        {open ? "Close search" : "Change"}
+                        {open ? t("profile.hospital.closeSearch") : t("profile.hospital.change")}
                     </Button>
                 </div>
             )}
             {open && (
                 <div className="stack-sm">
                     <label htmlFor="hospital-search" className="visually-hidden">
-                        Search hospitals by name
+                        {t("profile.hospital.searchLabel")}
                     </label>
                     <div className="row" style={{ gap: "var(--space-2)", flexWrap: "nowrap" }}>
                         <Search size={18} aria-hidden className="muted" />
@@ -196,24 +199,24 @@ const HospitalPicker = ({ value, onChange, error }) => {
                             id="hospital-search"
                             className="input"
                             type="search"
-                            placeholder="Search verified hospitals by name"
+                            placeholder={t("profile.hospital.searchPlaceholder")}
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                             aria-invalid={error ? true : undefined}
                         />
                     </div>
                     {results.isPending ? (
-                        <Spinner label="Searching…" />
+                        <Spinner label={t("profile.hospital.searching")} />
                     ) : results.isError ? (
                         <ErrorState error={results.error} onRetry={() => results.refetch()} />
                     ) : results.data.items.length === 0 ? (
                         <EmptyState
                             icon={Building2}
-                            title="No verified hospitals found"
-                            description="Only hospitals verified on Arogya Mitra are listed. Check the spelling or ask your hospital to register."
+                            title={t("profile.hospital.noneTitle")}
+                            description={t("profile.hospital.noneDescription")}
                         />
                     ) : (
-                        <div className="stack-sm" role="group" aria-label="Hospitals">
+                        <div className="stack-sm" role="group" aria-label={t("profile.hospital.listLabel")}>
                             {results.data.items.map((hospital) => (
                                 <button
                                     key={hospital._id}
@@ -242,6 +245,7 @@ const HospitalPicker = ({ value, onChange, error }) => {
 };
 
 const TimingsEditor = ({ timings, errors, onChange }) => {
+    const { t } = useTranslation("doctor");
     const setDay = (day, windows) => onChange({ ...timings, [day]: windows });
 
     const updateWindow = (day, key, field, value) =>
@@ -269,37 +273,37 @@ const TimingsEditor = ({ timings, errors, onChange }) => {
     return (
         <div className="stack-sm">
             <div className="row-between">
-                <p className="subtle">Patients can book slots only inside these hours. Add more than one window for split sessions.</p>
+                <p className="subtle">{t("profile.hours.description")}</p>
                 <Button size="sm" variant="secondary" onClick={copyMonday} disabled={timings.MONDAY.length === 0}>
-                    <Copy size={16} aria-hidden /> Copy Monday to weekdays
+                    <Copy size={16} aria-hidden /> {t("profile.hours.copyMonday")}
                 </Button>
             </div>
             <div>
                 {DAYS.map((day) => (
                     <div key={day} className="dr-day" role="group" aria-labelledby={`day-${day}`}>
-                        <strong id={`day-${day}`} style={{ paddingTop: 8 }}>{humanize(day)}</strong>
+                        <strong id={`day-${day}`} style={{ paddingTop: 8 }}>{dayLabel(day)}</strong>
                         <div className="stack-sm">
-                            {timings[day].length === 0 && <span className="subtle" style={{ paddingTop: 8 }}>Not available</span>}
+                            {timings[day].length === 0 && <span className="subtle" style={{ paddingTop: 8 }}>{t("profile.hours.notAvailable")}</span>}
                             {timings[day].map((w, index) => {
                                 const error = errors[`window.${w.key}`];
-                                const label = `${humanize(day)} window ${index + 1}`;
+                                const labelParams = { day: dayLabel(day), number: index + 1 };
                                 return (
                                     <div key={w.key} className="stack-sm" style={{ gap: 2 }}>
                                         <div className="dr-window">
                                             <input
                                                 type="time"
                                                 className="input"
-                                                aria-label={`${label} start`}
+                                                aria-label={t("profile.hours.windowStart", labelParams)}
                                                 value={w.startTime}
                                                 onChange={(e) => updateWindow(day, w.key, "startTime", e.target.value)}
                                                 aria-invalid={error ? true : undefined}
                                                 required
                                             />
-                                            <span className="muted" aria-hidden>to</span>
+                                            <span className="muted" aria-hidden>{t("profile.hours.to")}</span>
                                             <input
                                                 type="time"
                                                 className="input"
-                                                aria-label={`${label} end`}
+                                                aria-label={t("profile.hours.windowEnd", labelParams)}
                                                 value={w.endTime}
                                                 onChange={(e) => updateWindow(day, w.key, "endTime", e.target.value)}
                                                 aria-invalid={error ? true : undefined}
@@ -308,7 +312,7 @@ const TimingsEditor = ({ timings, errors, onChange }) => {
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                aria-label={`Remove ${label}`}
+                                                aria-label={t("profile.hours.removeWindow", labelParams)}
                                                 onClick={() => setDay(day, timings[day].filter((x) => x.key !== w.key))}
                                             >
                                                 <Trash2 size={16} aria-hidden />
@@ -323,9 +327,9 @@ const TimingsEditor = ({ timings, errors, onChange }) => {
                                 variant="ghost"
                                 style={{ alignSelf: "flex-start" }}
                                 onClick={() => addWindow(day)}
-                                aria-label={`Add hours on ${humanize(day)}`}
+                                aria-label={t("profile.hours.addHoursOn", { day: dayLabel(day) })}
                             >
-                                <Plus size={16} aria-hidden /> Add hours
+                                <Plus size={16} aria-hidden /> {t("profile.hours.addHours")}
                             </Button>
                         </div>
                     </div>
@@ -335,26 +339,37 @@ const TimingsEditor = ({ timings, errors, onChange }) => {
     );
 };
 
-const VerificationCard = ({ profile }) => (
-    <Card tight>
-        <div className="row-between">
-            <div className="stack-sm" style={{ gap: 2 }}>
-                <strong>Verification</strong>
-                <span className="subtle">
-                    {profile.isVerified
-                        ? `Verified${profile.verifiedAt ? ` on ${formatDate(profile.verifiedAt)}` : ""}. Patients can book you${profile.consultationFee ? ` at ${formatCurrency(profile.consultationFee)}` : ""}.`
-                        : "Your hospital or an Arogya Mitra admin verifies your registration."}
-                </span>
-                {profile.verificationNote && !profile.isVerified && (
-                    <span className="subtle">Note: {profile.verificationNote}</span>
-                )}
+const VerificationCard = ({ profile }) => {
+    const { t } = useTranslation("doctor");
+    const verifiedText = profile.verifiedAt
+        ? t("profile.verification.verifiedOn", { date: formatDate(profile.verifiedAt) })
+        : t("profile.verification.verified");
+    const bookableText = profile.consultationFee
+        ? t("profile.verification.bookableAtFee", { fee: formatCurrency(profile.consultationFee) })
+        : t("profile.verification.bookable");
+
+    return (
+        <Card tight>
+            <div className="row-between">
+                <div className="stack-sm" style={{ gap: 2 }}>
+                    <strong>{t("profile.verification.title")}</strong>
+                    <span className="subtle">
+                        {profile.isVerified
+                            ? t("profile.verification.verifiedSummary", { verified: verifiedText, bookable: bookableText })
+                            : t("profile.verification.unverified")}
+                    </span>
+                    {profile.verificationNote && !profile.isVerified && (
+                        <span className="subtle">{t("profile.verification.note", { note: profile.verificationNote })}</span>
+                    )}
+                </div>
+                <StatusBadge status={profile.verificationStatus} />
             </div>
-            <StatusBadge status={profile.verificationStatus} />
-        </div>
-    </Card>
-);
+        </Card>
+    );
+};
 
 const ProfileForm = ({ profile, onSaved, justSaved }) => {
+    const { t } = useTranslation("doctor");
     const queryClient = useQueryClient();
     const initial = useMemo(() => toForm(profile), [profile]);
     const [form, setForm] = useState(initial);
@@ -405,7 +420,7 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
 
     const submit = (event) => {
         event.preventDefault();
-        const found = validate(form);
+        const found = validate(form, t);
         setErrors(found);
         save.reset();
         if (Object.keys(found).length) {
@@ -425,7 +440,7 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
         <form className="stack" onSubmit={submit} noValidate>
             {(errorCount > 0 || save.error) && (
                 <div ref={summaryRef} tabIndex={-1}>
-                    <Alert tone="danger" title={errorCount ? "Please fix the highlighted fields" : "Could not save"}>
+                    <Alert tone="danger" title={errorCount ? t("rx.fixFieldsTitle") : t("profile.couldNotSave")}>
                         {save.error && !Object.keys(save.error.errors || {}).length
                             ? save.error.message
                             : errors.hospitalId || null}
@@ -433,7 +448,7 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                 </div>
             )}
 
-            <Card title="Practice">
+            <Card title={t("profile.practiceCard")}>
                 <div className="stack">
                     <HospitalPicker
                         value={form.hospitalId}
@@ -442,24 +457,24 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                     />
                     <div className="grid-2">
                         <TextField
-                            label="Specialization *"
-                            placeholder="e.g. Cardiology"
+                            label={t("profile.fields.specialization")}
+                            placeholder={t("profile.fields.specializationPlaceholder")}
                             maxLength={100}
                             value={form.specialization}
                             onChange={set("specialization")}
                             error={errors.specialization}
                         />
                         <TextField
-                            label="Qualification *"
-                            placeholder="e.g. MBBS, MD (Medicine)"
+                            label={t("profile.fields.qualification")}
+                            placeholder={t("profile.fields.qualificationPlaceholder")}
                             maxLength={200}
                             value={form.qualification}
                             onChange={set("qualification")}
                             error={errors.qualification}
                         />
                         <TextField
-                            label="Medical registration number *"
-                            hint="As issued by the NMC or your State Medical Council."
+                            label={t("profile.fields.licenseNumber")}
+                            hint={t("profile.fields.licenseNumberHint")}
                             maxLength={100}
                             value={form.licenseNumber}
                             onChange={set("licenseNumber")}
@@ -467,8 +482,8 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                             autoComplete="off"
                         />
                         <TextField
-                            label="HPR ID (optional)"
-                            hint="Your ABDM Healthcare Professionals Registry ID."
+                            label={t("profile.fields.hprId")}
+                            hint={t("profile.fields.hprIdHint")}
                             placeholder="71-1234-5678-9012"
                             inputMode="numeric"
                             maxLength={20}
@@ -478,7 +493,7 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                             autoComplete="off"
                         />
                         <TextField
-                            label="Experience (years)"
+                            label={t("profile.fields.experience")}
                             type="number"
                             min={0}
                             inputMode="numeric"
@@ -489,13 +504,12 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                     </div>
                     {!isNew && (payload.licenseNumber !== profile.licenseNumber || String(payload.hospitalId) !== String(profile.hospitalId)) && (
                         <Alert tone="warning" icon={AlertTriangle}>
-                            Changing your registration number or hospital sends your profile back for
-                            verification. You won't receive bookings or be able to prescribe until it's approved.
+                            {t("profile.reverifyWarning")}
                         </Alert>
                     )}
                     <TextArea
-                        label="About you"
-                        hint={`Shown to patients. ${1000 - form.bio.length} characters left.`}
+                        label={t("profile.fields.bio")}
+                        hint={t("profile.fields.bioHint", { count: 1000 - form.bio.length })}
                         maxLength={1000}
                         value={form.bio}
                         onChange={set("bio")}
@@ -504,11 +518,11 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                 </div>
             </Card>
 
-            <Card title="Consultation">
+            <Card title={t("profile.consultationCard")}>
                 <div className="stack">
                     <div className="grid-2">
                         <TextField
-                            label="Consultation fee (₹)"
+                            label={t("profile.fields.fee")}
                             type="number"
                             min={0}
                             inputMode="numeric"
@@ -517,17 +531,17 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                             error={errors.consultationFee}
                         />
                         <Select
-                            label="Slot length"
-                            hint="How long each bookable appointment is."
+                            label={t("profile.fields.slotLength")}
+                            hint={t("profile.fields.slotLengthHint")}
                             value={form.slotDurationMinutes}
                             onChange={set("slotDurationMinutes")}
                             error={errors.slotDurationMinutes}
                             options={[...new Set([...SLOT_OPTIONS, Number(form.slotDurationMinutes)])]
                                 .sort((a, b) => a - b)
-                                .map((m) => ({ value: String(m), label: `${m} minutes` }))}
+                                .map((m) => ({ value: String(m), label: t("profile.fields.minutes", { count: m }) }))}
                         />
                         <Select
-                            label="Time zone of your hours"
+                            label={t("profile.fields.timeZone")}
                             value={form.timeZone}
                             onChange={set("timeZone")}
                             error={errors.timeZone}
@@ -542,14 +556,13 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                             style={{ marginTop: 4, width: 18, height: 18, flexShrink: 0 }}
                         />
                         <span>
-                            Offer video consultations
+                            {t("profile.offerVideo")}
                             <span className="subtle" style={{ display: "block" }}>
-                                Patients can choose video when booking your slots. Teleconsultations follow the
-                                Telemedicine Practice Guidelines 2020 (consent, identity check, drug lists).
+                                {t("profile.offerVideoHint")}
                             </span>
                         </span>
                     </label>
-                    <h3>Weekly hours</h3>
+                    <h3>{t("profile.weeklyHours")}</h3>
                     <TimingsEditor
                         timings={form.timings}
                         errors={errors}
@@ -559,14 +572,14 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                 </div>
             </Card>
 
-            <Card title="Clinic (optional)">
+            <Card title={t("profile.clinicCard")}>
                 <div className="grid-2">
-                    <TextField label="Clinic name" value={form.clinicName} onChange={set("clinicName")} />
-                    <TextField label="Street" value={form.clinicStreet} onChange={set("clinicStreet")} />
-                    <TextField label="City" value={form.clinicCity} onChange={set("clinicCity")} />
-                    <TextField label="State" value={form.clinicState} onChange={set("clinicState")} />
+                    <TextField label={t("profile.fields.clinicName")} value={form.clinicName} onChange={set("clinicName")} />
+                    <TextField label={t("profile.fields.street")} value={form.clinicStreet} onChange={set("clinicStreet")} />
+                    <TextField label={t("profile.fields.city")} value={form.clinicCity} onChange={set("clinicCity")} />
+                    <TextField label={t("profile.fields.state")} value={form.clinicState} onChange={set("clinicState")} />
                     <TextField
-                        label="PIN code"
+                        label={t("profile.fields.pinCode")}
                         inputMode="numeric"
                         maxLength={6}
                         value={form.clinicPostalCode}
@@ -579,7 +592,7 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                 <span role="status" className="row" style={{ gap: 6, color: "var(--success-600)" }}>
                     {saved && !dirty && (
                         <>
-                            <CheckCircle2 size={18} aria-hidden /> {isNew ? "Profile created" : "All changes saved"}
+                            <CheckCircle2 size={18} aria-hidden /> {isNew ? t("profile.created") : t("profile.allSaved")}
                         </>
                     )}
                 </span>
@@ -593,40 +606,37 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                         }}
                         disabled={save.isPending}
                     >
-                        Discard changes
+                        {t("profile.discard")}
                     </Button>
                 )}
                 <Button type="submit" loading={save.isPending && !confirming} disabled={!isNew && !dirty}>
-                    {isNew ? "Create profile" : "Save changes"}
+                    {isNew ? t("verification.createProfile") : t("common:actions.saveChanges")}
                 </Button>
             </div>
 
             {confirming && (
                 <Modal
-                    title="Send profile for re-verification?"
+                    title={t("profile.reverify.title")}
                     onClose={() => setConfirming(false)}
                     footer={
                         <>
                             <Button variant="secondary" onClick={() => setConfirming(false)} disabled={save.isPending}>
-                                Go back
+                                {t("profile.reverify.goBack")}
                             </Button>
                             <Button variant="danger" loading={save.isPending} onClick={doSave}>
-                                Save and re-verify
+                                {t("profile.reverify.confirm")}
                             </Button>
                         </>
                     }
                 >
                     <p>
-                        You changed your {payload.licenseNumber !== profile.licenseNumber ? "registration number" : "hospital"}
-                        {payload.licenseNumber !== profile.licenseNumber && String(payload.hospitalId) !== String(profile.hospitalId)
-                            ? " and hospital"
-                            : ""}
-                        . Your verification will be reset to pending.
+                        {payload.licenseNumber !== profile.licenseNumber
+                            ? String(payload.hospitalId) !== String(profile.hospitalId)
+                                ? t("profile.reverify.changedBoth")
+                                : t("profile.reverify.changedLicense")
+                            : t("profile.reverify.changedHospital")}
                     </p>
-                    <p className="muted">
-                        Until it's approved again, patients can't book you and you can't write prescriptions.
-                        Existing appointments are not affected.
-                    </p>
+                    <p className="muted">{t("profile.reverify.consequence")}</p>
                 </Modal>
             )}
         </form>
@@ -634,14 +644,15 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
 };
 
 export const ProfilePage = () => {
+    const { t } = useTranslation("doctor");
     const profile = useProfile();
     const [justSaved, setJustSaved] = useState(false);
 
     return (
         <>
             <PageHeader
-                title={profile.data === null ? "Set up your profile" : "Profile & schedule"}
-                description="Your practice details, fee and weekly consultation hours."
+                title={profile.data === null ? t("profile.titleNew") : t("profile.title")}
+                description={t("profile.description")}
             />
             {profile.isPending ? (
                 <Spinner />

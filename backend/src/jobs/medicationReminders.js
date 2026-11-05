@@ -4,6 +4,7 @@ const Patient = require("../modules/patients/patient.model");
 const { notify } = require("../modules/notifications/notification.service");
 const { notifyCaregiversOfMissedDoses } = require("../modules/caregivers/caregiver.notifications");
 const { localDateOf, zonedToUtc } = require("../utils/zonedTime");
+const { msg } = require("../i18n");
 
 // Doses older than this when first seen (e.g. the server was down) are
 // recorded as missed without a reminder.
@@ -42,8 +43,14 @@ const remind = async (schedule, scheduledFor, time) => {
 
     await notify(patient?.userId, {
         type: "MEDICATION_REMINDER",
-        title: `Time for ${schedule.name}${schedule.dosage ? ` (${schedule.dosage})` : ""}`,
-        body: [`Scheduled for ${time}.`, schedule.instructions].filter(Boolean).join(" "),
+        // Medicine names, dosages and the doctor's instructions are data:
+        // interpolated as written, never translated.
+        title: schedule.dosage
+            ? msg("medication.reminder.titleWithDosage", { medicine: schedule.name, dosage: schedule.dosage })
+            : msg("medication.reminder.title", { medicine: schedule.name }),
+        body: schedule.instructions
+            ? msg("medication.reminder.bodyWithInstructions", { time, instructions: schedule.instructions })
+            : msg("medication.reminder.body", { time }),
         priority: "HIGH",
         data: { scheduleId: schedule._id, scheduledFor },
     });

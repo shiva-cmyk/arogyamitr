@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "../../lib/api";
 import { setActingFor } from "../../lib/actingFor";
+import { vitalLabel } from "../../lib/vitals";
 import { isProfileMissing } from "./patientData";
 
 // Query keys for medicines and family care. Patient-record keys live under
@@ -79,15 +80,9 @@ export const useSwitchActingFor = () => {
     };
 };
 
-export const CAREGIVER_SCOPES = [
-    { value: "VIEW_VITALS", label: "Vitals", help: "Blood pressure, sugar, heart rate and other readings" },
-    { value: "VIEW_ALERTS", label: "Health alerts", help: "Be told when a reading is outside the safe range" },
-    { value: "VIEW_MEDICATIONS", label: "Medicines", help: "Today's doses, and a heads-up if 2 or more are missed" },
-    { value: "VIEW_APPOINTMENTS", label: "Appointments", help: "Upcoming and past doctor visits" },
-    { value: "RECEIVE_SOS", label: "SOS alerts", help: "An urgent alert when an SOS is raised, accepted or completed" },
-];
-
-export const SCOPE_LABEL = Object.fromEntries(CAREGIVER_SCOPES.map((s) => [s.value, s.label]));
+// What a caregiver can be allowed to see. Text lives in care.json under
+// `scopes.<value>.label` / `.help` and is translated at render time.
+export const CAREGIVER_SCOPES = ["VIEW_VITALS", "VIEW_ALERTS", "VIEW_MEDICATIONS", "VIEW_APPOINTMENTS", "RECEIVE_SOS"];
 
 export const DOSE_TONE = {
     TAKEN: "success",
@@ -102,10 +97,28 @@ export const vitalText = (vital) =>
         ? `${vital.systolic}/${vital.diastolic} ${vital.unit}`
         : `${vital.value} ${vital.unit}`;
 
-export const DOSE_LABEL = {
-    TAKEN: "Taken",
-    SKIPPED: "Skipped",
-    MISSED: "Missed",
-    DUE: "Due now",
-    UPCOMING: "Upcoming",
+// Dose states (care.json `dose.*`), translated at render time with
+// t(DOSE_LABEL_KEY[status]).
+export const DOSE_LABEL_KEY = {
+    TAKEN: "care:dose.TAKEN",
+    SKIPPED: "care:dose.SKIPPED",
+    MISSED: "care:dose.MISSED",
+    DUE: "care:dose.DUE",
+    UPCOMING: "care:dose.UPCOMING",
 };
+
+// Chart title such as "Heart rate (daily average)" or "Steps (daily total)".
+// `t` comes from the caller's useTranslation() so the chart re-renders on a
+// language change.
+export const dailyChartTitle = (t, type) =>
+    t(["STEPS", "SLEEP"].includes(type) ? "care:health.chartTitleTotal" : "care:health.chartTitleAverage", {
+        vital: vitalLabel(type),
+    });
+
+// Display name for a stored relationship value (unknown values as typed).
+export const relationshipLabel = (t, relationship) =>
+    relationship ? t(`care:relationship.${relationship}`, { defaultValue: relationship }) : "";
+
+// Relationship values are stored in English on the server; their display
+// names live in care.json under `relationship.*`.
+export const RELATIONSHIPS = ["Mother", "Father", "Son", "Daughter", "Spouse", "Sibling", "Grandparent", "Friend", "Other"];

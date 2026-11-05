@@ -1,17 +1,23 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Pill } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { api } from "../../lib/api";
-import { formatDate, humanize } from "../../lib/format";
+import { formatDate, formatNumber } from "../../lib/format";
+import { statusLabel } from "../../lib/labels";
 import { Badge, EmptyState, QueryState, Tabs } from "../../components/ui";
 
-const pct = (value) => (value === null || value === undefined ? "—" : `${Math.round(value)}%`);
+const pct = (value) =>
+    value === null || value === undefined
+        ? "—"
+        : formatNumber(Math.round(value) / 100, { style: "percent", maximumFractionDigits: 0 });
 const tone = (value) => (value === null ? undefined : value >= 80 ? "success" : value >= 50 ? "warning" : "danger");
 
 // Medication adherence for a consented patient (PRESCRIPTIONS scope).
 // Every load is logged in the patient's access log.
 export const PatientAdherence = ({ patientId }) => {
+    const { t } = useTranslation("doctor");
     const [days, setDays] = useState(30);
     const adherence = useQuery({
         queryKey: ["doctor", "adherence", patientId, days],
@@ -22,30 +28,33 @@ export const PatientAdherence = ({ patientId }) => {
         <div className="stack">
             <div className="row-between">
                 <p className="muted" style={{ margin: 0 }}>
-                    Share of due doses the patient marked as taken. Self-reported in the app.
+                    {t("adherence.description")}
                 </p>
                 <Tabs
-                    label="Period"
+                    label={t("adherence.period")}
                     value={days}
                     onChange={setDays}
-                    tabs={[
-                        { value: 7, label: "7 days" },
-                        { value: 30, label: "30 days" },
-                        { value: 90, label: "90 days" },
-                    ]}
+                    tabs={[7, 30, 90].map((value) => ({
+                        value,
+                        label: t("monitoring.days", { count: value }),
+                    }))}
                 />
             </div>
             <QueryState query={adherence}>
                 {(data) => (
                     <div className="stack">
                         {data.overall.due === 0 ? (
-                            <EmptyState icon={Pill} title="No doses due in this period" />
+                            <EmptyState icon={Pill} title={t("adherence.noDoses")} />
                         ) : (
                             <div className="row" style={{ alignItems: "baseline", gap: "var(--space-3)" }}>
                                 <span style={{ fontSize: "2rem", fontWeight: 700 }}>{pct(data.overall.percent)}</span>
                                 <span className="muted">
-                                    {data.overall.taken} taken, {data.overall.skipped} skipped, {data.overall.missed} missed of{" "}
-                                    {data.overall.due} due
+                                    {t("adherence.summary", {
+                                        taken: data.overall.taken,
+                                        skipped: data.overall.skipped,
+                                        missed: data.overall.missed,
+                                        count: data.overall.due,
+                                    })}
                                 </span>
                             </div>
                         )}
@@ -53,15 +62,16 @@ export const PatientAdherence = ({ patientId }) => {
                             <table className="table">
                                 <thead>
                                     <tr>
-                                        <th scope="col">Medicine</th>
-                                        <th scope="col">Schedule</th>
-                                        <th scope="col">Taken</th>
-                                        <th scope="col">Adherence</th>
+                                        <th scope="col">{t("adherence.columns.medicine")}</th>
+                                        <th scope="col">{t("adherence.columns.schedule")}</th>
+                                        <th scope="col">{t("adherence.columns.taken")}</th>
+                                        <th scope="col">{t("adherence.columns.adherence")}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {data.schedules.map((schedule) => {
                                         const stats = data.medicines.find((m) => m.scheduleId === schedule._id);
+                                        const start = formatDate(`${schedule.startDate}T12:00:00`);
                                         return (
                                             <tr key={schedule._id}>
                                                 <td>
@@ -69,7 +79,7 @@ export const PatientAdherence = ({ patientId }) => {
                                                     {!schedule.active && (
                                                         <>
                                                             {" "}
-                                                            <Badge>{humanize(schedule.status)}</Badge>
+                                                            <Badge>{statusLabel(schedule.status)}</Badge>
                                                         </>
                                                     )}
                                                 </td>
@@ -77,11 +87,19 @@ export const PatientAdherence = ({ patientId }) => {
                                                     {schedule.timesOfDay.join(", ")}
                                                     <br />
                                                     <span className="subtle">
-                                                        {formatDate(`${schedule.startDate}T12:00:00`)}
-                                                        {schedule.endDate ? ` – ${formatDate(`${schedule.endDate}T12:00:00`)}` : " onwards"}
+                                                        {schedule.endDate
+                                                            ? t("adherence.dateRange", {
+                                                                  start,
+                                                                  end: formatDate(`${schedule.endDate}T12:00:00`),
+                                                              })
+                                                            : t("adherence.onwards", { start })}
                                                     </span>
                                                 </td>
-                                                <td>{stats ? `${stats.taken}/${stats.due}` : "—"}</td>
+                                                <td>
+                                                    {stats
+                                                        ? t("adherence.takenOfDue", { taken: stats.taken, due: stats.due })
+                                                        : "—"}
+                                                </td>
                                                 <td>
                                                     {stats ? <Badge tone={tone(stats.percent)}>{pct(stats.percent)}</Badge> : "—"}
                                                 </td>
@@ -90,7 +108,7 @@ export const PatientAdherence = ({ patientId }) => {
                                     })}
                                     {data.schedules.length === 0 && (
                                         <tr>
-                                            <td colSpan={4} className="subtle">No medicine schedules.</td>
+                                            <td colSpan={4} className="subtle">{t("adherence.noSchedules")}</td>
                                         </tr>
                                     )}
                                 </tbody>
