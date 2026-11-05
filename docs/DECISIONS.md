@@ -89,3 +89,25 @@ The project owner asked Claude to make these calls on 4 Nov 2026. Each entry rec
 **Decision:** Doctor schedules are written in local time (default `Asia/Kolkata`). Slots are converted to UTC for storage and comparison.
 
 **Why:** avoids off-by-5:30 bugs between server, database and browsers.
+
+## D9. FHIR export follows the NRCeS ABDM profiles; only a verified ABHA is an identifier
+
+_Made 5 Nov 2026 while building ABDM readiness (P5-4). See [ABDM_INTEGRATION.md](ABDM_INTEGRATION.md)._
+
+**Decision:**
+- Records are exported as FHIR R4 document Bundles shaped to the NRCeS IG v6.5.0 profiles (PrescriptionRecord, DiagnosticReportRecord, OPConsultRecord, WellnessRecord). The API returns one `collection` Bundle with a document per record, the same unit ABDM uses for a care context.
+- Resource ids are HMAC-derived UUIDs (`FHIR_ID_SECRET`): stable across exports, never our database ids.
+- AI-read lab values are exported only when they were found in the document text. Values the patient hasn't confirmed are `preliminary`. AI summaries and explanations are never exported (D2).
+- A doctor's export includes only the record types their grant covers, and it is logged per scope.
+- An ABHA counts as verified only after the ABDM OTP flow, a demographic match and the patient's confirmation.
+  - A date-of-birth or gender mismatch blocks linking.
+  - A name mismatch needs explicit acknowledgement.
+  - A manually typed ABHA is stored as unverified, shown as such, and never exported or shared.
+- ABDM integration stays off (503) until `ABDM_ENV`, `ABDM_CLIENT_ID` and `ABDM_CLIENT_SECRET` are set.
+
+**Why:**
+- ABDM certification requires the NRCeS profiles.
+- A wrong ABHA would attach records to someone else's health ID.
+- Stable ids let receivers update records instead of duplicating them.
+
+**What would change it:** a new NRCeS IG version, or NHA guidance on demographic matching.

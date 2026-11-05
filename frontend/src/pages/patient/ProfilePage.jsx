@@ -18,6 +18,7 @@ import {
     TextField,
 } from "../../components/ui";
 import { fieldErrors, keys, useProfile } from "./patientData";
+import { AbhaCard } from "./AbhaCard";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const GENDERS = [
@@ -417,6 +418,7 @@ export const ProfilePage = () => {
                         {data && (
                             <p className="subtle">Last updated {formatDate(data.updatedAt)}</p>
                         )}
+                        {data && <AbhaCard />}
                         <ProfileForm key={data?._id || "new"} profile={data} />
                     </>
                 )}

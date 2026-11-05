@@ -1,5 +1,6 @@
 const Hospital = require("./hospital.model");
 const { pickFields } = require("../../utils/pickFields");
+const { normalizeHfrId } = require("../../utils/abdmIdentifiers");
 
 // Fields a hospital may set on its own profile. Verification status is
 // server-owned and can never come from the request body.
@@ -17,10 +18,21 @@ const EDITABLE_FIELDS = [
     "facilities",
     "emergencyAvailable",
     "operatingHours",
+    "hfrId",
 ];
 
+// Stores the HFR id in its canonical form; "" or null clears it. The
+// controller has already rejected malformed values.
+const normalizeRegistryId = (data) => {
+    if (data.hfrId !== undefined) {
+        data.hfrId = data.hfrId ? normalizeHfrId(data.hfrId) : null;
+    }
+
+    return data;
+};
+
 const createHospitalProfile = async (userId, input) => {
-    const data = pickFields(input, EDITABLE_FIELDS);
+    const data = normalizeRegistryId(pickFields(input, EDITABLE_FIELDS));
 
     const existingHospital = await Hospital.findOne({ userId });
 
@@ -64,7 +76,7 @@ const getHospitalProfile = async (userId) => {
 };
 
 const updateHospitalProfile = async (userId, input) => {
-    const data = pickFields(input, EDITABLE_FIELDS);
+    const data = normalizeRegistryId(pickFields(input, EDITABLE_FIELDS));
 
     if (data.registrationNumber) {
         const existingRegistration = await Hospital.findOne({

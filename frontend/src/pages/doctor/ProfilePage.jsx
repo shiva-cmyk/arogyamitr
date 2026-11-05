@@ -42,6 +42,7 @@ const toForm = (profile) => {
         qualification: profile?.qualification || "",
         experience: profile?.experience ?? "",
         licenseNumber: profile?.licenseNumber || "",
+        hprId: profile?.hprId || "",
         consultationFee: profile?.consultationFee ?? "",
         bio: profile?.bio || "",
         clinicName: profile?.clinic?.name || "",
@@ -76,6 +77,7 @@ const toPayload = (form) => {
         qualification: form.qualification.trim(),
         experience: number(form.experience),
         licenseNumber: form.licenseNumber.trim(),
+        hprId: form.hprId.trim(),
         consultationFee: number(form.consultationFee),
         bio: form.bio.trim(),
         clinic: {
@@ -100,6 +102,7 @@ const validate = (form) => {
     if (form.specialization.trim().length < 2) errors.specialization = "Specialization is required";
     if (form.qualification.trim().length < 2) errors.qualification = "Qualification is required";
     if (form.licenseNumber.trim().length < 2) errors.licenseNumber = "Registration number is required";
+    if (form.hprId.trim() && !/^\d{14}$/.test(form.hprId.replace(/[\s-]/g, ""))) errors.hprId = "HPR ID is 14 digits, e.g. 71-1234-5678-9012";
     if (form.experience !== "" && !(Number(form.experience) >= 0)) errors.experience = "Enter years as a positive number";
     if (form.consultationFee !== "" && !(Number(form.consultationFee) >= 0)) errors.consultationFee = "Enter a fee of 0 or more";
     if (form.bio.length > 1000) errors.bio = "Keep the bio under 1000 characters";
@@ -459,6 +462,17 @@ const ProfileForm = ({ profile, onSaved, justSaved }) => {
                             value={form.licenseNumber}
                             onChange={set("licenseNumber")}
                             error={errors.licenseNumber}
+                            autoComplete="off"
+                        />
+                        <TextField
+                            label="HPR ID (optional)"
+                            hint="Your ABDM Healthcare Professionals Registry ID."
+                            placeholder="71-1234-5678-9012"
+                            inputMode="numeric"
+                            maxLength={20}
+                            value={form.hprId}
+                            onChange={set("hprId")}
+                            error={errors.hprId}
                             autoComplete="off"
                         />
                         <TextField

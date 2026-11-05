@@ -110,6 +110,14 @@ const doctorSchema = new mongoose.Schema(
             },
         ],
 
+        // ABDM Healthcare Professionals Registry id, XX-XXXX-XXXX-XXXX.
+        // Self-declared; used as the Practitioner identifier in FHIR exports.
+        hprId: {
+            type: String,
+            trim: true,
+            default: null,
+        },
+
         // Server-owned. Set by the doctor's hospital or a platform admin,
         // and reset when the licence number or hospital changes.
         isVerified: {

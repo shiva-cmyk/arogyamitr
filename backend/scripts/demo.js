@@ -165,6 +165,8 @@ const seed = async () => {
                 specializations: spec.specs,
                 facilities: ["24x7 ER", "ICU", "Pharmacy"],
                 emergencyAvailable: true,
+                // Sample ABDM Health Facility Registry id (format only).
+                hfrId: index === 0 ? "IN3610000001" : undefined,
                 ...verified,
             })
         );
@@ -206,6 +208,8 @@ const seed = async () => {
                 bio: `${spec.specialization} specialist with ${spec.experience} years of experience.`,
                 consultationTimings: timings,
                 slotDurationMinutes: 20,
+                // Sample ABDM Healthcare Professionals Registry id (format only).
+                hprId: index === 0 ? "71-0000-0000-0001" : undefined,
                 ...verified,
             })
         );

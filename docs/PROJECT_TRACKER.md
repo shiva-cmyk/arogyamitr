@@ -97,7 +97,7 @@ Run the tests with `cd backend && npm test` (30 tests) and `cd ai-service && pyt
 | P5-1 | Chat + video consults with telemedicine guardrails | 🔴 |
 | P5-2 | Medication adherence | 🔴 |
 | P5-3 | Family/caregiver profiles | 🔴 |
-| P5-4 | ABDM M1–M3 | 🔴 |
+| P5-4 | ABDM M1–M3 | 🟡 | FHIR R4 export in NRCeS profiles (Prescription, DiagnosticReport, OPConsult, Wellness records), ABHA linking by OTP behind an ABDM adapter (off until credentials are set), manual unverified ABHA entry, HFR/HPR ids. Sandbox certification, HIP callbacks (M2) and HIU consent flow (M3) are still to do: see [ABDM_INTEGRATION.md](ABDM_INTEGRATION.md). |
 | P5-5 | Docker, CI, monitoring, encryption, DPDP runbook | 🟡 | Docker images (non-root, health checks), `docker-compose.yml`, nginx with SPA routing and security headers, and GitHub Actions CI are done. Monitoring, field-level encryption and the DPDP runbook are still to do. |
 
 ## Decisions

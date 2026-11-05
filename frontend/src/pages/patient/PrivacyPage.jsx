@@ -20,6 +20,7 @@ import {
 import { RequireProfile } from "./PatientComponents";
 import { doctorName, fieldErrors, keys, useDoctorSearch } from "./patientData";
 import { AiConsentCard } from "./AiConsentCard";
+import { FhirExportCard } from "./FhirExportCard";
 
 const SCOPES = [
     { value: "PROFILE", label: "Health profile", help: "Age, blood group, allergies, conditions, emergency contact" },
@@ -47,6 +48,7 @@ const ACTION_TEXT = {
     VIEW_RECORD: "viewed your health record",
     DOWNLOAD_REPORT: "opened one of your reports",
     VIEW: "viewed your records",
+    EXPORT_FHIR: "downloaded your records (FHIR export)",
 };
 
 const ScopeBadges = ({ scopes }) => (
@@ -371,6 +373,7 @@ export const PrivacyPage = () => (
         <RequireProfile what="sharing controls">
             <Grants />
             <AiConsentCard />
+            <FhirExportCard />
             <AccessLog />
         </RequireProfile>
     </div>

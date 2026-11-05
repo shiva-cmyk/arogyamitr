@@ -32,6 +32,8 @@ const {
     vitalsRouter,
     doctorVitalsRouter,
 } = require("./modules/vitals/vital.routes");
+const fhirRoutes = require("./modules/fhir/fhir.routes");
+const abdmRoutes = require("./modules/abdm/abdm.routes");
 const { errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -126,6 +128,10 @@ app.use("/api/reports", reportRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
 
 app.use("/api/emergencies", emergencyRoutes);
+
+// Interoperability: FHIR R4 export and ABDM (ABHA) linking.
+app.use("/api/fhir", fhirRoutes);
+app.use("/api/abdm", abdmRoutes);
 
 
 app.use("/api/ambulances", ambulanceRoutes);

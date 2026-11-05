@@ -118,6 +118,8 @@ All endpoints are under `/api`.
 | Verification | admins: `GET /admin/hospitals?status=PENDING`, `PUT /admin/hospitals/:id/verification`; hospitals: `GET /hospitals/doctors`, `PUT /hospitals/doctors/:id/verification` |
 | Notifications | `GET /notifications?unread=true`, `PUT /notifications/:id/read`, `PUT /notifications/read-all` |
 | AI report reading | `PUT /patients/ai-consent`, `POST /reports/:id/analyze`, `PUT /reports/:id/lab-results/confirm`, `GET /reports/trends` |
+| FHIR R4 export (ABDM/NRCeS profiles) | `GET /fhir/patients/me/bundle?type=prescriptions\|reports\|consultations\|wellness\|all&days=30`; doctors (consent-gated, logged): `GET /fhir/doctors/patients/:patientId/bundle?type=…` |
+| ABHA (ABDM M1) | `GET /abdm/status`, `PUT /abdm/abha/manual`, `DELETE /abdm/abha`, `POST /abdm/abha/otp`, `POST /abdm/abha/verify`, `POST /abdm/abha/confirm`. See [docs/ABDM_INTEGRATION.md](docs/ABDM_INTEGRATION.md) |
 | Vitals | `POST /vitals/batch`, `GET /vitals/summary?days=`, `GET /vitals/alerts`; doctors: `GET /doctors/vital-alerts`, `PUT /doctors/vital-alerts/:id/acknowledge`, `GET/PUT /doctors/patients/:id/vital-rules`, `GET /doctors/patients/:id/vitals/summary` |
 
 ## Medical safety
