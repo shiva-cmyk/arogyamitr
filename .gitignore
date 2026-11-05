@@ -46,3 +46,6 @@ temp/
 
 # Python virtualenv inside ai-service
 ai-service/new_argoya_mitra/
+
+# Agent worktrees (local only)
+.claude/worktrees/
