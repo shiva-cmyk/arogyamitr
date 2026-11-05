@@ -66,9 +66,18 @@ export const doctorName = (doctor) => doctor?.userId?.name || doctor?.name || "D
 
 const OPEN_APPOINTMENT_STATUSES = ["PENDING", "CONFIRMED"];
 
+// A video appointment stays "upcoming" until its call window closes (the
+// slot end plus 60 minutes), so the Join button stays reachable.
+const upcomingUntil = (appointment) => {
+    const start = new Date(appointment.appointmentDate).getTime();
+    return appointment.mode === "VIDEO"
+        ? start + ((appointment.durationMinutes || 15) + 60) * 60000
+        : start;
+};
+
 export const isUpcomingAppointment = (appointment) =>
     OPEN_APPOINTMENT_STATUSES.includes(appointment.status) &&
-    new Date(appointment.appointmentDate).getTime() >= Date.now();
+    upcomingUntil(appointment) >= Date.now();
 
 export const isCancelledAppointment = (appointment) =>
     ["CANCELLED", "REJECTED"].includes(appointment.status);

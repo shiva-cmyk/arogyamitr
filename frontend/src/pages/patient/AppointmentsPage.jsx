@@ -18,6 +18,7 @@ import {
     TextArea,
 } from "../../components/ui";
 import { RequireProfile } from "./PatientComponents";
+import { AppointmentConsultActions, ModeBadge } from "../../components/consult/AppointmentConsultActions";
 import {
     doctorName,
     fieldErrors,
@@ -137,7 +138,17 @@ const AppointmentItem = ({ appointment, onCancel }) => {
                 )}
             </div>
             <div className="stack-sm" style={{ alignItems: "flex-end" }}>
-                <StatusBadge status={appointment.status} />
+                <span className="row" style={{ gap: "var(--space-2)" }}>
+                    <ModeBadge appointment={appointment} />
+                    <StatusBadge status={appointment.status} />
+                </span>
+                <span className="row" style={{ gap: "var(--space-2)", justifyContent: "flex-end" }}>
+                    <AppointmentConsultActions
+                        appointment={appointment}
+                        callPath={`/patient/appointments/${appointment._id}/consult`}
+                        otherName={doctorName(appointment.doctorId)}
+                    />
+                </span>
                 {upcoming && (
                     <Button variant="secondary" size="sm" onClick={() => onCancel(appointment)}>
                         Cancel

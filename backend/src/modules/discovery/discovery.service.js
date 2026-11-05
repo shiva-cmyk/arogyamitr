@@ -54,6 +54,7 @@ const DOCTOR_PUBLIC_PROJECTION = {
     consultationTimings: 1,
     slotDurationMinutes: 1,
     timeZone: 1,
+    offersVideo: 1,
     isVerified: 1,
     clinic: 1,
     hospital: {

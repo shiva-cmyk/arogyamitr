@@ -1,3 +1,5 @@
+const { DRUG_LISTS } = require("../consultations/telemedicine.rules");
+
 const validateCreatePrescription = (data) => {
     const errors = {};
 
@@ -86,6 +88,14 @@ const validateCreatePrescription = (data) => {
             ) {
                 errors[`medicines[${index}].instructions`] =
                     "Medicine instructions must be a string";
+            }
+
+            if (
+                medicine?.drugList !== undefined &&
+                !DRUG_LISTS.includes(medicine.drugList)
+            ) {
+                errors[`medicines[${index}].drugList`] =
+                    `Drug list must be one of: ${DRUG_LISTS.join(", ")}`;
             }
         });
     }

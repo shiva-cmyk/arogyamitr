@@ -125,6 +125,10 @@ const validateDoctorProfile = (data, isUpdate = false) => {
         }
     }
 
+    if (data.offersVideo !== undefined && typeof data.offersVideo !== "boolean") {
+        errors.offersVideo = "offersVideo must be true or false";
+    }
+
     if (data.timeZone !== undefined && !isValidTimeZone(data.timeZone)) {
         errors.timeZone = "Invalid IANA time zone, e.g. Asia/Kolkata";
     }

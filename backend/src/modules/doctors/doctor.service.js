@@ -18,6 +18,7 @@ const EDITABLE_FIELDS = [
     "consultationTimings",
     "slotDurationMinutes",
     "timeZone",
+    "offersVideo",
 ];
 
 const UNVERIFIED_STATE = {

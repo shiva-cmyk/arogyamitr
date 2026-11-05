@@ -41,6 +41,14 @@ const medicineSchema = new mongoose.Schema(
             trim: true,
             maxlength: 500,
         },
+
+        // Telemedicine Practice Guidelines 2020 drug list, chosen by the
+        // doctor. Enforced for video consultations (telemedicine.rules.js).
+        drugList: {
+            type: String,
+            enum: ["O", "A", "B", "PROHIBITED"],
+            default: "O",
+        },
     },
     {
         _id: true,

@@ -21,6 +21,7 @@ const ProfilePage = lazyPage(() => import("./ProfilePage"), "ProfilePage");
 const ReportsPage = lazyPage(() => import("./ReportsPage"), "ReportsPage");
 const HealthPage = lazyPage(() => import("./HealthPage"), "HealthPage");
 const SosPage = lazyPage(() => import("./emergency/SosPage"), "SosPage");
+const ConsultationPage = lazyPage(() => import("./ConsultationPage"), "ConsultationPage");
 
 export const nav = [
     { path: "", label: "Home", icon: House },
@@ -39,6 +40,7 @@ export const routes = [
     { path: "health", element: <HealthPage /> },
     { path: "doctors", element: <DoctorsPage /> },
     { path: "appointments", element: <AppointmentsPage /> },
+    { path: "appointments/:appointmentId/consult", element: <ConsultationPage /> },
     { path: "reports", element: <ReportsPage /> },
     { path: "prescriptions", element: <PrescriptionsPage /> },
     { path: "privacy", element: <PrivacyPage /> },

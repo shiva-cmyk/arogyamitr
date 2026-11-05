@@ -23,6 +23,7 @@ ai-service/  Python 3.11 + FastAPI   Report analysis, reference ranges, diet pla
   - Each user automatically joins `user:<userId>`, which carries notifications.
   - Each hospital also joins `hospital:<hospitalId>`, which carries incoming SOS requests.
   - Joining `emergency:<id>` is authorised per emergency.
+  - `consult:<appointmentId>` rooms carry WebRTC signalling for video consultations: only the appointment's patient and doctor, only for CONFIRMED VIDEO appointments, from 15 minutes before the slot until 60 minutes after it ends. Media is peer to peer (STUN, plus TURN when `TURN_URLS`/`TURN_SECRET` are set).
 - **State changes are race-safe.** Every multi-step transition (SOS accept, ambulance assignment, appointment status, slot booking) is a conditional update guarded on the state it expects.
 
 ## Try it in 2 minutes (demo mode)
@@ -37,7 +38,7 @@ Sign in with any demo account; the password for all of them is `Demo@12345`.
 | Account | What to try |
 |---|---|
 | `patient@demo.arogya` | My health (vitals, lab trends), book a doctor, upload a report, Privacy & sharing, SOS |
-| `doctor@demo.arogya` | Today, a consented patient's record with vitals and trends, the vital alert worklist, write a prescription |
+| `doctor@demo.arogya` | Video consultation with the demo patient (room open as soon as the demo starts), Today, a consented patient's record with vitals and trends, the vital alert worklist, write a prescription |
 | `hospital@demo.arogya` | Emergency console (raise an SOS as the patient in another browser), ambulances, doctor verification |
 | `admin@demo.arogya` | Hospital and doctor verification queues |
 
@@ -109,7 +110,9 @@ All endpoints are under `/api`.
 |---|---|
 | Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
 | Directory (public) | `GET /doctors`, `GET /doctors/:id`, `GET /doctors/:id/slots?date=YYYY-MM-DD`, `GET /hospitals?lng=&lat=&radiusKm=&emergency=true`, `GET /hospitals/:id` |
-| Appointments | `POST /appointments` (optional `shareRecords: true`), `GET /appointments/my`, `GET /appointments/doctor`, `PUT /appointments/:id/status` |
+| Appointments | `POST /appointments` (optional `shareRecords: true`, `mode: IN_PERSON \| VIDEO`), `GET /appointments/my`, `GET /appointments/doctor`, `PUT /appointments/:id/status` |
+| Messages | `GET /appointments/:id/messages?before=&limit=`, `POST /appointments/:id/messages` (patient and doctor of the appointment; open from booking until 7 days after completion; 30/hour) |
+| Video consultations | `GET /consultations/:appointmentId`, `GET /consultations/:appointmentId/ice-servers`, `POST .../consent` (patient), `POST .../identity`, `PUT .../notes`, `POST .../complete` (doctor). Signalling over Socket.IO: `consult:join`, `consult:signal`, `consult:leave` |
 | Consent | `POST /consents`, `GET /consents`, `PUT /consents/:id/revoke`, `GET /consents/access-log`; doctors: `GET /doctors/patients`, `GET /doctors/patients/:patientId` |
 | Reports | `POST /reports/upload` (multipart), `GET /reports/:id/file`, `GET /reports/my`, `DELETE /reports/:id` |
 | Prescriptions | `POST /prescriptions`, `GET /prescriptions/my`, `PUT /prescriptions/:id/status` |
