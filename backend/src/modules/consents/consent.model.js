@@ -110,6 +110,13 @@ const accessLogSchema = new mongoose.Schema(
             default: null,
         },
 
+        // Set when actorRole is CAREGIVER (modules/caregivers).
+        caregiverLinkId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "CaregiverLink",
+            default: null,
+        },
+
         scopes: [String],
 
         action: {

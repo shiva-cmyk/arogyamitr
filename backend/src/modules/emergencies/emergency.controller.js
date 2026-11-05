@@ -45,7 +45,10 @@ const selectHospitalController = async (req, res, next) => {
 
 const create = async (req, res, next) => {
     try {
-        const emergency = await createEmergency(req.user.userId, req.body);
+        const emergency = await createEmergency(req.user.userId, req.body, {
+            // Set when a guardian raises it for a dependant (actingFor).
+            raisedByUserId: req.user.actorUserId || null,
+        });
 
         res.status(201).json({
             success: true,

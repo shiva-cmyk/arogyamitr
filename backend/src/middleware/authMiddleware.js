@@ -1,5 +1,7 @@
 const jwt = require("jsonwebtoken");
 
+const { applyActingFor } = require("./actingFor");
+
 const authenticate = (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
@@ -15,7 +17,8 @@ const authenticate = (req, res, next) => {
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        req.user = decoded;
+        // A guardian acting for a dependant (see actingFor.js).
+        req.user = applyActingFor(req, decoded);
 
         next();
     } catch (error) {

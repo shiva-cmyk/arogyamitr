@@ -8,6 +8,8 @@
 //   patient@demo.arogya   Patient (Asha Reddy)
 //   doctor@demo.arogya    Doctor  (Dr. Vikram Rao, Cardiology)
 //   hospital@demo.arogya  Hospital (Banjara Heart & Multispeciality)
+//   caregiver@demo.arogya Caregiver (Ravi Reddy, Asha's husband)
+//   Asha manages a dependant, Lakshmi Reddy (her mother), who has no login.
 //   admin@demo.arogya     Platform admin
 const bcrypt = require("bcryptjs");
 const { MongoMemoryServer } = require("mongodb-memory-server");
@@ -124,6 +126,122 @@ const seedHealthData = async ({ patient, patientAccount }) => {
     await ingestBatch(patientAccount._id, [
         { type: "BLOOD_PRESSURE", systolic: 162, diastolic: 98, measuredAt: new Date(Date.now() - 20 * 60000).toISOString(), source: cuff },
     ]);
+};
+
+// Medicine schedules with two weeks of dose history, a caregiver (Ravi)
+// linked to Asha, and Asha's mother as a dependant she manages.
+const seedCareData = async ({ patient, patientAccount, prescription, password }) => {
+    const User = require("../src/modules/auth/auth.model");
+    const Patient = require("../src/modules/patients/patient.model");
+    const { MedicationSchedule, DoseLog } = require("../src/modules/medications/medication.model");
+    const { CaregiverLink } = require("../src/modules/caregivers/caregiver.model");
+    const { createSchedulesFromPrescription, doseInstants } = require("../src/modules/medications/medication.service");
+    const { createDependant } = require("../src/modules/caregivers/caregiver.service");
+    const { localDateOf } = require("../src/utils/zonedTime");
+
+    const today = localDateOf(new Date(), "Asia/Kolkata");
+    const twoWeeksAgo = localDateOf(new Date(Date.now() - 14 * 86400000), "Asia/Kolkata");
+
+    // Aspirin + Atorvastatin from the prescription, plus Metformin (BD) and
+    // a vitamin Asha added herself.
+    const prescribed = prescription ? await createSchedulesFromPrescription(prescription) : [];
+    const metformin = await MedicationSchedule.create({
+        patientId: patient._id,
+        name: "Metformin",
+        dosage: "500 mg",
+        instructions: "With breakfast and dinner",
+        timesOfDay: ["09:00", "21:00"],
+        startDate: twoWeeksAgo,
+        source: { kind: "MANUAL" },
+        frequencyText: "BD",
+    });
+    await MedicationSchedule.create({
+        patientId: patient._id,
+        name: "Vitamin D3",
+        dosage: "1000 IU",
+        timesOfDay: ["13:00"],
+        startDate: today,
+        source: { kind: "MANUAL" },
+    });
+
+    // Past doses: mostly taken, a few skipped or missed, so adherence and
+    // the doctor's view have something real to show.
+    const logs = [];
+    let n = 0;
+    for (const schedule of [...prescribed, metformin]) {
+        const doses = doseInstants(schedule, new Date(Date.now() - 14 * 86400000), new Date(Date.now() - 3 * 3600000));
+        for (const dose of doses) {
+            n += 1;
+            const status = n % 11 === 0 ? "MISSED" : n % 17 === 0 ? "SKIPPED" : "TAKEN";
+            logs.push({
+                scheduleId: schedule._id,
+                patientId: patient._id,
+                scheduledFor: dose.at,
+                status,
+                takenAt: status === "TAKEN" ? new Date(dose.at.getTime() + 10 * 60000) : null,
+            });
+        }
+    }
+    await DoseLog.insertMany(logs);
+
+    // Count today's earlier doses too: the reminder sweep then reminds or
+    // marks missed the last few hours, so "Today" has something to act on.
+    await MedicationSchedule.updateMany(
+        { patientId: patient._id },
+        { $set: { effectiveFrom: new Date(Date.now() - 14 * 86400000) } }
+    );
+
+    // Ravi, Asha's husband, follows her alerts, medicines and SOS.
+    const caregiverAccount = await User.create({
+        name: "Ravi Reddy",
+        email: "caregiver@demo.arogya",
+        role: "PATIENT",
+        phone: "9876500000",
+        password,
+    });
+    await Patient.create({ userId: caregiverAccount._id, gender: "MALE", bloodGroup: "O+" });
+    await CaregiverLink.create({
+        patientId: patient._id,
+        patientUserId: patientAccount._id,
+        inviteeEmail: caregiverAccount.email,
+        caregiverUserId: caregiverAccount._id,
+        relationship: "Husband",
+        scopes: ["VIEW_VITALS", "VIEW_ALERTS", "VIEW_MEDICATIONS", "VIEW_APPOINTMENTS", "RECEIVE_SOS"],
+        status: "ACTIVE",
+        acceptedAt: new Date(),
+    });
+
+    // Asha's mother, who has no phone: Asha acts for her.
+    const lakshmi = await createDependant(patientAccount._id, {
+        name: "Lakshmi Reddy",
+        relationship: "Mother",
+        dateOfBirth: "1951-02-20",
+        gender: "FEMALE",
+        bloodGroup: "O+",
+        allergies: ["Sulfa drugs"],
+        medicalHistory: [{ condition: "Hypertension" }, { condition: "Osteoarthritis (knees)" }],
+    });
+    await MedicationSchedule.create({
+        patientId: lakshmi._id,
+        name: "Amlodipine",
+        dosage: "5 mg",
+        instructions: "After breakfast",
+        timesOfDay: ["09:00"],
+        startDate: twoWeeksAgo,
+        source: { kind: "MANUAL" },
+        effectiveFrom: new Date(Date.now() - 86400000),
+    });
+    // Ravi also gets Lakshmi's SOS alerts.
+    await CaregiverLink.create({
+        patientId: lakshmi._id,
+        patientUserId: patientAccount._id,
+        inviteeEmail: caregiverAccount.email,
+        caregiverUserId: caregiverAccount._id,
+        relationship: "Son-in-law",
+        scopes: ["VIEW_MEDICATIONS", "RECEIVE_SOS"],
+        status: "ACTIVE",
+        acceptedAt: new Date(),
+    });
 };
 
 const seed = async () => {
@@ -251,7 +369,7 @@ const seed = async () => {
         doctorNotes: "ECG normal. Advised lipid profile.",
     });
 
-    await Prescription.create({
+    const prescription = await Prescription.create({
         appointmentId: past._id,
         patientId: patient._id,
         doctorId: doctors[0]._id,
@@ -275,6 +393,7 @@ const seed = async () => {
     });
 
     await seedHealthData({ patient, patientAccount });
+    await seedCareData({ patient, patientAccount, prescription, password });
 
     for (const [index, hospital] of hospitals.entries()) {
         await Ambulance.create({

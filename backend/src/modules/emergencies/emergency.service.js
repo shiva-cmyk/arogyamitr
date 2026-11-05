@@ -162,7 +162,8 @@ const routeToNearestHospital = async (emergency) => {
     return offerToHospital(emergency, hospital);
 };
 
-const createEmergency = async (userId, data) => {
+// raisedByUserId: the guardian, when raised for a dependant (actingFor).
+const createEmergency = async (userId, data, { raisedByUserId = null } = {}) => {
     const errors = validateCreateEmergency(data);
 
     if (Object.keys(errors).length > 0) {
@@ -181,6 +182,7 @@ const createEmergency = async (userId, data) => {
         },
         emergencyType: data.emergencyType || "MEDICAL",
         description: data.description || undefined,
+        raisedBy: raisedByUserId,
     });
 
     // Route immediately so a hospital is alerted without further taps.
@@ -206,6 +208,7 @@ const getMyEmergencies = async (userId) => {
     })
         .populate("hospitalId", HOSPITAL_PUBLIC_FIELDS)
         .populate("ambulanceId", AMBULANCE_FIELDS)
+        .populate("raisedBy", "name")
         .sort({ createdAt: -1 });
 };
 
@@ -482,12 +485,14 @@ const getHospitalEmergencies = async (userId) => {
             status: "REQUESTED",
         })
             .populate(patientFields)
+            .populate("raisedBy", "name phone")
             .sort({ createdAt: 1 }),
         Emergency.find({
             hospitalId: hospital._id,
             status: { $in: HOSPITAL_ACTIVE_STATUSES },
         })
             .populate(patientFields)
+            .populate("raisedBy", "name phone")
             .populate("ambulanceId", AMBULANCE_FIELDS)
             .sort({ createdAt: 1 }),
     ]);

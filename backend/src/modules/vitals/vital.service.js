@@ -12,6 +12,7 @@ const { AccessGrant } = require("../consents/consent.model");
 const { authorizeDoctorAccess } = require("../consents/consent.service");
 const Doctor = require("../doctors/doctor.model");
 const { notify } = require("../notifications/notification.service");
+const { notifyCaregiversOfVitalAlert } = require("../caregivers/caregiver.notifications");
 
 const MAX_BATCH = 500;
 // Only fresh readings can raise alerts; a backfill of last month's data
@@ -175,6 +176,9 @@ const notifyCareTeam = async (patient, alert) => {
             data: { alertId: alert._id, patientId: patient._id },
         });
     }
+
+    // Family caregivers who asked for alerts (never throws).
+    await notifyCaregiversOfVitalAlert(patient._id, alert);
 };
 
 // Raises at most one alert per type per batch: the most severe breach.
@@ -585,6 +589,7 @@ const acknowledgeAlert = async (doctorUserId, alertId, note) => {
 
 module.exports = {
     DEFAULT_RULES,
+    summarizeVitals,
     ingestBatch,
     getMyVitals,
     getMySummary,

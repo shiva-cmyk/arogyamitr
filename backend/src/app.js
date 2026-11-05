@@ -34,6 +34,12 @@ const {
 } = require("./modules/vitals/vital.routes");
 const fhirRoutes = require("./modules/fhir/fhir.routes");
 const abdmRoutes = require("./modules/abdm/abdm.routes");
+const {
+    medicationsRouter,
+    doctorAdherenceRouter,
+} = require("./modules/medications/medication.routes");
+const caregiverRoutes = require("./modules/caregivers/caregiver.routes");
+const { actingFor } = require("./middleware/actingFor");
 const { errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -103,6 +109,21 @@ const authLimiter = createLimiter(
 app.use("/api", apiLimiter);
 app.use(["/api/auth/login", "/api/auth/register"], authLimiter);
 
+// A guardian may act for a dependant (X-Acting-For) on these patient
+// routes only; everywhere else the header is ignored. See
+// middleware/actingFor.js and the README.
+const ACTING_FOR_ROUTES = [
+    "/api/patients",
+    "/api/appointments",
+    "/api/reports",
+    "/api/prescriptions",
+    "/api/vitals",
+    "/api/medications",
+    "/api/emergencies",
+    "/api/consents",
+];
+app.use(ACTING_FOR_ROUTES, actingFor);
+
 /// Health check
 app.use("/api/health", healthRoutes);
 
@@ -114,6 +135,7 @@ app.use("/api/patients", patientRoutes);
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/doctors", doctorPatientsRouter);
 app.use("/api/doctors", doctorVitalsRouter);
+app.use("/api/doctors", doctorAdherenceRouter);
 app.use("/api/doctors", doctorDirectoryRouter);
 app.use("/api/hospitals", hospitalStaffRouter);
 app.use("/api/hospitals", hospitalRoutes);
@@ -122,6 +144,8 @@ app.use("/api/admin", adminRouter);
 app.use("/api/consents", consentRouter);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/vitals", vitalsRouter);
+app.use("/api/medications", medicationsRouter);
+app.use("/api/caregivers", caregiverRoutes);
 
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/reports", reportRoutes);

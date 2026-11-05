@@ -107,6 +107,22 @@ const patientSchema = new mongoose.Schema(
 
         // Consent to send report content to the external AI provider
         // (DECISIONS D5). Server-owned: changed only via /ai-consent.
+        // Set for a dependant (an elderly parent, a child) whose profile a
+        // guardian manages. The dependant's own User cannot sign in; the
+        // guardian acts for them with the X-Acting-For header.
+        managedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+            index: true,
+        },
+
+        relationshipToGuardian: {
+            type: String,
+            trim: true,
+            maxlength: 60,
+        },
+
         aiConsent: {
             // Redacted text from text-based PDFs.
             text: { type: Boolean, default: false },

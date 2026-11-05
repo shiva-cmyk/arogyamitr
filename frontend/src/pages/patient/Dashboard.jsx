@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { CalendarDays, FileUp, Pill, Search, Siren, UserRoundPlus } from "lucide-react";
 
 import { useAuth } from "../../lib/auth";
+import { useActingFor } from "../../lib/actingFor";
+import { MedicinesCard } from "./MedicinesCard";
 import { formatDate, formatDateTime, formatRelative } from "../../lib/format";
 import {
     Card,
@@ -177,8 +179,9 @@ const LatestPrescription = () => {
 
 export const Dashboard = () => {
     const { user } = useAuth();
+    const actingFor = useActingFor();
     const profile = useProfile();
-    const firstName = user?.name?.split(" ")[0];
+    const firstName = (actingFor?.name || user?.name)?.split(" ")[0];
     const hasProfile = Boolean(profile.data);
 
     return (
@@ -196,6 +199,7 @@ export const Dashboard = () => {
 
             {hasProfile && (
                 <div className="grid-2">
+                    <MedicinesCard />
                     <UpcomingAppointments />
                     <LatestPrescription />
                 </div>

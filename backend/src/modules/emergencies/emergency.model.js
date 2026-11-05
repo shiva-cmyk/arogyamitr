@@ -42,6 +42,15 @@ const emergencySchema = new mongoose.Schema(
             maxlength: 1000,
         },
 
+        // The guardian who raised this SOS for a dependant, from the
+        // guardian's own device and location. Null when the patient raised
+        // it themselves.
+        raisedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+
         status: {
             type: String,
             enum: [

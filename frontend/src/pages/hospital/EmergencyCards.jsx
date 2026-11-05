@@ -52,7 +52,7 @@ const Elapsed = ({ since, label }) => {
 };
 
 // What an emergency team needs before the patient arrives.
-const PatientSummary = ({ patient }) => {
+const PatientSummary = ({ patient, raisedBy }) => {
     const user = patient?.userId || {};
     const age = ageFrom(patient?.dateOfBirth);
     const allergies = (patient?.allergies || []).filter(Boolean);
@@ -69,6 +69,23 @@ const PatientSummary = ({ patient }) => {
                         .join(" · ") || "Age/gender not recorded"}
                 </span>
             </div>
+
+            {raisedBy?.name && (
+                <div className="alert alert-info" role="note">
+                    <span>
+                        Raised by <strong>{raisedBy.name}</strong> for {user.name || "this patient"}
+                        {raisedBy.phone && (
+                            <>
+                                {" · "}
+                                <a href={telLink(raisedBy.phone)}>
+                                    <Phone size={13} aria-hidden /> {raisedBy.phone}
+                                </a>
+                            </>
+                        )}
+                        . The location is the guardian's phone.
+                    </span>
+                </div>
+            )}
 
             {allergies.length > 0 ? (
                 <div className="allergy-box row" style={{ gap: "var(--space-2)" }}>
@@ -199,7 +216,7 @@ export const IncomingCard = ({ emergency, hospitalCoordinates, notify }) => {
                 </p>
             )}
 
-            <PatientSummary patient={emergency.patientId} />
+            <PatientSummary patient={emergency.patientId} raisedBy={emergency.raisedBy} />
             <LocationBlock emergency={emergency} hospitalCoordinates={hospitalCoordinates} />
 
             {inlineError && (
@@ -471,7 +488,7 @@ export const ActiveCard = ({ emergency, hospitalCoordinates, notify }) => {
                             <strong>Reported:</strong> {emergency.description}
                         </p>
                     )}
-                    <PatientSummary patient={emergency.patientId} />
+                    <PatientSummary patient={emergency.patientId} raisedBy={emergency.raisedBy} />
                     <LocationBlock
                         emergency={emergency}
                         hospitalCoordinates={hospitalCoordinates}
