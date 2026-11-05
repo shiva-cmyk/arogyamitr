@@ -511,6 +511,7 @@
         "VIEW": "<strong>{{name}}</strong> ने आपके रिकॉर्ड देखे",
         "EXPORT_FHIR": "<strong>{{name}}</strong> ने आपके रिकॉर्ड डाउनलोड किए (FHIR एक्सपोर्ट)",
         "VIEW_ADHERENCE": "<strong>{{name}}</strong> ने देखा कि आप दवाइयाँ समय पर ले रहे हैं या नहीं",
+        "VIEW_SUMMARY": "<strong>{{name}}</strong> ने परामर्श से पहले आपके साझा रिकॉर्ड का सारांश देखा",
         "CAREGIVER_VIEW_SUMMARY": "<strong>{{name}}</strong> (देखभाल करने वाले) ने आपके स्वास्थ्य का सारांश देखा",
         "CAREGIVER_VIEW_VITALS": "<strong>{{name}}</strong> (देखभाल करने वाले) ने आपके वाइटल्स देखे",
         "CAREGIVER_VIEW_ALERTS": "<strong>{{name}}</strong> (देखभाल करने वाले) ने आपके स्वास्थ्य अलर्ट देखे",

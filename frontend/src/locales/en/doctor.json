@@ -521,5 +521,21 @@
       "changedBoth": "You changed your registration number and hospital. Your verification will be reset to pending.",
       "consequence": "Until it's approved again, patients can't book you and you can't write prescriptions. Existing appointments are not affected."
     }
+  },
+  "summary": {
+    "title": "Before the consultation",
+    "subtitle": "Assembled from the parts of the record this patient shares with you. It is a summary of their records, not a diagnosis.",
+    "notShared": "Not shared with you",
+    "none": "Nothing recorded",
+    "conditions": "Known conditions",
+    "medicines": "Current medicines",
+    "adherence": "{{percent}}% of doses taken",
+    "overallAdherence": "Overall: {{percent}}% of doses taken in the last {{days}} days",
+    "vitals": "Vitals",
+    "labs": "Lab results outside the range",
+    "labsAllInRange": "No recent results outside the lab's range",
+    "changeSinceFirst": "{{change}} since first result",
+    "lastVisit": "Last visit",
+    "diagnosis": "Diagnosis: {{diagnosis}}"
   }
 }

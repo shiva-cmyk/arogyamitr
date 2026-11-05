@@ -7,6 +7,9 @@ const connectTestDatabase = async () => {
     // Mongoose 9's driver rejects the older default (7.0) mongod binary.
     mongoServer = await MongoMemoryServer.create({
         binary: { version: "8.0.12" },
+        // The default 10 s start-up limit is too tight on a busy Windows
+        // machine (each test file starts its own mongod).
+        instance: { launchTimeout: 60000 },
     });
     await mongoose.connect(mongoServer.getUri());
 

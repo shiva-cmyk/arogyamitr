@@ -511,6 +511,7 @@
         "VIEW": "<strong>{{name}}</strong> viewed your records",
         "EXPORT_FHIR": "<strong>{{name}}</strong> downloaded your records (FHIR export)",
         "VIEW_ADHERENCE": "<strong>{{name}}</strong> viewed your medicine adherence",
+        "VIEW_SUMMARY": "<strong>{{name}}</strong> viewed a summary of your shared records before a consultation",
         "CAREGIVER_VIEW_SUMMARY": "<strong>{{name}}</strong> (caregiver) checked your health summary",
         "CAREGIVER_VIEW_VITALS": "<strong>{{name}}</strong> (caregiver) viewed your vitals",
         "CAREGIVER_VIEW_ALERTS": "<strong>{{name}}</strong> (caregiver) viewed your health alerts",

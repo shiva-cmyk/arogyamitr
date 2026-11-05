@@ -4,7 +4,7 @@ Status key: ✅ Done and verified · 🟡 Partial · 🔴 Not started · ⏸ Blo
 
 A feature is ✅ only when it is implemented **and** covered by a passing test or a recorded manual check.
 
-_Last updated: 4 Nov 2026. Phases 0 and 1 are complete (except removing the legacy report module, which needs approval). Phase 2 is mostly done. The Phase 3 backend and web UI are done; the mobile app is next. Backend: 101 tests; AI service: 21 passed + 2 expected failures. The baseline table reflects the initial audit._
+_Last updated: 5 Nov 2026. All phases are built and merged. What remains needs outside resources (device testing, provider accounts, ABDM certification, clinical and legal review) or is listed as 🟡/🔴 below. Tests: backend 445+, AI service 30 (+2 expected failures), mobile 155, frontend lint, i18n and build checks. The baseline table reflects the initial audit._
 
 ## Existing features (baseline audit)
 
@@ -68,7 +68,7 @@ Run the tests with `cd backend && npm test` (30 tests) and `cd ai-service && pyt
 | P2-2 | Replace regex extractor; RandomForest internal-only | ✅ | The new pipeline replaces the regex extractor for patient-facing results. Canonical test codes never confuse HDL with total cholesterol. The RandomForest endpoints remain internal only (D2). |
 | P2-3 | Backend ↔ AI async analysis jobs | ✅ | `POST /api/reports/:id/analyze` returns 202 and runs PENDING → PROCESSING → COMPLETED/FAILED in-process, with state in MongoDB. Interrupted jobs are re-queued at startup. The patient is notified either way. Calls to the AI service carry a shared `X-Internal-Token`. |
 | P2-4 | Longitudinal trends + multilingual explanations | ✅ | Trends: `GET /api/reports/trends`, charts with reference bands; doctors see them with REPORTS consent. Explanations and summaries, the whole web and mobile UI, notifications and SMS are in English, Hindi and Telugu (D17). Translations still need native clinical review before launch. |
-| P2-5 | Doctor pre-consult summary | 🔴 |
+| P2-5 | Doctor pre-consult summary | ✅ | `GET /api/doctors/patients/:id/summary`: built by code, no AI (D2). Covers conditions, current medicines with adherence, open vital alerts and latest vitals, out-of-range lab trends, and the last visit with its diagnosis. Each section appears only if consent covers it (`null` = not shared); every view is logged. Shown at the top of the doctor's patient record in all three languages. `tests/preConsultSummary.test.js`. |
 | P2-6 | LLM privacy (key in header, de-identification, consent) | ✅ | One `llm.py` adapter with the key in the header; redaction; separate text and image consent (`PUT /api/patients/ai-consent`); the diet planner also moved onto the adapter. |
 
 ## Phase 3: Continuous monitoring
@@ -76,7 +76,7 @@ Run the tests with `cd backend && npm test` (30 tests) and `cd ai-service && pyt
 | ID | Task | Status | Notes |
 |---|---|---|---|
 | P3-1 | Vitals time-series model + batch ingest API | ✅ | `POST /api/vitals/batch` (up to 500 readings): physiological plausibility checks, a source and quality label on every reading, de-duplication by `externalId` on re-sync, and daily summaries in IST. `tests/vitals.test.js`. |
-| P3-2 | Expo companion app (Health Connect / HealthKit) | 🔴 | D1 decided: Expo. |
+| P3-2 | Expo companion app (Health Connect / HealthKit) | 🟡 | `mobile/`: Expo SDK 58 patient app. Sign-in uses refresh tokens, plus SOS with live tracking, vitals, appointments, prescriptions, inbox and settings. Health Connect and HealthKit sync is incremental, de-duplicated and converts units; it runs in the background about every 15 min. Expo push via `/api/devices`. Mobile has 155 Jest tests and the Android/iOS bundles compile. **Not yet run on a real device or emulator** (see `mobile/README.md`). |
 | P3-3 | Trend charts | ✅ | `components/TrendChart.jsx`: validated colour pair (dataviz), hover tooltip, reference band, table view. |
 | P3-4 | Per-patient thresholds → alerts → doctor triage tasks | ✅ | Conservative defaults, or the doctor's own limits (VITALS consent required). Only fresh readings alert; repeats within 1 h are suppressed unless severity rises. Alerts go to the patient (critical alerts include 108/112) and to doctors who have vitals shared with them. Doctor worklist with acknowledgement. |
 
@@ -84,21 +84,21 @@ Run the tests with `cd backend && npm test` (30 tests) and `cd ai-service && pyt
 
 | ID | Task | Status |
 |---|---|---|
-| P4-1 | Escalating multi-hospital fan-out with timeouts | 🔴 |
-| P4-2 | SOS Medical Packet | 🔴 |
-| P4-3 | Ambulance driver role + device GPS | 🔴 |
-| P4-4 | ETA, SMS to emergency contacts, 108/112 fallback | 🔴 |
-| P4-5 | Hospital operations dashboard | 🔴 |
+| P4-1 | Escalating multi-hospital fan-out with timeouts | ✅ | D10. An unanswered offer moves on after 60 s; the search widens 10 → 25 → 50 km; CARDIAC/BREATHING/UNCONSCIOUS cases prefer hospitals with free ICU beds; every move is a guarded write. `tests/escalation*.test.js`. Verified live: two timeouts, then the next hospital. |
+| P4-2 | SOS Medical Packet | ✅ | The hospital console and driver app show the patient's name, age/gender, blood group, allergies (highlighted), conditions and emergency contacts the moment an SOS arrives. An SOS raised by a guardian is labelled "raised by X for Y". |
+| P4-3 | Ambulance driver role + device GPS | ✅ | D11. The hospital creates one DRIVER login per ambulance. The `/driver` app has status buttons, navigation and automatic GPS. Socket access is only for the driver's own job. |
+| P4-4 | ETA, SMS to emergency contacts, 108/112 fallback | ✅ | D12. SMS adapter (console, MSG91 or Twilio) texts the emergency contact when the SOS is raised, accepted, dispatched, or no hospital is found; messages are in the patient's language. ETA is a labelled straight-line estimate. 108/112 is shown at all times. A road-routing ETA and an offline/SMS SOS are not built. |
+| P4-5 | Hospital operations dashboard | 🟡 | The emergency console has a live capacity panel (ER/ICU beds, accepting toggle), answer countdowns, the fleet and ETAs. No historical analytics such as response-time reports yet. |
 
 ## Phase 5: Connected care and scale
 
 | ID | Task | Status |
 |---|---|---|
-| P5-1 | Chat + video consults with telemedicine guardrails | 🔴 |
-| P5-2 | Medication adherence | 🔴 |
-| P5-3 | Family/caregiver profiles | 🔴 |
+| P5-1 | Chat + video consults with telemedicine guardrails | 🟡 | D15. Peer-to-peer WebRTC over authenticated sockets, a strict join window, recorded consent and identity check. Server-enforced List O/A/B/Prohibited rules. Per-appointment messaging (encrypted at rest). Verified with two browser tabs and simulated media. **Needs real-device and network testing plus a TURN server** before launch. |
+| P5-2 | Medication adherence | ✅ | D13. Schedules are created from prescriptions (frequency and duration parsing), reminders are sent once, doses missed after 2 h are marked MISSED, and adherence % is shown to the patient and to doctors with consent. `tests/medications.test.js`. |
+| P5-3 | Family/caregiver profiles | ✅ | D14. Scoped caregiver invitations with revocation and logging; caregivers receive SOS, vital and missed-dose alerts. Guardians manage dependants via `X-Acting-For`, including raising an SOS on their behalf. `tests/caregivers.test.js`. |
 | P5-4 | ABDM M1–M3 | 🟡 | FHIR R4 export in NRCeS profiles (Prescription, DiagnosticReport, OPConsult, Wellness records), ABHA linking by OTP behind an ABDM adapter (off until credentials are set), manual unverified ABHA entry, HFR/HPR ids. Sandbox certification, HIP callbacks (M2) and HIU consent flow (M3) are still to do: see [ABDM_INTEGRATION.md](ABDM_INTEGRATION.md). |
-| P5-5 | Docker, CI, monitoring, encryption, DPDP runbook | 🟡 | Docker images (non-root, health checks), `docker-compose.yml`, nginx with SPA routing and security headers, and GitHub Actions CI are done. Monitoring, field-level encryption and the DPDP runbook are still to do. |
+| P5-5 | Docker, CI, monitoring, encryption, DPDP runbook | ✅ | Docker + compose + CI. Rotating sessions with reuse detection; lockout; password reset. AES-256-GCM field encryption. DPDP export and erasure (7-day cooling-off). Daily retention purge. JSON logs, request ids, `/api/metrics`, `/api/health/ready`. `docs/SECURITY.md` breach runbook. MFA and KMS-managed keys are not built. |
 
 ## Decisions
 

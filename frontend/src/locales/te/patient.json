@@ -511,6 +511,7 @@
         "VIEW": "<strong>{{name}}</strong> మీ రికార్డులను చూశారు",
         "EXPORT_FHIR": "<strong>{{name}}</strong> మీ రికార్డులను డౌన్‌లోడ్ చేశారు (FHIR ఎక్స్‌పోర్ట్)",
         "VIEW_ADHERENCE": "<strong>{{name}}</strong> మీరు మందులు సమయానికి వేసుకుంటున్నారో లేదో చూశారు",
+        "VIEW_SUMMARY": "<strong>{{name}}</strong> సంప్రదింపుకు ముందు మీరు పంచుకున్న రికార్డుల సారాంశాన్ని చూశారు",
         "CAREGIVER_VIEW_SUMMARY": "<strong>{{name}}</strong> (సంరక్షకులు) మీ ఆరోగ్య సారాంశాన్ని చూశారు",
         "CAREGIVER_VIEW_VITALS": "<strong>{{name}}</strong> (సంరక్షకులు) మీ వైటల్స్ చూశారు",
         "CAREGIVER_VIEW_ALERTS": "<strong>{{name}}</strong> (సంరక్షకులు) మీ ఆరోగ్య హెచ్చరికలను చూశారు",

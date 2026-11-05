@@ -24,6 +24,7 @@ import { ExpiryBadge } from "./PatientsPage";
 import { keys, patientFacts, scopeLabel } from "./doctorData";
 import { LabTrends, PatientVitals } from "./PatientMonitoring";
 import { FhirExportButton } from "./FhirExportButton";
+import { PreConsultSummary } from "./PreConsultSummary";
 import { PatientAdherence } from "./PatientAdherence";
 
 // `what` is a key under doctor:record.notShared.*
@@ -349,6 +350,8 @@ const RecordContent = ({ patientId }) => {
             </Alert>
 
             {has("PROFILE") && <Allergies allergies={patient.allergies} />}
+
+            <PreConsultSummary patientId={patientId} />
 
             <Card>
                 <div className="stack">

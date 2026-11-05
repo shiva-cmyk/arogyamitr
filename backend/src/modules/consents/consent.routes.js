@@ -8,6 +8,7 @@ const {
     listDoctorPatients,
     getPatientRecordForDoctor,
 } = require("./consent.service");
+const { getPreConsultSummary } = require("./preConsultSummary");
 
 const { authenticate } = require("../../middleware/authMiddleware");
 const { authorizeRoles } = require("../../middleware/roleMiddleware");
@@ -53,6 +54,16 @@ doctorPatientsRouter.get(
     authenticate,
     authorizeRoles("DOCTOR"),
     respondWith((req) => listDoctorPatients(req.user.userId))
+);
+
+// One-glance briefing before a consultation (consented sections only).
+doctorPatientsRouter.get(
+    "/patients/:patientId/summary",
+    authenticate,
+    authorizeRoles("DOCTOR"),
+    respondWith((req) =>
+        getPreConsultSummary(req.user.userId, req.params.patientId, { ip: req.ip })
+    )
 );
 
 doctorPatientsRouter.get(
