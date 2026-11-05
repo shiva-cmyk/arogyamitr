@@ -164,7 +164,12 @@ export const LiveTracking = ({ emergency, onEnded }) => {
 
     useSocketEvent("ambulance:location", (payload) => {
         if (String(payload?.emergencyId) !== String(id) || !hasCoordinates(payload.coordinates)) return;
-        setLiveLocation({ coordinates: payload.coordinates, updatedAt: payload.updatedAt });
+        setLiveLocation({
+            coordinates: payload.coordinates,
+            updatedAt: payload.updatedAt,
+            etaMinutes: payload.etaMinutes ?? null,
+            etaTarget: payload.etaTarget ?? null,
+        });
     });
 
     const headline = statusHeadline(emergency);
@@ -172,6 +177,12 @@ export const LiveTracking = ({ emergency, onEnded }) => {
     const ambulance = typeof emergency.ambulanceId === "object" ? emergency.ambulanceId : null;
     const storedLocation = ambulance?.currentLocation?.coordinates;
     const ambulanceCoordinates = liveLocation?.coordinates || (hasCoordinates(storedLocation) ? storedLocation : null);
+    // A live fix carries a fresher estimate than the last fetch.
+    const eta = liveLocation?.etaMinutes
+        ? { minutes: liveLocation.etaMinutes, target: liveLocation.etaTarget }
+        : emergency.etaMinutes
+          ? { minutes: emergency.etaMinutes, target: emergency.etaTarget }
+          : null;
     const needsHospital =
         emergency.status === "REQUESTED" &&
         ["NO_HOSPITAL_AVAILABLE", "UNROUTED"].includes(emergency.routingStatus);
@@ -238,6 +249,17 @@ export const LiveTracking = ({ emergency, onEnded }) => {
             {ambulance && (
                 <Card title="Ambulance location">
                     <div className="stack-sm">
+                        {eta && !TERMINAL.includes(emergency.status) && (
+                            <p aria-live="polite" style={{ fontSize: "1.15rem" }}>
+                                <strong>
+                                    About {eta.minutes} min {eta.target === "HOSPITAL" ? "to the hospital" : "until the ambulance reaches you"}
+                                </strong>
+                                <br />
+                                <span className="subtle">
+                                    Estimate only, from straight-line distance at city speed. Traffic can change it.
+                                </span>
+                            </p>
+                        )}
                         <AmbulanceMap
                             coordinates={ambulanceCoordinates}
                             patientCoordinates={emergency.patientLocation?.coordinates}

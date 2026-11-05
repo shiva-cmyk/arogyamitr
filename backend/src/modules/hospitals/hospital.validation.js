@@ -160,6 +160,44 @@ const validateHospitalProfile = (data, isUpdate = false) => {
     };
 };
 
+const MAX_BEDS = 100000;
+
+// PUT /hospitals/capacity: every field optional, at least one required.
+// Bed counts are whole numbers, or null for "not reported".
+const validateEmergencyCapacity = (data = {}) => {
+    const errors = {};
+    const fields = ["erBedsAvailable", "icuBedsAvailable", "acceptingEmergencies"];
+
+    if (!fields.some((field) => data[field] !== undefined)) {
+        errors.capacity = "Provide erBedsAvailable, icuBedsAvailable or acceptingEmergencies";
+    }
+
+    for (const field of ["erBedsAvailable", "icuBedsAvailable"]) {
+        const value = data[field];
+
+        if (
+            value !== undefined &&
+            value !== null &&
+            !(Number.isInteger(value) && value >= 0 && value <= MAX_BEDS)
+        ) {
+            errors[field] = "Must be a whole number of beds (0 or more)";
+        }
+    }
+
+    if (
+        data.acceptingEmergencies !== undefined &&
+        typeof data.acceptingEmergencies !== "boolean"
+    ) {
+        errors.acceptingEmergencies = "Must be true or false";
+    }
+
+    return {
+        isValid: Object.keys(errors).length === 0,
+        errors,
+    };
+};
+
 module.exports = {
     validateHospitalProfile,
+    validateEmergencyCapacity,
 };

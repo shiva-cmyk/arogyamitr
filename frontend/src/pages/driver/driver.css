@@ -1,0 +1,96 @@
+/* Driver app: one mobile-first screen, big targets, glanceable state. */
+
+.driver-page {
+  max-width: 640px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.driver-headline {
+  padding: var(--space-4);
+  font-size: 1.05rem;
+}
+
+.driver-headline strong { font-size: 1.3rem; }
+
+.driver-eta {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.driver-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.driver-step {
+  min-height: 64px;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  font-size: 1.2rem;
+}
+
+.driver-step-done {
+  border-color: var(--success-600);
+  color: var(--success-600);
+}
+
+.driver-step-hint {
+  font-size: 0.85rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.driver-error {
+  color: var(--danger-600);
+  font-weight: 600;
+}
+
+.gps-indicator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  border: 2px solid var(--border);
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+
+.gps-on { border-color: var(--success-600); background: var(--success-50); color: var(--success-600); }
+.gps-wait { border-color: var(--warning-600); background: var(--warning-50); color: var(--warning-600); }
+.gps-error { border-color: var(--danger-600); background: var(--danger-50); color: var(--danger-600); }
+.gps-off { color: var(--text-muted); }
+
+.gps-indicator svg { flex-shrink: 0; }
+
+.driver-map {
+  height: 260px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  isolation: isolate;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.driver-page .btn { white-space: normal; text-align: center; }
+.driver-page .driver-step { justify-content: flex-start; text-align: left; }
+
+.driver-allergies {
+  border: 2px solid var(--danger-600);
+  background: var(--danger-50);
+  color: var(--danger-700);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  font-weight: 700;
+}

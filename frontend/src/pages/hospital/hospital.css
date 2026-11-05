@@ -175,3 +175,17 @@
 
 /* Keeps absolutely positioned .visually-hidden labels inside the scroller. */
 .hospital-page .table-wrap { position: relative; }
+
+/* Time left to answer an SOS before it escalates. */
+.offer-countdown {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--warning-50);
+  color: var(--warning-600);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.offer-countdown .mono { font-size: 1.3rem; }
+.offer-countdown-urgent, .offer-countdown-over { background: var(--danger-50); color: var(--danger-700); }

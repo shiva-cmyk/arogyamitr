@@ -86,6 +86,64 @@ const emergencySchema = new mongoose.Schema(
             },
         ],
 
+        // Hospitals that let the offer expire without answering. Recorded
+        // separately from rejections: a timeout is not a decision.
+        timedOutHospitalIds: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Hospital",
+            },
+        ],
+
+        // When the current offer was made and when it escalates to the next
+        // hospital if unanswered (see jobs/emergencyEscalation.js).
+        offeredAt: {
+            type: Date,
+            default: null,
+        },
+
+        offerExpiresAt: {
+            type: Date,
+            default: null,
+        },
+
+        // Search radius step (km) the current hospital was found in.
+        searchRadiusKm: {
+            type: Number,
+            default: null,
+        },
+
+        // Last time routing ran for this SOS (throttles re-scans while no
+        // hospital is available).
+        lastRoutedAt: {
+            type: Date,
+            default: null,
+        },
+
+        // History of every offer that has been answered or has lapsed. The
+        // offer still waiting lives in hospitalId / offeredAt.
+        offers: [
+            {
+                _id: false,
+                hospitalId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "Hospital",
+                },
+                offeredAt: Date,
+                resolvedAt: Date,
+                outcome: {
+                    type: String,
+                    enum: ["ACCEPTED", "REJECTED", "TIMED_OUT", "WITHDRAWN"],
+                },
+            },
+        ],
+
+        // Set once, when the emergency contact is told no hospital is free.
+        noHospitalSmsSentAt: {
+            type: Date,
+            default: null,
+        },
+
         routingStatus: {
             type: String,
             enum: [
@@ -159,5 +217,8 @@ const emergencySchema = new mongoose.Schema(
 emergencySchema.index({
     patientLocation: "2dsphere",
 });
+
+// The escalation sweep looks for open SOS requests by routing state.
+emergencySchema.index({ status: 1, routingStatus: 1, offerExpiresAt: 1 });
 
 module.exports = mongoose.model("Emergency", emergencySchema);

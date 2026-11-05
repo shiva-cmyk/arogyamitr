@@ -16,6 +16,7 @@ const messageRoutes = require("./modules/messages/message.routes");
 const consultationRoutes = require("./modules/consultations/consultation.routes");
 const medicalReportRoutes = require("./modules/medicalReports/medicalReport.routes");
 const emergencyRoutes = require("./modules/emergencies/emergency.routes");
+const driverRoutes = require("./modules/drivers/driver.routes");
 const healthRoutes = require("./routes/health.routes");
 const {
     adminRouter,
@@ -163,6 +164,7 @@ app.use("/api/abdm", abdmRoutes);
 
 
 app.use("/api/ambulances", ambulanceRoutes);
+app.use("/api/driver", driverRoutes);
 
 
 // Deprecated in favour of /api/reports (DECISIONS D3). Still served so
