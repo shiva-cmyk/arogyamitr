@@ -117,5 +117,16 @@
     "title": "Apple Watch, Samsung Health and Health Connect",
     "body": "Apple Health, Samsung Health and Android Health Connect keep your data on your phone, and no website can read it. Install the Arogya Mitra app on your phone to sync them.",
     "download": "Get the Arogya Mitra app"
+  },
+  "share": {
+    "title": "Send readings to my doctor",
+    "intro_one": "Let a doctor you see view your readings for {{count}} day. They see every reading, live ones included, and are alerted to dangerous values.",
+    "intro_other": "Let a doctor you see view your readings for {{count}} days. They see every reading, live ones included, and are alerted to dangerous values.",
+    "send": "Share my readings",
+    "sharingUntil": "Sharing until {{date}}",
+    "noDoctors": "You have no doctors yet.",
+    "findDoctor": "Find a doctor",
+    "manage": "You can stop sharing at any time, and see who viewed your readings.",
+    "privacyLink": "Privacy & sharing"
   }
 }

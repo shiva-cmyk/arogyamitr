@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { Alert, Button } from "../../../components/ui";
 import { BluetoothCard } from "./BluetoothCard";
+import { ShareVitalsCard } from "./ShareVitalsCard";
 import { WearableAccountsCard } from "./WearableAccountsCard";
 import "./devices.css";
 
@@ -88,6 +89,7 @@ export const ConnectDevicesSection = ({ onManualEntry }) => {
                 <BluetoothCard onManualEntry={onManualEntry} />
                 <WearableAccountsCard />
             </div>
+            <ShareVitalsCard />
             <PhoneAppNote />
         </section>
     );
