@@ -890,3 +890,164 @@ a.card:hover, .card-hover:hover { transform: translateY(-2px); box-shadow: var(-
 @media (max-width: 480px) {
   .topbar-actions:has(.sos-button) .icon-btn { display: none; }
 }
+
+/* ---------- Colour, motion and feel (second pass) ---------- */
+
+:root {
+  /* Friendly tones for tiles and stats; each has a tint and an ink. */
+  --tone-teal-bg: #e6f5f4;   --tone-teal: #0d7377;
+  --tone-gold-bg: #fff3d6;   --tone-gold: #a65f00;
+  --tone-coral-bg: #ffe9e4;  --tone-coral: #c2410c;
+  --tone-indigo-bg: #eaeaff; --tone-indigo: #4338ca;
+  --tone-leaf-bg: #e7f6ea;   --tone-leaf: #15803d;
+}
+:root[data-theme="dark"] {
+  --tone-teal-bg: #0b2b33;   --tone-teal: #3dd6c6;
+  --tone-gold-bg: #33270a;   --tone-gold: #fcd34d;
+  --tone-coral-bg: #3a1710;  --tone-coral: #fb923c;
+  --tone-indigo-bg: #1c1d4d; --tone-indigo: #a5b4fc;
+  --tone-leaf-bg: #0a2b17;   --tone-leaf: #4ade80;
+}
+
+html { scroll-behavior: smooth; scrollbar-color: var(--border) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--text-subtle); }
+
+/* Loading bar across the very top. */
+.top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s 0.2s;
+  background: linear-gradient(90deg, transparent, var(--brand-600), var(--accent-500), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+}
+.top-progress.is-busy { opacity: 1; transition-delay: 0s; animation: progress-slide 1.1s linear infinite; }
+@keyframes progress-slide { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+
+/* Hero: a slow living gradient with two soft lights. */
+.hero { background-size: 180% 180%; animation: hero-drift 16s ease-in-out infinite alternate; }
+@keyframes hero-drift { from { background-position: 0% 30%; } to { background-position: 100% 70%; } }
+.hero::before, .hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  pointer-events: none;
+}
+.hero::before { width: 260px; height: 260px; right: -60px; top: -90px; background: rgb(255 255 255 / 16%); animation: float 9s ease-in-out infinite alternate; }
+.hero::after { width: 220px; height: 220px; left: 30%; bottom: -140px; background: rgb(245 158 11 / 28%); animation: float 12s ease-in-out infinite alternate-reverse; }
+@keyframes float { from { transform: translate(0, 0); } to { transform: translate(-24px, 18px); } }
+
+/* Cards: a quiet lift, and a light edge that follows the brand. */
+.card { transition: box-shadow 0.25s var(--ease), border-color 0.25s, transform 0.25s var(--ease); }
+.card:hover { box-shadow: var(--shadow); }
+.card h2 { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Lists and grids arrive one after another. */
+.grid > *, .grid-2 > *, .stack > .card, .stack > .alert { animation: rise 0.45s var(--ease) both; }
+.grid > :nth-child(2), .grid-2 > :nth-child(2), .stack > :nth-child(2) { animation-delay: 0.05s; }
+.grid > :nth-child(3), .grid-2 > :nth-child(3), .stack > :nth-child(3) { animation-delay: 0.1s; }
+.grid > :nth-child(4), .grid-2 > :nth-child(4), .stack > :nth-child(4) { animation-delay: 0.15s; }
+.grid > :nth-child(5), .grid-2 > :nth-child(5), .stack > :nth-child(5) { animation-delay: 0.2s; }
+.grid > :nth-child(n + 6), .grid-2 > :nth-child(n + 6), .stack > :nth-child(n + 6) { animation-delay: 0.25s; }
+.list-item { transition: background 0.15s; }
+
+/* Primary button: depth, and a light sweep on hover. */
+.btn-primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand-600) 88%, #fff), var(--brand-600));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 1px 2px rgb(0 0 0 / 12%);
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 28%) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--ease);
+  pointer-events: none;
+}
+.btn-primary:hover:not(:disabled)::after { transform: translateX(120%); }
+.btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, var(--brand-600), var(--brand-700)); transform: translateY(-1px); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--brand-600); transform: translateY(-1px); }
+.btn svg { transition: transform 0.2s var(--ease); }
+.btn:hover:not(:disabled) svg { transform: scale(1.08); }
+
+/* Navigation: icons respond, the active item glows softly. */
+.nav-link svg { transition: transform 0.2s var(--ease); }
+.nav-link:hover svg { transform: translateX(2px) scale(1.08); }
+.sidebar .nav-link.active { box-shadow: inset 0 0 0 1px var(--brand-100); }
+.mobile-nav .nav-link.active svg { transform: translateY(-2px) scale(1.12); }
+
+/* Badges carry a status dot. */
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge-warning .badge-dot, .badge-info .badge-dot { animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.35; } }
+
+/* Tabs: the underline grows in. */
+.tab { position: relative; transition: color 0.15s; border-bottom-color: transparent !important; }
+.tab::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--brand-600);
+  transform: scaleX(0);
+  transition: transform 0.25s var(--ease);
+}
+.tab[aria-selected="true"]::after { transform: scaleX(1); }
+.tab:hover { color: var(--text); }
+
+/* Stats: each tile gets its own tone. */
+.stat { position: relative; overflow: hidden; }
+.stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--stat-tone, var(--tone-teal)); }
+.stat-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--stat-tone-bg, var(--tone-teal-bg)); color: var(--stat-tone, var(--tone-teal)); margin-bottom: 4px; }
+.stat:nth-child(5n + 2) { --stat-tone: var(--tone-gold); --stat-tone-bg: var(--tone-gold-bg); }
+.stat:nth-child(5n + 3) { --stat-tone: var(--tone-indigo); --stat-tone-bg: var(--tone-indigo-bg); }
+.stat:nth-child(5n + 4) { --stat-tone: var(--tone-coral); --stat-tone-bg: var(--tone-coral-bg); }
+.stat:nth-child(5n + 5) { --stat-tone: var(--tone-leaf); --stat-tone-bg: var(--tone-leaf-bg); }
+.stat-value { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* Quick actions: colourful tiles. */
+.quick-action { border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quick-action svg { box-sizing: content-box; padding: 8px; border-radius: 10px; background: var(--qa-bg, var(--tone-teal-bg)); color: var(--qa, var(--tone-teal)); }
+.quick-action:nth-child(2) { --qa: var(--tone-gold); --qa-bg: var(--tone-gold-bg); }
+.quick-action:nth-child(3) { --qa: var(--tone-indigo); --qa-bg: var(--tone-indigo-bg); }
+.quick-action:hover:not(:disabled) { box-shadow: var(--shadow); }
+
+/* Empty states: a tinted, gently floating icon. */
+.empty-icon { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--brand-50); color: var(--brand-600); animation: bob 3.2s ease-in-out infinite alternate; }
+@keyframes bob { to { transform: translateY(-5px); } }
+
+/* Alerts slide in; inputs and checkboxes pick up the brand. */
+.alert { animation: rise 0.35s var(--ease) both; }
+input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--brand-600); }
+a { text-underline-offset: 3px; transition: color 0.15s; }
+a:hover { color: var(--brand-700); }
+
+/* The page title gets a marigold underline. */
+.content header > .stack-sm > h1::after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--brand-600), var(--accent-500));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero, .hero::before, .hero::after, .empty-icon, .badge-dot { animation: none !important; }
+}

@@ -11,6 +11,7 @@ import { CommandPalette } from "./CommandPalette";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
+import { TopProgress } from "./TopProgress";
 import { Button, Spinner } from "./ui";
 
 // Layout for signed-in users: sidebar (desktop) / bottom bar (mobile), and a
@@ -38,6 +39,7 @@ export const AppShell = ({ base, navItems }) => {
 
     return (
         <div className="shell">
+            <TopProgress />
             <aside className="sidebar" aria-label={t("shell.mainNavigation")}>
                 <NavLink to={base} className="brand">
                     <BrandMark size={30} /> {t("app.name")}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { AlertTriangle, Inbox, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -121,7 +121,12 @@ export const Badge = ({ tone, children }) => (
 export const StatusBadge = ({ status }) => {
     useTranslation();
     const tone = Object.keys(STATUS_TONES).find((key) => STATUS_TONES[key].includes(status));
-    return <Badge tone={tone}>{statusLabel(status)}</Badge>;
+    return (
+        <Badge tone={tone}>
+            <span className="badge-dot" aria-hidden />
+            {statusLabel(status)}
+        </Badge>
+    );
 };
 
 export const Spinner = ({ label }) => {
@@ -137,7 +142,9 @@ export const Spinner = ({ label }) => {
 
 export const EmptyState = ({ icon: Icon = Inbox, title, description, action }) => (
     <div className="empty stack-sm" style={{ alignItems: "center" }}>
-        <Icon size={32} aria-hidden />
+        <span className="empty-icon">
+            <Icon size={26} aria-hidden />
+        </span>
         <strong style={{ color: "var(--text)" }}>{title}</strong>
         {description && <p>{description}</p>}
         {action}
@@ -175,7 +182,7 @@ export const Alert = ({ tone = "info", icon: Icon, title, children }) => (
 
 // Renders loading / error / empty / content for a react-query result.
 export const QueryState = ({ query, empty, isEmpty, children }) => {
-    if (query.isPending) return <Spinner />;
+    if (query.isPending) return <Skeleton />;
     if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />;
 
     const data = query.data;
@@ -256,12 +263,67 @@ export const Tabs = ({ tabs, value, onChange, label }) => (
     </div>
 );
 
-export const Stat = ({ label, value }) => (
+// Counts up to a number the first time it appears (and when it changes).
+const CountUp = ({ value }) => {
+    const [shown, setShown] = useState(value);
+    const fromRef = useRef(0);
+
+    useEffect(() => {
+        // With reduced motion the first frame already shows the final value.
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const from = fromRef.current;
+        const start = performance.now();
+        const duration = reduced ? 1 : 700;
+        let frame;
+
+        const tick = (now) => {
+            const progress = Math.min(1, (now - start) / duration);
+            const eased = 1 - (1 - progress) ** 3;
+            setShown(from + (value - from) * eased);
+            if (progress < 1) frame = requestAnimationFrame(tick);
+            else fromRef.current = value;
+        };
+
+        frame = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(frame);
+    }, [value]);
+
+    const decimals = Number.isInteger(value) ? 0 : 1;
+    return shown.toFixed(decimals);
+};
+
+export const Stat = ({ label, value, icon: Icon }) => (
     <div className="card card-tight stat">
-        <span className="stat-value">{value}</span>
+        {Icon && (
+            <span className="stat-icon">
+                <Icon size={18} aria-hidden />
+            </span>
+        )}
+        <span className="stat-value">
+            {typeof value === "number" && Number.isFinite(value) ? <CountUp value={value} /> : value}
+        </span>
         <span className="stat-label">{label}</span>
     </div>
 );
+
+// Shimmering placeholder shown while a list or card loads.
+export const Skeleton = ({ lines = 3 }) => {
+    const { t } = useTranslation("common");
+
+    return (
+        <div className="stack-sm" role="status" style={{ padding: "var(--space-2) 0" }}>
+            <span className="visually-hidden">{t("state.loading")}</span>
+            {Array.from({ length: lines }, (_, index) => (
+                <span
+                    key={index}
+                    className="skeleton"
+                    aria-hidden
+                    style={{ height: 16, width: `${[92, 78, 56, 84, 64][index % 5]}%` }}
+                />
+            ))}
+        </div>
+    );
+};
 
 export const MedicalDisclaimer = () => {
     const { t } = useTranslation("common");

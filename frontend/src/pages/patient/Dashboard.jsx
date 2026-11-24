@@ -87,7 +87,7 @@ const QuickActions = () => {
     return (
         <nav aria-label={t("dashboard.quickActions.label")} className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
             {QUICK_ACTIONS.map(({ to, labelKey, icon: Icon }) => (
-                <Link key={to} to={to} className="btn btn-secondary btn-lg" style={{ justifyContent: "flex-start" }}>
+                <Link key={to} to={to} className="btn btn-secondary btn-lg quick-action" style={{ justifyContent: "flex-start" }}>
                     <Icon size={20} aria-hidden /> {t(labelKey)}
                 </Link>
             ))}
