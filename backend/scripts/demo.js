@@ -450,6 +450,11 @@ const main = async () => {
 
     process.env.MONGO_URI = mongo.getUri();
     process.env.NODE_ENV = process.env.NODE_ENV || "development";
+    // A second web origin (127.0.0.1:5174, talking to the API on
+    // 127.0.0.1:5000) keeps its own sign-in cookie, so two roles - e.g. a
+    // doctor and a hospital - can be signed in side by side during a demo.
+    process.env.CLIENT_URL =
+        process.env.CLIENT_URL || "http://localhost:5173,http://127.0.0.1:5174";
     process.env.JWT_SECRET =
         process.env.JWT_SECRET || "demo-only-secret-0123456789abcdef0123456789";
     process.env.UPLOAD_DIR =

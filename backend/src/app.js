@@ -14,7 +14,6 @@ const ambulanceRoutes = require("./modules/ambulances/ambulance.routes");
 const appointmentRoutes = require("./modules/appointments/appointment.routes");
 const messageRoutes = require("./modules/messages/message.routes");
 const consultationRoutes = require("./modules/consultations/consultation.routes");
-const medicalReportRoutes = require("./modules/medicalReports/medicalReport.routes");
 const emergencyRoutes = require("./modules/emergencies/emergency.routes");
 const driverRoutes = require("./modules/drivers/driver.routes");
 const healthRoutes = require("./routes/health.routes");
@@ -228,17 +227,16 @@ app.use("/api/ambulances", ambulanceRoutes);
 app.use("/api/driver", driverRoutes);
 
 
-// Deprecated in favour of /api/reports (DECISIONS D3). Still served so
-// existing clients keep working until the owner approves removal.
-app.use(
-    "/api/medical-reports",
-    (req, res, next) => {
-        res.setHeader("Deprecation", "true");
-        res.setHeader("Link", '</api/reports>; rel="successor-version"');
-        next();
-    },
-    medicalReportRoutes
-);
+// Retired on 24 Nov 2026 with the owner's approval (DECISIONS D3): reports
+// live at /api/reports. Old clients get a clear answer rather than a 404;
+// existing records were copied over by the start-up migration.
+app.use("/api/medical-reports", (req, res) => {
+    res.setHeader("Link", '</api/reports>; rel="successor-version"');
+    res.status(410).json({
+        success: false,
+        message: "This endpoint has been retired. Use /api/reports instead.",
+    });
+});
 
 
 

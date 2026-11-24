@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "check:locales": "node scripts/check-locales.mjs",
-    "test:i18n": "node scripts/check-locales.mjs && node scripts/check-keys.mjs && node scripts/test-no-raw-text.mjs && eslint src"
+    "test:i18n": "node scripts/check-locales.mjs && node scripts/check-keys.mjs && node scripts/test-no-raw-text.mjs && eslint src",
+    "dev:second": "vite --host 127.0.0.1 --port 5174 --strictPort"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.105.3",

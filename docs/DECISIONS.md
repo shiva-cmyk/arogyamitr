@@ -30,9 +30,8 @@ The project owner asked Claude to make these calls on 4 Nov 2026. Each entry rec
 ## D3. The two report modules merge into one `Report` model
 
 **Decision:** `reports` becomes the single canonical model. It gains real file storage and an `analysis` section.
-- `/api/medical-reports` keeps working but is marked deprecated.
-- A migration script copies its records into `Report`.
-- Its code is removed only after the owner approves.
+- A migration copies the old module's records into `Report`. It runs automatically at server start, is safe to repeat, and leaves the old collection untouched. It can also be run by hand with `npm run migrate:medical-reports`.
+- **Retired on 24 Nov 2026 with the owner's approval.** The old endpoint's code is removed, and `/api/medical-reports` now answers **410 Gone** pointing to `/api/reports`. The legacy data model stays only for the migration and for erasing old records on request.
 
 **Why:** both modules describe the same thing — a patient's document. Keeping two invites the data to drift apart.
 

@@ -14,6 +14,7 @@ const {
     startEmergencyEscalationScheduler,
 } = require("./jobs/emergencyEscalation");
 const { recoverStuckAnalyses } = require("./modules/reports/report.analysis");
+const { migrateLegacyMedicalReports } = require("./modules/reports/legacyMigration");
 const { assertEncryptionConfigured } = require("./security/fieldEncryption");
 const { assertEmailConfigured } = require("./services/email");
 const { logger } = require("./utils/logger");
@@ -59,6 +60,12 @@ const startServer = async () => {
     recoverStuckAnalyses()
         .then((count) => count && logger.info("re-queued report analyses", { count }))
         .catch((error) => logger.error("analysis recovery failed", { err: error }));
+
+    // Copies any records left in the retired /api/medical-reports module
+    // into /api/reports (idempotent; DECISIONS D3).
+    migrateLegacyMedicalReports({ log: (line) => logger.warn(line) })
+        .then((result) => result.migrated && logger.info("migrated legacy medical reports", result))
+        .catch((error) => logger.error("legacy report migration failed", { err: error }));
 
     server.listen(PORT, () => {
         logger.info("Arogya Mitra API listening", {
