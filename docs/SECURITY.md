@@ -69,6 +69,7 @@ If the web app and API are ever on different *sites* (not just subdomains), set 
 | appointments | `notes`, `doctorNotes` |
 | consultations | `doctorNotes` |
 | messages | `body` |
+| wearableconnections | `accessToken`, `refreshToken` (also never selected unless asked for, never exported or logged) |
 
 - **Format:** `enc:<keyId>:<iv>:<tag>:<ciphertext>` (AES-256-GCM, 96-bit random IV, base64url). Each value is bound to its field via GCM additional data, so ciphertext copied to another field won't decrypt.
 - **Transparent:** Mongoose setters encrypt on save and on update queries, getters decrypt on read, and lean queries are decrypted in hooks. API responses are unchanged.
@@ -118,6 +119,7 @@ The same command encrypts legacy plaintext the first time encryption is enabled 
 | Medication schedules and dose logs | As consultation records; schedules switched off, the patient's dose notes removed | Clinical record of treatment adherence |
 | Caregiver links and invitations, ABHA link sessions, the ABHA number on the profile | Deleted on erasure | Access relationships and identifiers, no clinical value |
 | Registered phones (push tokens) | Deleted on erasure; tokens never exported | Device credentials |
+| Linked wearable accounts (Withings, Terra) | Until disconnected; on disconnect or erasure access is revoked at the provider where possible and the encrypted tokens deleted. Exported without tokens. Unfinished connections are deleted after 24 h, OAuth states after 10 min | Access credentials, no clinical value; imported readings are vitals |
 | Managed family profiles | Erasure is refused while the account manages any; profiles added during the cooling-off period are erased with the account | Only reachable through the guardian |
 | Access log (who viewed a record) | **1 year** (daily purge job `jobs/retentionPurge.js`) | DPDP Rules 2025: logs kept for at least one year for security and breach investigation |
 | Sessions | 30 days after their absolute expiry (TTL index); deleted on erasure | Detect reuse of expired sessions |

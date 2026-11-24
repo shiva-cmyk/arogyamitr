@@ -1,0 +1,63 @@
+/* "Connect a device" on My health. Mobile first: everything stacks at
+   375 px; cards sit side by side from ~720 px. */
+.device-grid {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    align-items: start;
+}
+
+.device-section .error { color: var(--danger-600); margin: 0; }
+.device-section p { margin: 0; }
+
+.device-type-grid {
+    display: grid;
+    gap: var(--space-2);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+}
+
+.device-type-button {
+    justify-content: flex-start;
+    min-height: 48px;
+    text-align: left;
+    white-space: normal;
+}
+
+.device-panel {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 10px);
+    padding: var(--space-3);
+}
+
+.device-live { min-height: 3rem; }
+
+.device-readings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+.device-reading-value { font-size: 1.6rem; font-weight: 700; }
+
+.device-provider-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-3);
+}
+
+.device-provider {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 10px);
+    padding: var(--space-3);
+}
+
+.device-provider > .stack-sm { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
+
+.device-subheading { font-size: 1rem; margin: 0; }

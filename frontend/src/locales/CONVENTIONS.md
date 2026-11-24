@@ -13,6 +13,7 @@ Namespaces and owners:
 | `auth` | sign in, register, password reset |
 | `patient` | patient home, appointments, booking, doctors, reports, report analysis, prescriptions, profile, ABHA, privacy & sharing, data rights, FHIR export, nav |
 | `care` | health (vitals), medicines, family/caregivers, cared-person page, acting-for banner |
+| `devices` | "Connect a device" on My health: Bluetooth devices, watch & fitness accounts, phone-app note, OAuth return messages |
 | `emergency` | patient SOS, live tracking, nearby hospitals, call buttons |
 | `driver` | ambulance driver app |
 | `doctor` | doctor area |

@@ -21,7 +21,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['scripts/**/*.{js,mjs}', 'eslint-rules/**/*.js'],
+    files: ['scripts/**/*.{js,mjs}', 'eslint-rules/**/*.js', 'tests/**/*.js'],
     languageOptions: { globals: globals.node },
   },
   // Every user-visible string in the UI goes through i18next (see

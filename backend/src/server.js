@@ -10,6 +10,7 @@ const { startReminderScheduler } = require("./jobs/appointmentReminders");
 const { startErasureScheduler } = require("./jobs/privacyErasure");
 const { startRetentionScheduler } = require("./jobs/retentionPurge");
 const { startMedicationScheduler } = require("./jobs/medicationReminders");
+const { startWearableScheduler } = require("./jobs/wearableSync");
 const {
     startEmergencyEscalationScheduler,
 } = require("./jobs/emergencyEscalation");
@@ -55,6 +56,8 @@ const startServer = async () => {
         startErasureScheduler(),
         // Deletes data whose legal retention period has ended.
         startRetentionScheduler(),
+        // Polls cloud wearable accounts whose webhooks went quiet.
+        startWearableScheduler(),
     ];
 
     recoverStuckAnalyses()

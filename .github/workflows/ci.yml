@@ -49,6 +49,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run test:i18n
+      - run: npm run test:ble
       - run: npm run build
 
   docker:

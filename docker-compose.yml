@@ -61,6 +61,14 @@ services:
       ABDM_CLIENT_ID: ${ABDM_CLIENT_ID:-}
       ABDM_CLIENT_SECRET: ${ABDM_CLIENT_SECRET:-}
       FHIR_ID_SECRET: ${FHIR_ID_SECRET:?set FHIR_ID_SECRET in .env (never change it once set)}
+      # Cloud wearable accounts (D18): each provider is off until set
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-}
+      WITHINGS_CLIENT_ID: ${WITHINGS_CLIENT_ID:-}
+      WITHINGS_CLIENT_SECRET: ${WITHINGS_CLIENT_SECRET:-}
+      WITHINGS_REDIRECT_URI: ${WITHINGS_REDIRECT_URI:-}
+      TERRA_DEV_ID: ${TERRA_DEV_ID:-}
+      TERRA_API_KEY: ${TERRA_API_KEY:-}
+      TERRA_WEBHOOK_SECRET: ${TERRA_WEBHOOK_SECRET:-}
     volumes:
       - uploads:/app/uploads
     ports:
@@ -71,6 +79,8 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:5000}
+        # Link to the mobile app shown on My health (hidden when empty)
+        VITE_APP_DOWNLOAD_URL: ${APP_DOWNLOAD_URL:-}
     restart: unless-stopped
     depends_on:
       - backend

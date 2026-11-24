@@ -45,6 +45,10 @@ const {
     doctorAdherenceRouter,
 } = require("./modules/medications/medication.routes");
 const caregiverRoutes = require("./modules/caregivers/caregiver.routes");
+const {
+    wearablesRouter,
+    wearableWebhookRouter,
+} = require("./modules/wearables/wearable.routes");
 const { actingFor } = require("./middleware/actingFor");
 const { errorHandler } = require("./middleware/errorHandler");
 
@@ -111,6 +115,10 @@ app.use(
         exposedHeaders: ["X-Request-Id", "Content-Disposition"],
     })
 );
+
+// Wearable provider webhooks need the raw body (signatures) and must not
+// count against the per-IP API limit; they have their own (see the router).
+app.use("/api/wearables/webhooks", wearableWebhookRouter);
 
 // Request parsing
 app.use(express.json({ limit: "10mb" }));
@@ -183,6 +191,7 @@ const ACTING_FOR_ROUTES = [
     "/api/medications",
     "/api/emergencies",
     "/api/consents",
+    "/api/wearables",
 ];
 app.use(ACTING_FOR_ROUTES, actingFor);
 
@@ -208,6 +217,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/vitals", vitalsRouter);
 app.use("/api/medications", medicationsRouter);
 app.use("/api/caregivers", caregiverRoutes);
+app.use("/api/wearables", wearablesRouter); // Cloud wearable accounts (D18)
 app.use("/api/devices", require("./modules/devices/device.routes")); // Mobile push tokens
 
 app.use("/api/appointments", appointmentRoutes);

@@ -26,6 +26,7 @@ const Consultation = require("../consultations/consultation.model");
 const Message = require("../messages/message.model");
 const Device = require("../devices/device.model");
 const AbhaLinkSession = require("../abdm/abhaLinkSession.model");
+const { exportForUser: exportWearables, eraseForUser: eraseWearables } = require("../wearables/wearable.service");
 const { storage } = require("../../services/storage");
 const { sendEmail, appUrl } = require("../../services/email");
 const { erasureCoolingOffDays, PRIVACY_NOTICE_VERSION } = require("../../config/privacy");
@@ -114,6 +115,7 @@ const exportUserData = async (userId) => {
         peopleICareFor,
         dependants,
         devices,
+        wearableConnections,
     ] = await Promise.all([
         patientId ? MedicationSchedule.find({ patientId }).sort({ createdAt: -1 }).lean() : [],
         patientId ? DoseLog.find({ patientId }).sort({ scheduledFor: -1 }).lean() : [],
@@ -139,6 +141,9 @@ const exportUserData = async (userId) => {
             .lean(),
         // Push tokens are credentials for the phone, not shown.
         Device.find({ userId }).select("platform lastSeenAt createdAt").lean(),
+        // Linked watch / health accounts; their access tokens are
+        // credentials and are never exported.
+        exportWearables(userId),
     ]);
 
     await PrivacyRequest.create({
@@ -191,6 +196,7 @@ const exportUserData = async (userId) => {
             })),
         },
         devices,
+        wearableConnections,
         notifications,
         sessions,
         privacyRequests: requests,
@@ -443,6 +449,11 @@ const eraseAccount = async (userId) => {
         ).deletedCount;
 
     summary.devicesDeleted = (await Device.deleteMany({ userId })).deletedCount;
+
+    // Linked wearable accounts: access revoked at the provider where
+    // possible, tokens deleted. Readings already imported are vitals
+    // (deleted above).
+    summary.wearableConnectionsDeleted = await eraseWearables(userId);
 
     // Family profiles added during the cooling-off period (the request is
     // refused while any exist) are only reachable through this account.

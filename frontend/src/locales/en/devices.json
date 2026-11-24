@@ -1,0 +1,121 @@
+{
+  "section": {
+    "title": "Connect a device",
+    "intro": "Send readings from your health devices straight to your record. Readings from home devices and watches help you and your doctor see trends; they are not a diagnosis."
+  },
+  "oauthReturn": {
+    "connected": "{{provider}} is connected. New readings will appear here after the next sync.",
+    "dismiss": "Dismiss",
+    "error": {
+      "invalid_state": "The connection could not be confirmed. Please start again from this page, in the same browser.",
+      "expired": "Connecting took too long. Please try again.",
+      "denied": "Access was not given, so nothing was connected.",
+      "already_linked": "This account is already connected to another Arogya Mitra profile.",
+      "unavailable": "This service is not available yet.",
+      "failed": "Something went wrong while connecting. Please try again."
+    }
+  },
+  "ble": {
+    "title": "Bluetooth devices",
+    "intro": "Works in Chrome or Edge on Android phones, Windows, Mac and Chromebook. Switch the device on, keep it close, then choose its type.",
+    "typesLabel": "Device type",
+    "connectType": "Connect a device: {{type}}",
+    "types": {
+      "HEART_RATE": "Heart rate",
+      "BLOOD_PRESSURE": "Blood pressure",
+      "PULSE_OXIMETER": "Pulse oximeter",
+      "THERMOMETER": "Thermometer",
+      "SCALE": "Scale",
+      "GLUCOSE": "Glucose meter"
+    },
+    "unsupported": {
+      "title": "This browser cannot connect to Bluetooth devices",
+      "body": "Use Chrome or Microsoft Edge on an Android phone, Windows PC, Mac or Chromebook. Safari, browsers on iPhone and iPad, and Firefox cannot do this. You can always type a reading yourself."
+    },
+    "insecure": {
+      "title": "Bluetooth needs a secure connection",
+      "body": "Open this site with https:// to connect Bluetooth devices. You can always type a reading yourself."
+    },
+    "unavailable": {
+      "title": "Bluetooth is off or missing",
+      "body": "Turn on Bluetooth on this phone or computer, then reload the page. You can always type a reading yourself."
+    },
+    "manualEntry": "Enter a reading by hand",
+    "actingFor": "Readings will be saved to {{name}}'s record.",
+    "unnamed": "Unnamed device",
+    "battery": "Battery {{level}}%",
+    "state": {
+      "idle": "Not connected",
+      "requesting": "Choose your device in the browser window",
+      "connecting": "Connecting…",
+      "connected": "Connected",
+      "disconnected": "Disconnected",
+      "error": "Could not connect"
+    },
+    "live": "Latest reading at {{time}}",
+    "waiting": "Take a measurement on the device. The reading will appear here.",
+    "glucoseWaiting": "Getting the readings stored on the meter…",
+    "streamNote": "Heart rate is saved once a minute (the highest or lowest value in each minute).",
+    "lastUploaded": "Saved to your record {{time}}.",
+    "uploadSummary": "New: {{accepted}}, already saved: {{duplicates}}, not accepted: {{rejected}}.",
+    "uploadFailed": "Could not save readings ({{message}}). They will be sent again with the next reading.",
+    "rejected": "Not saved: {{reason}}",
+    "racp": {
+      "SUCCESS": "All stored readings received from the meter.",
+      "NO_RECORDS_FOUND": "The meter has no stored readings.",
+      "other": "The meter could not send its stored readings."
+    },
+    "errors": {
+      "connect": "Could not connect to the device. Make sure it is on, close by and not connected to another phone, then try again.",
+      "request": "The browser could not open the device list. Please try again.",
+      "parse": "One reading from the device could not be read and was skipped.",
+      "racp": "The meter sent a reply that could not be read."
+    },
+    "disconnect": "Disconnect",
+    "reconnect": "Reconnect"
+  },
+  "cloud": {
+    "title": "Watch and fitness accounts",
+    "intro": "Connect your account once and readings keep arriving, even when this page is closed.",
+    "providers": {
+      "withings": {
+        "name": "Withings",
+        "description": "Blood pressure monitors, scales, thermometers and watches."
+      },
+      "terra": {
+        "name": "Garmin, Fitbit, Oura and more",
+        "description": "Garmin, Fitbit, Oura, Polar, Whoop, Suunto, Coros and other brands."
+      }
+    },
+    "connect": "Connect",
+    "connectAria": "Connect {{provider}}",
+    "availableSoon": "Available soon",
+    "connected": "Connected accounts",
+    "none": "No accounts connected yet.",
+    "via": "{{source}} (via Terra)",
+    "status": {
+      "ACTIVE": "Connected",
+      "PENDING": "Waiting for confirmation",
+      "ERROR": "Needs reconnecting",
+      "REVOKED": "Access removed"
+    },
+    "lastSync": "Last sync {{time}}",
+    "neverSynced": "Not synced yet",
+    "readings_one": "{{formatted}} reading",
+    "readings_other": "{{formatted}} readings",
+    "reauthorize": "Access has expired. Disconnect, then connect again to resume.",
+    "revokedHint": "Access was removed in the account's own settings. You can remove it here too.",
+    "disconnect": "Disconnect",
+    "disconnectAria": "Disconnect {{provider}}",
+    "confirm": {
+      "title": "Disconnect this account?",
+      "body": "New readings from {{provider}} will stop. Readings already saved stay in your record. You can also remove Arogya Mitra in that account's own settings.",
+      "confirm": "Disconnect"
+    }
+  },
+  "phone": {
+    "title": "Apple Watch, Samsung Health and Health Connect",
+    "body": "Apple Health, Samsung Health and Android Health Connect keep your data on your phone, and no website can read it. Install the Arogya Mitra app on your phone to sync them.",
+    "download": "Get the Arogya Mitra app"
+  }
+}
