@@ -1051,3 +1051,12 @@ a:hover { color: var(--brand-700); }
 @media (prefers-reduced-motion: reduce) {
   .hero, .hero::before, .hero::after, .empty-icon, .badge-dot { animation: none !important; }
 }
+
+/* Very small phones (320 px): keep the top bar on one line. */
+@media (max-width: 360px) {
+  .topbar { padding-left: var(--space-3); padding-right: var(--space-3); }
+  .topbar .sos-button { padding: 0 10px; }
+  .topbar .sos-button svg { display: none; }
+  .language-switcher-compact .select { max-width: 86px; }
+  .topbar .btn-ghost.btn-sm { padding: 0 6px; }
+}
