@@ -17,6 +17,7 @@ export const NAMESPACES = [
     "auth",
     "patient",
     "care",
+    "devices",
     "doctor",
     "consult",
     "hospital",

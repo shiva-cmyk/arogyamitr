@@ -23,6 +23,7 @@ import { TrendChart } from "../../components/TrendChart";
 import { vitalAlertText, vitalLabel } from "../../lib/vitals";
 import { RequireProfile } from "./PatientComponents";
 import { dailyChartTitle } from "./careData";
+import { ConnectDevicesSection, OAuthReturnNotice } from "./devices/ConnectDevicesSection";
 
 // Reading sources; display text in care.json under `health.source.*`.
 const SOURCES = ["WEARABLE", "CLINICAL_DEVICE", "MANUAL", "LAB"];
@@ -149,6 +150,7 @@ const VitalsSection = () => {
 
     return (
         <div className="stack">
+            <OAuthReturnNotice />
             {alerts.data?.length > 0 && (
                 <Alert tone="danger" icon={AlertTriangle} title={t("health.alertsTitle")}>
                     <ul style={{ margin: 0, paddingLeft: 18 }}>
@@ -219,6 +221,8 @@ const VitalsSection = () => {
                     </div>
                 )}
             </QueryState>
+
+            <ConnectDevicesSection onManualEntry={() => setAdding(true)} />
 
             {adding && <AddReadingDialog onClose={() => setAdding(false)} />}
         </div>

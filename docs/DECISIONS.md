@@ -206,3 +206,61 @@ _Made 5 Nov 2026 while building ABDM readiness (P5-4). See [ABDM_INTEGRATION.md]
 - Language-neutral records stay readable by every clinician and pharmacist whatever their UI language.
 
 **Open:** every Hindi/Telugu string needs review by native-speaking clinicians before launch (`frontend/src/locales/README.md` lists the safety-critical keys). Hindi/Telugu SMS are Unicode (70 characters per segment) and need per-language DLT templates with MSG91. AI explanations have no post-generation safety filter in any language.
+
+## D18. Watches and health devices can be connected from the web browser; Apple Health and Health Connect stay app-only
+
+_Made 25 Nov 2026 at the owner's request: patients must be able to connect devices from the web, not only from the mobile app. Refines D1._
+
+**Decision:** the web "My health" page has a **Connect a device** section with two browser routes, plus a clear note about the third:
+
+1. **Web Bluetooth** (`frontend/src/lib/ble/`), with no accounts. It connects straight to devices that use the Bluetooth SIG health profiles: heart-rate straps and watches in HR broadcast mode (0x180D), BP monitors (0x1810), pulse oximeters (0x1822: spot-check and continuous), thermometers (0x1809), scales (0x181D) and glucose meters (0x1808, whose stored records are requested through RACP "report all").
+   - The parsers are pure modules written from the GATT Specification Supplement. They handle IEEE-11073 SFLOAT/FLOAT and their NaN/NRes values, flags, and unit conversion (kPa→mmHg, °F→°C, lb→kg, kg/L ×100000 and mol/L ×18016 → mg/dL). They are unit-tested with byte fixtures (`npm run test:ble`, in CI).
+   - Readings flagged by the device are dropped: PLX "questionable / invalid / ongoing / demo", glucose control solution, and strip, sample or range errors.
+   - **Times:** a device time is used when it is plausible (not in the future, not more than 2 years old); otherwise the time of receipt. A glucose record without a plausible time is skipped.
+   - **Upload:** one-shot devices upload at once. Heart-rate and continuous-SpO₂ streams are thinned to one reading per minute, keeping the most extreme value (the same rule the mobile app uses), and sent every minute.
+   - `externalId` = SHA-256 of the per-site device id, type, time, values and sequence number, so a reading sent twice is stored once.
+   - Source `CLINICAL_DEVICE` for cuffs, oximeters, thermometers, scales and meters; `WEARABLE` for heart-rate straps. The app name is `WEB_BLUETOOTH`.
+   - **Browsers:** Chrome and Edge on Android, Windows, macOS and ChromeOS. Not Safari, any iOS browser, or Firefox; those users are told so and offered manual entry.
+2. **Cloud accounts** (`backend/src/modules/wearables/`). Data keeps flowing with the browser closed. Each provider is off ("Available soon", API 503) until its environment variables are set.
+   - **Withings**, direct OAuth 2.0:
+     - tokens encrypted at rest;
+     - `getmeas` (BP 10/9, heart rate 11, SpO₂ 54, temperature 71/12, weight 1), steps per completed day (`getactivity`) and sleep (`getsummary`);
+     - notification subscriptions for appli 1, 2, 4, 16 and 44;
+     - a poll for accounts that have not synced for 6 h.
+   - **Terra**, an aggregator for Garmin, Fitbit/Google, Oura, Polar, Whoop, Suunto, Coros and more:
+     - a widget session;
+     - signed webhooks: `terra-signature` HMAC-SHA256 over `t.body`, constant-time comparison, 1 h window;
+     - body, daily and sleep payloads mapped to heart rate (thinned per minute), BP, SpO₂, temperature, weight, glucose, resting HR, steps per completed day, sleep minutes, respiratory rate and HRV;
+     - a deauthenticate call on disconnect.
+   - **Ingestion** goes through `vital.service.ingestForPatient`, so validation, de-duplication by `externalId` and alerting are the same as for every other source. Readings older than the 6 h alert window never alert.
+   - A guardian acting for a dependant (`X-Acting-For`) can link an account to the dependant's record.
+3. **Apple Health, Samsung Health and Health Connect** keep data on the phone. No website can read them, so they remain app-only (D1, D16). The web page says so and links to the app (`VITE_APP_DOWNLOAD_URL`).
+
+**Security:**
+- The OAuth `state` is random, stored hashed, single-use, expires after 10 minutes, and is bound to the user and to the browser that started the flow (an httpOnly `SameSite=Lax` cookie on `/api/wearables`). Without the browser binding, a victim tricked into authorising an attacker's link would send their data to the attacker's record.
+- For Terra, a connection becomes active only when **both** the signed auth webhook and the cookie-checked browser return have arrived. Half-finished connections are deleted after 24 h, and the Terra user is deauthenticated.
+- Withings notifications are unsigned. They only trigger a fetch with our own token, so a forged one can at most cause a sync.
+- Webhooks sit before the JSON parser (raw body) and the general rate limit, with their own limit. Work runs after the response.
+- Tokens are never logged or exported. Connections (without tokens) are in the DPDP export and are revoked and deleted on erasure.
+
+**Why:**
+- The owner requires browser connectivity.
+- Web Bluetooth covers many clinical home devices with no third-party accounts or data processors.
+- The cloud APIs cover the major watches. Terra is one contract instead of many, and still lets Withings be direct.
+- D1 rejected vendor cloud APIs as the *only* path (Fitbit's Web API shut down on 2 Nov 2026). Here they are one path alongside the app and Bluetooth, behind an adapter interface, so a provider can be dropped without touching the rest.
+
+**Not verified against live docs (Nov 2026), to check with real accounts before launch:**
+- the response shapes of Withings `getactivity` and `getsummary` (`activities[].date/steps/timezone`, `series[].enddate/data.total_sleep_time`);
+- that Withings `notify` accepts the Bearer header;
+- Withings has no unsigned OAuth revoke for public apps, so disconnecting revokes our subscriptions and deletes our tokens;
+- the hex encoding of Terra's `v1` signature, and whether retries are re-signed;
+- the shape of Terra's auth-failure event.
+
+Terra's Fitbit/Google coverage depends on Google's replacement for the retired Fitbit Web API.
+
+**Open:**
+- Terra events are processed in-process after the 200. If the server stops mid-task, that event is lost; Withings data is re-fetched by the poll. A durable queue would fix this.
+- Web Bluetooth needs testing with real devices (Omron, Polar, Nonin, Contour and so on). Many cheap oximeters use proprietary services and will not appear.
+- The hi/te texts in `devices.json` need clinical review (see `frontend/src/locales/README.md`).
+
+**What would change it:** Safari shipping Web Bluetooth; Terra pricing or coverage changes (swap the adapter); a regulator view that consumer-device data needs different labelling.

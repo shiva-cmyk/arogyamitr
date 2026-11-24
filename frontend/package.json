@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "check:locales": "node scripts/check-locales.mjs",
+    "test:ble": "node --test tests/ble/",
     "test:i18n": "node scripts/check-locales.mjs && node scripts/check-keys.mjs && node scripts/test-no-raw-text.mjs && eslint src"
   },
   "dependencies": {

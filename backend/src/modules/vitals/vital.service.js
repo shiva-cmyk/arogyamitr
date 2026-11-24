@@ -267,17 +267,27 @@ const getPatientOrThrow = async (userId) => {
 
 // ---------- Ingest ----------
 
-const ingestBatch = async (patientUserId, readings) => {
-    if (!Array.isArray(readings) || readings.length === 0) {
-        throw httpError("readings must be a non-empty list", 400);
+// Validates, de-duplicates (by externalId), stores and evaluates alerts for
+// readings that belong to `patient` (a Patient document). Shared by the
+// batch API and server-side integrations (wearables/). Large inputs are
+// processed in chunks of MAX_BATCH. Never throws for bad readings: they are
+// returned in `rejected` with their index.
+const ingestForPatient = async (patient, readings, { now = new Date() } = {}) => {
+    const result = { accepted: 0, duplicates: 0, rejected: [], alerts: [] };
+
+    for (let start = 0; start < readings.length; start += MAX_BATCH) {
+        const chunk = await ingestChunk(patient, readings.slice(start, start + MAX_BATCH), now);
+
+        result.accepted += chunk.accepted;
+        result.duplicates += chunk.duplicates;
+        result.rejected.push(...chunk.rejected.map((r) => ({ ...r, index: r.index + start })));
+        result.alerts.push(...chunk.alerts);
     }
 
-    if (readings.length > MAX_BATCH) {
-        throw httpError(`At most ${MAX_BATCH} readings per batch`, 400);
-    }
+    return result;
+};
 
-    const patient = await getPatientOrThrow(patientUserId);
-    const now = new Date();
+const ingestChunk = async (patient, readings, now) => {
     const valid = [];
     const rejected = [];
 
@@ -333,9 +343,25 @@ const ingestBatch = async (patientUserId, readings) => {
             _id: alert._id,
             type: alert.type,
             severity: alert.severity,
+            // Lets clients show the alert in the reader's language (D17).
+            reading: alert.reading,
             message: alert.message,
         })),
     };
+};
+
+const ingestBatch = async (patientUserId, readings) => {
+    if (!Array.isArray(readings) || readings.length === 0) {
+        throw httpError("readings must be a non-empty list", 400);
+    }
+
+    if (readings.length > MAX_BATCH) {
+        throw httpError(`At most ${MAX_BATCH} readings per batch`, 400);
+    }
+
+    const patient = await getPatientOrThrow(patientUserId);
+
+    return ingestForPatient(patient, readings);
 };
 
 // ---------- Queries (shared by patient and consented doctor) ----------
@@ -604,6 +630,7 @@ module.exports = {
     DEFAULT_RULES,
     summarizeVitals,
     ingestBatch,
+    ingestForPatient,
     getMyVitals,
     getMySummary,
     getMyAlerts,

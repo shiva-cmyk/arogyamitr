@@ -8,6 +8,9 @@ COPY . .
 # The API's public URL is baked into the static bundle at build time.
 ARG VITE_API_URL=http://localhost:5000
 ENV VITE_API_URL=$VITE_API_URL
+# Optional link to the mobile app (My health, "Connect a device").
+ARG VITE_APP_DOWNLOAD_URL=
+ENV VITE_APP_DOWNLOAD_URL=$VITE_APP_DOWNLOAD_URL
 RUN npm run build
 
 FROM nginx:1.27-alpine

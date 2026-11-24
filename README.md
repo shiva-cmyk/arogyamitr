@@ -103,6 +103,9 @@ Optional:
 | `SHUTDOWN_TIMEOUT_MS` | `10000` | Graceful shutdown deadline |
 | `AI_SERVICE_URL` / `AI_SERVICE_TOKEN` | `http://127.0.0.1:8000` | AI service location and shared secret |
 | `UPLOAD_DIR` | `backend/uploads` | Local file storage |
+| `PUBLIC_API_URL` | none | Public https URL of the API, for wearable webhooks and the Terra redirect |
+| `WITHINGS_CLIENT_ID` / `WITHINGS_CLIENT_SECRET` / `WITHINGS_REDIRECT_URI` | none (off) | Withings account linking (D18); the redirect URI is `$PUBLIC_API_URL/api/wearables/withings/callback` |
+| `TERRA_DEV_ID` / `TERRA_API_KEY` / `TERRA_WEBHOOK_SECRET` | none (off) | Terra (Garmin, Fitbit, Oura, Polar, Whoop and more); webhook at `$PUBLIC_API_URL/api/wearables/webhooks/terra` |
 
 Create the first platform admin. Admins cannot self-register.
 
@@ -146,7 +149,7 @@ The AI service isn't published to the host, and only the backend can call it (sh
 ```bash
 cd backend && npm test                                     # API + socket tests, in-memory MongoDB
 cd ai-service && new_argoya_mitra/Scripts/python -m pytest
-cd frontend && npm run lint && npm run test:i18n && npm run build
+cd frontend && npm run lint && npm run test:i18n && npm run test:ble && npm run build
 cd mobile && npx jest
 ```
 
@@ -177,6 +180,7 @@ All endpoints are under `/api`.
 | AI report reading | `PUT /patients/ai-consent`, `POST /reports/:id/analyze`, `PUT /reports/:id/lab-results/confirm`, `GET /reports/trends` |
 | FHIR R4 export (ABDM/NRCeS profiles) | `GET /fhir/patients/me/bundle?type=prescriptions\|reports\|consultations\|wellness\|all&days=30`; doctors (consent-gated, logged): `GET /fhir/doctors/patients/:patientId/bundle?type=…` |
 | ABHA (ABDM M1) | `GET /abdm/status`, `PUT /abdm/abha/manual`, `DELETE /abdm/abha`, `POST /abdm/abha/otp`, `POST /abdm/abha/verify`, `POST /abdm/abha/confirm`. See [docs/ABDM_INTEGRATION.md](docs/ABDM_INTEGRATION.md) |
+| Wearable accounts (D18) | `GET /wearables/providers`, `POST /wearables/:provider/connect` (→ `{ url }`), `GET /wearables/:provider/callback` (browser redirect), `GET /wearables/connections`, `DELETE /wearables/connections/:id`; providers: `POST /wearables/webhooks/withings\|terra` (raw body, Terra signature-verified). Off until `WITHINGS_*` / `TERRA_*` and `PUBLIC_API_URL` are set (see `backend/.env.example`) |
 | Vitals | `POST /vitals/batch`, `GET /vitals/summary?days=`, `GET /vitals/alerts`; doctors: `GET /doctors/vital-alerts`, `PUT /doctors/vital-alerts/:id/acknowledge`, `GET/PUT /doctors/patients/:id/vital-rules`, `GET /doctors/patients/:id/vitals/summary` |
 | Medicines | `GET /medications` (schedules + today's doses), `POST /medications`, `PUT /medications/:id`, `DELETE /medications/:id`, `POST /medications/doses`, `GET /medications/adherence?days=30`; doctors (PRESCRIPTIONS consent): `GET /doctors/patients/:id/adherence` |
 | Family / caregivers | `GET /caregivers`, `POST /caregivers/invitations`, `GET /caregivers/invitations`, `PUT /caregivers/invitations/:id/accept\|decline`, `PUT /caregivers/links/:id/revoke`, `GET /caregivers/people`, `GET /caregivers/people/:patientId[/vitals\|alerts\|medications\|appointments\|emergencies]`, `GET/POST /caregivers/dependants`, `PUT /caregivers/dependants/:patientId` |
