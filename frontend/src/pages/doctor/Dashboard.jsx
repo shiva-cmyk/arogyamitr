@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../../lib/auth";
 import { formatDate } from "../../lib/format";
-import { Card, EmptyState, ErrorState, PageHeader, Spinner, Stat } from "../../components/ui";
+import { Hero } from "../../components/Brand";
+import { Card, EmptyState, ErrorState, Spinner, Stat } from "../../components/ui";
 import { AppointmentList, ProfileGate, VerificationBanner } from "./shared";
 import {
     byDateAsc,
@@ -159,7 +160,7 @@ export const Dashboard = () => {
 
     return (
         <>
-            <PageHeader
+            <Hero
                 title={t(greetingKey(), { name: user?.name || t("dashboard.doctorFallback") })}
                 description={
                     profile.data?.specialization

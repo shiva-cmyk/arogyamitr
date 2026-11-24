@@ -205,3 +205,20 @@ _Made 5 Nov 2026 while building ABDM readiness (P5-4). See [ABDM_INTEGRATION.md]
 - Language-neutral records stay readable by every clinician and pharmacist whatever their UI language.
 
 **Open:** every Hindi/Telugu string needs review by native-speaking clinicians before launch (`frontend/src/locales/README.md` lists the safety-critical keys). Hindi/Telugu SMS are Unicode (70 characters per segment) and need per-language DLT templates with MSG91. AI explanations have no post-generation safety filter in any language.
+
+## D19. Visual identity "peacock and marigold", with light and dark themes
+
+**Decision:**
+- **Identity:** a deep peacock teal (trust, care) with a marigold accent (warmth), on warm ivory in light mode and indigo night in dark mode. The signature motif is the pulse line: it is the logo, and it draws itself across hero panels. Headings use the Outfit typeface, bundled with the app (no font CDN); Hindi and Telugu fall back to the device's Indic fonts.
+- **Themes:** every colour is a design token in `frontend/src/index.css`. Dark mode is a second set of token values under `:root[data-theme="dark"]`, so no component has theme-specific code. The choice is light, dark or "follow my device", saved in the browser.
+- **No flash, CSP-safe:** `public/theme-init.js` applies the saved theme before first paint. It is a separate same-origin file because the production Content-Security-Policy forbids inline scripts.
+- **Theme switch animation:** where the browser supports the View Transitions API, the new theme spreads out in a circle from the button that was pressed. Elsewhere, and for people who prefer reduced motion, it switches instantly.
+- **Quick search (Ctrl+K):** a keyboard palette to jump to any page or run common actions (theme, language, SOS, sign out).
+- **Motion:** short, purposeful animations (page ease-in, button press, modal pop, SOS pulse ring), all disabled under `prefers-reduced-motion`.
+
+**Why:**
+- Most health apps look alike (clinical blue on white). A warm, recognisably Indian palette and one consistent motif make the product memorable without hurting readability.
+- Tokens keep both themes consistent and make future re-branding a one-file change.
+- Chart colours and status colours keep their validated values in both themes.
+
+**What would change it:** user research showing the palette reduces trust or legibility for older patients; then adjust token values only.

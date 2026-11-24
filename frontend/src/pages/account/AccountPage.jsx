@@ -18,6 +18,7 @@ import {
     QueryState,
     TextField,
 } from "../../components/ui";
+import { ThemePicker } from "../../components/ThemeToggle";
 
 const SESSIONS_KEY = ["auth", "sessions"];
 
@@ -206,6 +207,14 @@ export const AccountPage = () => {
             <Alert tone="info" icon={ShieldCheck} title={t("safety.title")}>
                 <Trans t={t} i18nKey="safety.body" components={{ noticeLink: <Link to="/privacy-notice" /> }} />
             </Alert>
+            <Card title={t("common:theme.label")}>
+                <div className="stack-sm">
+                    <p className="muted">{t("common:theme.help")}</p>
+                    <div>
+                        <ThemePicker />
+                    </div>
+                </div>
+            </Card>
             <ChangePassword />
             <Sessions />
         </div>

@@ -60,7 +60,8 @@
       "title": "Latest prescription",
       "emptyTitle": "No prescriptions yet",
       "emptyBody": "Prescriptions from your doctors will appear here."
-    }
+    },
+    "eyebrow": "Your health today"
   },
   "appointments": {
     "title": "Appointments",

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { CalendarDays, FileUp, Pill, Search, Siren, UserRoundPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { Hero } from "../../components/Brand";
 import { useAuth } from "../../lib/auth";
 import { useActingFor } from "../../lib/actingFor";
 import { MedicinesCard } from "./MedicinesCard";
@@ -11,7 +12,6 @@ import {
     Card,
     EmptyState,
     MedicalDisclaimer,
-    PageHeader,
     QueryState,
     StatusBadge,
 } from "../../components/ui";
@@ -203,7 +203,8 @@ export const Dashboard = () => {
 
     return (
         <div className="stack">
-            <PageHeader
+            <Hero
+                eyebrow={t("dashboard.eyebrow")}
                 title={
                     firstName
                         ? t(`dashboard.greeting.${greeting}Name`, { name: firstName })

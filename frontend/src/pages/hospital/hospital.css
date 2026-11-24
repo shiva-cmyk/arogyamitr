@@ -64,9 +64,7 @@
   .sos-banner { animation: none; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .sos-banner, .count-pill-danger { color: #0b1120; }
-}
+:root[data-theme="dark"] .sos-banner, :root[data-theme="dark"] .count-pill-danger { color: #0b1120; }
 
 .elapsed {
   font-family: var(--mono);
@@ -120,9 +118,7 @@
 .step-done { color: var(--success-600); border-color: var(--success-600); }
 .step-current { background: var(--info-600); border-color: var(--info-600); color: #fff; font-weight: 700; }
 
-@media (prefers-color-scheme: dark) {
-  .step-current { color: #0b1120; }
-}
+:root[data-theme="dark"] .step-current { color: #0b1120; }
 
 .choice {
   display: flex;

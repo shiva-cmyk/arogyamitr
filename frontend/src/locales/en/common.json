@@ -258,5 +258,31 @@
     "WEIGHT": "Weight",
     "BLOOD_GLUCOSE": "Blood sugar (glucose)"
   },
-  "vitalAlert": "{{vital}} {{reading}} is outside the safe range"
+  "vitalAlert": "{{vital}} {{reading}} is outside the safe range",
+  "theme": {
+    "label": "Appearance",
+    "help": "Choose light or dark, or follow your device.",
+    "option": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "switchTo": {
+      "light": "Switch to light theme",
+      "dark": "Switch to dark theme",
+      "system": "Match my device theme"
+    }
+  },
+  "palette": {
+    "title": "Quick search",
+    "trigger": "Search or jump to…",
+    "shortcut": "Ctrl K",
+    "escKey": "Esc",
+    "placeholder": "Type a page or an action",
+    "pages": "Pages",
+    "actions": "Actions",
+    "empty": "Nothing matches. Try another word.",
+    "hintMove": "↑ ↓ to move",
+    "hintOpen": "Enter to open"
+  }
 }

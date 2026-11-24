@@ -96,9 +96,7 @@
   font-size: 0.85rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  .dr-allergies .badge { color: #0b1120; }
-}
+:root[data-theme="dark"] .dr-allergies .badge { color: #0b1120; }
 
 .dr-day {
   display: grid;
