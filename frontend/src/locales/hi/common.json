@@ -1,0 +1,288 @@
+{
+  "app": {
+    "name": "आरोग्य मित्र",
+    "home": "आरोग्य मित्र होम"
+  },
+  "actions": {
+    "save": "सेव करें",
+    "saveChanges": "बदलाव सेव करें",
+    "cancel": "रद्द करें",
+    "close": "बंद करें",
+    "retry": "फिर से कोशिश करें",
+    "edit": "बदलें",
+    "delete": "मिटाएँ",
+    "remove": "हटाएँ",
+    "confirm": "पक्का करें",
+    "back": "वापस",
+    "next": "आगे",
+    "submit": "जमा करें",
+    "search": "खोजें",
+    "add": "जोड़ें",
+    "update": "अपडेट करें",
+    "view": "देखें",
+    "viewAll": "सब देखें",
+    "download": "डाउनलोड करें",
+    "upload": "अपलोड करें",
+    "refresh": "रीफ़्रेश करें",
+    "continue": "आगे बढ़ें",
+    "done": "हो गया",
+    "clear": "साफ़ करें",
+    "apply": "लागू करें",
+    "open": "खोलें",
+    "call": "कॉल करें",
+    "send": "भेजें",
+    "accept": "स्वीकार करें",
+    "reject": "अस्वीकार करें",
+    "decline": "मना करें",
+    "copy": "कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "yes": "हाँ",
+    "no": "नहीं",
+    "signOut": "साइन आउट करें",
+    "showMore": "और दिखाएँ",
+    "showLess": "कम दिखाएँ"
+  },
+  "state": {
+    "loading": "लोड हो रहा है…",
+    "saving": "सेव हो रहा है…",
+    "saved": "सेव हो गया",
+    "somethingWrong": "कुछ गड़बड़ हो गई",
+    "tryAgain": "कृपया फिर से कोशिश करें।",
+    "noResults": "कोई नतीजा नहीं मिला",
+    "notAvailable": "उपलब्ध नहीं",
+    "none": "कोई नहीं",
+    "unknown": "पता नहीं",
+    "notSet": "नहीं भरा गया",
+    "optional": "ज़रूरी नहीं",
+    "required": "ज़रूरी"
+  },
+  "language": {
+    "label": "भाषा",
+    "choose": "अपनी भाषा चुनें",
+    "saveFailed": "आपकी भाषा सेव नहीं हो सकी। यह सिर्फ़ इसी डिवाइस पर काम करेगी।"
+  },
+  "shell": {
+    "mainNavigation": "मुख्य मेन्यू",
+    "account": "खाता और सुरक्षा",
+    "privacyNotice": "निजता सूचना",
+    "emergencySos": "आपातकालीन SOS",
+    "sos": "SOS"
+  },
+  "notifications": {
+    "title": "सूचनाएँ",
+    "buttonLabel": "सूचनाएँ",
+    "buttonLabelUnread_one": "सूचनाएँ, {{count}} बिना पढ़ी",
+    "buttonLabelUnread_other": "सूचनाएँ, {{count}} बिना पढ़ी",
+    "markAllRead": "सबको पढ़ा हुआ करें",
+    "allCaughtUp": "कोई नई सूचना नहीं है"
+  },
+  "routing": {
+    "openingAccount": "आपका खाता खुल रहा है…",
+    "notFound": "यह पेज नहीं मिला",
+    "goHome": "अपने होम पेज पर जाएँ"
+  },
+  "disclaimer": {
+    "medical": "आरोग्य मित्र आपकी देखभाल में मदद के लिए जानकारी देता है। यह किसी योग्य डॉक्टर की जाँच या सलाह की जगह नहीं लेता। आपात स्थिति में 108 या 112 पर कॉल करें।"
+  },
+  "time": {
+    "justNow": "अभी-अभी"
+  },
+  "chart": {
+    "noReadings": "अभी कोई रीडिंग नहीं है।",
+    "referenceRange": "छायांकित हिस्सा: सामान्य सीमा {{min}}–{{max}} {{unit}}",
+    "referenceBelow": "छायांकित हिस्सा: सामान्य सीमा {{max}} {{unit}} से कम",
+    "referenceAbove": "छायांकित हिस्सा: सामान्य सीमा {{min}} {{unit}} से ज़्यादा",
+    "showTable": "तालिका में देखें",
+    "date": "तारीख",
+    "seriesWithUnit": "{{label}} ({{unit}})"
+  },
+  "errors": {
+    "network": "सर्वर से जुड़ नहीं पा रहे। अपना इंटरनेट देखें और फिर से कोशिश करें।",
+    "requestFailed": "अनुरोध पूरा नहीं हुआ ({{status}})",
+    "fileOpen": "फ़ाइल नहीं खुल सकी"
+  },
+  "serverErrors": {
+    "passwordRequired": "पासवर्ड ज़रूरी है",
+    "passwordMin": "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए",
+    "passwordMax": "पासवर्ड 72 अक्षरों से ज़्यादा नहीं हो सकता",
+    "passwordLetterNumber": "पासवर्ड में कम से कम एक अक्षर और एक अंक होना चाहिए",
+    "emailRequired": "ईमेल ज़रूरी है",
+    "emailInvalid": "सही ईमेल पता लिखें",
+    "nameMin": "नाम कम से कम 2 अक्षरों का होना चाहिए",
+    "invalidCredentials": "ईमेल या पासवर्ड सही नहीं है",
+    "emailTaken": "इस ईमेल से पहले से एक खाता बना हुआ है",
+    "tooManyRequests": "बहुत बार कोशिश हुई। कुछ मिनट रुककर फिर से कोशिश करें।",
+    "sessionExpired": "आपका सत्र खत्म हो गया है। कृपया फिर से साइन इन करें।",
+    "forbidden": "आपको यह करने की अनुमति नहीं है।",
+    "serverError": "हमारी तरफ़ से कुछ गड़बड़ हुई। थोड़ी देर बाद फिर से कोशिश करें।",
+    "validationFailed": "कृपया लाल निशान वाले खाने जाँचें।"
+  },
+  "enum": {
+    "status": {
+      "PENDING": "बाकी है",
+      "CONFIRMED": "पक्का",
+      "COMPLETED": "पूरा हुआ",
+      "CANCELLED": "रद्द",
+      "REJECTED": "अस्वीकार",
+      "VERIFIED": "सत्यापित",
+      "ACTIVE": "चालू",
+      "REVOKED": "वापस लिया गया",
+      "DECLINED": "मना किया",
+      "EXPIRED": "समय खत्म",
+      "PROCESSING": "चल रहा है",
+      "FAILED": "नहीं हो सका",
+      "NOT_REQUESTED": "माँगा नहीं गया",
+      "REQUESTED": "अनुरोध भेजा गया",
+      "HOSPITAL_ACCEPTED": "अस्पताल ने स्वीकार किया",
+      "AMBULANCE_ASSIGNED": "एम्बुलेंस तय हुई",
+      "AMBULANCE_DISPATCHED": "एम्बुलेंस रास्ते में है",
+      "ARRIVING": "पहुँचने वाली है",
+      "PATIENT_PICKED_UP": "मरीज़ को ले लिया गया",
+      "HOSPITAL_ARRIVED": "अस्पताल पहुँच गए",
+      "UNROUTED": "अस्पताल ढूँढ रहे हैं",
+      "AWAITING_HOSPITAL": "अस्पताल के जवाब का इंतज़ार",
+      "NO_HOSPITAL_AVAILABLE": "कोई अस्पताल उपलब्ध नहीं",
+      "ACCEPTED": "स्वीकार किया",
+      "TIMED_OUT": "समय खत्म हुआ",
+      "WITHDRAWN": "वापस लिया गया",
+      "AVAILABLE": "उपलब्ध",
+      "ASSIGNED": "काम मिला",
+      "ON_TRIP": "सफ़र पर",
+      "OFFLINE": "ऑफ़लाइन",
+      "OPEN": "खुला",
+      "ACKNOWLEDGED": "देख लिया गया",
+      "TAKEN": "ले ली",
+      "SKIPPED": "छोड़ दी",
+      "MISSED": "छूट गई",
+      "OTP_SENT": "OTP भेजा गया",
+      "LINKED": "जुड़ गया",
+      "NORMAL": "सामान्य",
+      "ABNORMAL": "असामान्य",
+      "NOT_AVAILABLE": "उपलब्ध नहीं",
+      "HIGH": "ज़्यादा",
+      "LOW": "कम",
+      "CRITICAL": "गंभीर",
+      "WARNING": "चेतावनी",
+      "WITHIN_RANGE": "सामान्य सीमा में",
+      "NOT_EVALUATED": "जाँचा नहीं गया"
+    },
+    "role": {
+      "PATIENT": "मरीज़",
+      "DOCTOR": "डॉक्टर",
+      "HOSPITAL": "अस्पताल",
+      "ADMIN": "एडमिन",
+      "DRIVER": "एम्बुलेंस ड्राइवर",
+      "CAREGIVER": "देखभाल करने वाले"
+    },
+    "gender": {
+      "MALE": "पुरुष",
+      "FEMALE": "महिला",
+      "OTHER": "अन्य"
+    },
+    "day": {
+      "MONDAY": "सोमवार",
+      "TUESDAY": "मंगलवार",
+      "WEDNESDAY": "बुधवार",
+      "THURSDAY": "गुरुवार",
+      "FRIDAY": "शुक्रवार",
+      "SATURDAY": "शनिवार",
+      "SUNDAY": "रविवार"
+    },
+    "emergencyType": {
+      "MEDICAL": "बीमारी",
+      "ACCIDENT": "दुर्घटना",
+      "CARDIAC": "दिल की तकलीफ़",
+      "BREATHING": "साँस की तकलीफ़",
+      "UNCONSCIOUS": "बेहोशी",
+      "OTHER": "अन्य"
+    },
+    "reportType": {
+      "BLOOD_TEST": "खून की जाँच",
+      "URINE_TEST": "पेशाब की जाँच",
+      "X_RAY": "एक्स-रे",
+      "MRI": "MRI स्कैन",
+      "CT_SCAN": "CT स्कैन",
+      "ULTRASOUND": "अल्ट्रासाउंड",
+      "ECG": "ECG (दिल की जाँच)",
+      "PRESCRIPTION": "पर्चा",
+      "DISCHARGE_SUMMARY": "डिस्चार्ज सारांश",
+      "OTHER": "अन्य"
+    },
+    "resultFlag": {
+      "LOW": "कम",
+      "HIGH": "ज़्यादा",
+      "WITHIN_RANGE": "सामान्य सीमा में",
+      "NOT_EVALUATED": "जाँचा नहीं गया"
+    },
+    "severity": {
+      "NORMAL": "सामान्य",
+      "WARNING": "चेतावनी",
+      "HIGH": "ज़्यादा",
+      "CRITICAL": "गंभीर"
+    },
+    "consentScope": {
+      "PROFILE": "प्रोफ़ाइल",
+      "REPORTS": "रिपोर्ट",
+      "PRESCRIPTIONS": "पर्चे",
+      "APPOINTMENTS": "अपॉइंटमेंट",
+      "VITALS": "स्वास्थ्य माप (वाइटल्स)"
+    },
+    "caregiverScope": {
+      "VIEW_VITALS": "स्वास्थ्य माप देखें",
+      "VIEW_ALERTS": "स्वास्थ्य चेतावनियाँ देखें",
+      "VIEW_MEDICATIONS": "दवाइयाँ देखें",
+      "VIEW_APPOINTMENTS": "अपॉइंटमेंट देखें",
+      "RECEIVE_SOS": "SOS सूचना पाएँ"
+    },
+    "bloodGroup": {
+      "A+": "A+",
+      "A-": "A-",
+      "B+": "B+",
+      "B-": "B-",
+      "AB+": "AB+",
+      "AB-": "AB-",
+      "O+": "O+",
+      "O-": "O-"
+    }
+  },
+  "vital": {
+    "HEART_RATE": "धड़कन (हार्ट रेट)",
+    "RESTING_HEART_RATE": "आराम के समय धड़कन",
+    "SPO2": "खून में ऑक्सीजन (SpO₂)",
+    "BLOOD_PRESSURE": "रक्तचाप (BP)",
+    "TEMPERATURE": "बुखार / तापमान",
+    "RESPIRATORY_RATE": "साँस की गति",
+    "HRV": "धड़कन में उतार-चढ़ाव (HRV)",
+    "STEPS": "कदम",
+    "SLEEP": "नींद",
+    "WEIGHT": "वज़न",
+    "BLOOD_GLUCOSE": "खून में शुगर (ग्लूकोज़)"
+  },
+  "vitalAlert": "{{vital}} {{reading}} सुरक्षित सीमा से बाहर है",
+  "theme": {
+    "label": "रंग-रूप",
+    "help": "लाइट या डार्क चुनें, या अपने फ़ोन/कंप्यूटर के अनुसार रखें।",
+    "option": {
+      "light": "लाइट",
+      "dark": "डार्क",
+      "system": "डिवाइस के अनुसार"
+    },
+    "switchTo": {
+      "light": "लाइट थीम चालू करें",
+      "dark": "डार्क थीम चालू करें",
+      "system": "डिवाइस की थीम अपनाएँ"
+    }
+  },
+  "palette": {
+    "title": "झटपट खोज",
+    "trigger": "खोजें या सीधे जाएँ…",
+    "shortcut": "Ctrl K",
+    "escKey": "Esc",
+    "placeholder": "पेज या काम का नाम लिखें",
+    "pages": "पेज",
+    "actions": "काम",
+    "empty": "कुछ नहीं मिला। कोई और शब्द आज़माएँ।",
+    "hintMove": "↑ ↓ से चुनें",
+    "hintOpen": "Enter से खोलें"
+  }
+}

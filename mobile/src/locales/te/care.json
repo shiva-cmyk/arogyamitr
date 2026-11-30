@@ -1,0 +1,26 @@
+{
+  "appointments": {
+    "websiteNote": "అపాయింట్‌మెంట్ బుక్ చేయడానికి లేదా మార్చడానికి ఆరోగ్య మిత్ర వెబ్‌సైట్ ఉపయోగించండి.",
+    "upcoming": "రాబోయేవి",
+    "past": "గతంలోవి",
+    "noUpcoming": "రాబోయే అపాయింట్‌మెంట్లు ఏవీ లేవు.",
+    "noPast": "గత అపాయింట్‌మెంట్లు ఏవీ లేవు.",
+    "reason": "కారణం: {{reason}}",
+    "note": "గమనిక: {{note}}"
+  },
+  "prescriptions": {
+    "none": "ఇంకా ప్రిస్క్రిప్షన్లు ఏవీ లేవు.",
+    "fallbackTitle": "ప్రిస్క్రిప్షన్",
+    "meta": "{{doctor}} · {{date}}",
+    "metaWithStatus": "{{doctor}} · {{date}} · {{status}}"
+  },
+  "inbox": {
+    "markAll_one": "{{count}} నోటిఫికేషన్‌ను చదివినట్లు గుర్తించండి",
+    "markAll_other": "మొత్తం {{count}} నోటిఫికేషన్లను చదివినట్లు గుర్తించండి",
+    "empty": "ఇంకా నోటిఫికేషన్లు ఏవీ లేవు.",
+    "item": "{{title}}. {{body}} {{time}}",
+    "itemUnread": "చదవనిది. {{title}}. {{body}} {{time}}",
+    "itemUrgent": "అత్యవసరం. {{title}}. {{body}} {{time}}",
+    "itemUnreadUrgent": "చదవనిది. అత్యవసరం. {{title}}. {{body}} {{time}}"
+  }
+}

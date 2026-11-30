@@ -1,0 +1,353 @@
+{
+  "days_one": "{{count}} day",
+  "days_other": "{{count}} days",
+  "dose": {
+    "TAKEN": "Taken",
+    "SKIPPED": "Skipped",
+    "MISSED": "Missed",
+    "DUE": "Due now",
+    "UPCOMING": "Upcoming"
+  },
+  "relationship": {
+    "Mother": "Mother",
+    "Father": "Father",
+    "Son": "Son",
+    "Daughter": "Daughter",
+    "Spouse": "Spouse",
+    "Sibling": "Sibling",
+    "Grandparent": "Grandparent",
+    "Friend": "Friend",
+    "Other": "Other"
+  },
+  "scopes": {
+    "VIEW_VITALS": {
+      "label": "Vitals",
+      "help": "Blood pressure, sugar, heart rate and other readings"
+    },
+    "VIEW_ALERTS": {
+      "label": "Health alerts",
+      "help": "Be told when a reading is outside the safe range"
+    },
+    "VIEW_MEDICATIONS": {
+      "label": "Medicines",
+      "help": "Today's doses, and a heads-up if 2 or more are missed"
+    },
+    "VIEW_APPOINTMENTS": {
+      "label": "Appointments",
+      "help": "Upcoming and past doctor visits"
+    },
+    "RECEIVE_SOS": {
+      "label": "SOS alerts",
+      "help": "An urgent alert when an SOS is raised, accepted or completed"
+    }
+  },
+  "health": {
+    "title": "My health",
+    "description": "Your vitals and lab results over time, in one place.",
+    "tabsLabel": "Health data",
+    "tabVitals": "Vitals",
+    "tabLabs": "Lab trends",
+    "readingCount_one": "{{count}} reading",
+    "readingCount_other": "{{count}} readings",
+    "chartTitleTotal": "{{vital}} (daily total)",
+    "chartTitleAverage": "{{vital}} (daily average)",
+    "systolic": "Systolic",
+    "diastolic": "Diastolic",
+    "alertsTitle": "Recent readings outside the safe range",
+    "alertItem": "{{message}}: {{time}}",
+    "timeRange": "Time range",
+    "addReading": "Add reading",
+    "emptyVitalsTitle": "No vitals yet",
+    "emptyVitalsText": "Add a reading from your BP monitor or oximeter. Smartwatch sync arrives with the Arogya Mitra mobile app.",
+    "latestAt": "Latest · {{time}}",
+    "source": {
+      "WEARABLE": "Smartwatch / wearable (not clinical grade)",
+      "CLINICAL_DEVICE": "Medical device",
+      "MANUAL": "Entered by you",
+      "LAB": "Lab"
+    },
+    "emptyLabsTitle": "No lab trends yet",
+    "emptyLabsText": "Upload lab reports and choose “Read values with AI” to see how your results change over time.",
+    "resultCount_one": "{{count}} result",
+    "resultCount_other": "{{count}} results",
+    "resultCountWithChange_one": "{{count}} result · {{change}} since first",
+    "resultCountWithChange_other": "{{count}} results · {{change}} since first",
+    "flag": {
+      "HIGH": "Above range",
+      "LOW": "Below range",
+      "WITHIN_RANGE": "In range",
+      "NOT_COMPARED": "Not compared"
+    },
+    "add": {
+      "title": "Add a reading",
+      "ok": "OK",
+      "save": "Save reading",
+      "criticalAdvice": "If you feel unwell, call <call108>108</call108> or <call112>112</call112> now. Doctors you share vitals with have been alerted.",
+      "warningAdvice": "Re-check the reading after resting for 5 minutes. Doctors you share vitals with can see it.",
+      "measurement": "Measurement",
+      "systolic": "Systolic (top, mmHg)",
+      "diastolic": "Diastolic (bottom, mmHg)",
+      "value": "Value ({{unit}})"
+    }
+  },
+  "medicines": {
+    "title": "Medicines",
+    "description": "Today's doses, reminders and how regularly you've taken them.",
+    "safety": "Reminders help you stay on track. Never stop or change a medicine without talking to your doctor.",
+    "takenCount_one": "{{count}} taken",
+    "takenCount_other": "{{count}} taken",
+    "missedCount_one": "{{count}} missed",
+    "missedCount_other": "{{count}} missed",
+    "prescribedBadge": "Prescribed",
+    "fromTo": "· from {{start}} to {{end}}",
+    "fromNoEnd": "· from {{start}}, no end date",
+    "editLabel": "Edit {{name}}",
+    "deleteLabel": "Delete {{name}}",
+    "pause": "Pause",
+    "resume": "Resume",
+    "status": {
+      "ACTIVE": "Active",
+      "PAUSED": "Paused",
+      "PRESCRIPTION_CANCELLED": "Stopped by doctor",
+      "PRESCRIPTION_COMPLETED": "Course completed"
+    },
+    "card": {
+      "title": "Medicines",
+      "emptyTitle": "No medicines yet",
+      "emptyText": "Prescribed medicines appear here with reminders.",
+      "addMedicine": "Add a medicine",
+      "dueNow_one": "{{count}} dose is due now",
+      "dueNow_other": "{{count}} doses are due now",
+      "markTaken": "Mark taken",
+      "nextToday": "Next: <strong>{{name}}</strong> {{dosage}} today at {{time}}",
+      "nextOnDate": "Next: <strong>{{name}}</strong> {{dosage}} on {{date}} at {{time}}",
+      "noMoreDoses": "No more doses scheduled.",
+      "ofTotalToday_one": "of {{count}} today",
+      "ofTotalToday_other": "of {{count}} today"
+    },
+    "dose": {
+      "markedTakenAt": "Marked taken at {{time}}",
+      "markTakenLabel": "Mark {{name}} at {{time}} as taken",
+      "skipLabel": "Skip {{name}} at {{time}}",
+      "taken": "Taken",
+      "skip": "Skip",
+      "undoTaken": "Undo: mark skipped",
+      "actuallyTaken": "Actually taken"
+    },
+    "today": {
+      "title": "Today · {{date}}",
+      "emptyTitle": "No doses today",
+      "nextOn": "Next: {{name}} on {{date}} at {{time}}.",
+      "addToGetReminders": "Add a medicine to get reminders.",
+      "taken": "Taken",
+      "dueNow": "Due now",
+      "missed": "Missed",
+      "listLabel": "Today's doses"
+    },
+    "form": {
+      "timesOfDay": "Times of day",
+      "removeTime": "Remove {{time}}",
+      "noTimes": "No times yet",
+      "newTime": "New time",
+      "addTime": "Add time",
+      "prescribed": "Prescribed by your doctor. Only your doctor can change the medicine or dose.",
+      "prescribedFrequency": "Prescribed by your doctor as \"{{frequency}}\". Only your doctor can change the medicine or dose.",
+      "prescribedDuration": "Prescribed by your doctor for \"{{duration}}\". Only your doctor can change the medicine or dose.",
+      "prescribedFrequencyDuration": "Prescribed by your doctor as \"{{frequency}}\" for \"{{duration}}\". Only your doctor can change the medicine or dose.",
+      "editTitle": "Edit {{name}}",
+      "addTitle": "Add a medicine",
+      "addButton": "Add medicine",
+      "name": "Medicine name",
+      "dose": "Dose",
+      "doseHint": "e.g. 1 tablet, 500 mg",
+      "instructions": "Instructions",
+      "instructionsHint": "e.g. after food",
+      "lastDay": "Last day (optional)"
+    },
+    "review": {
+      "title": "Please check this schedule",
+      "text": "We couldn't read \"{{frequency}}\" / \"{{duration}}\" exactly, so we used sensible defaults. Edit it to match what your doctor said."
+    },
+    "remove": {
+      "title": "Remove {{name}}?",
+      "keep": "Keep it",
+      "text": "Reminders stop. Your past doses stay in your adherence history."
+    },
+    "list": {
+      "title": "My medicines",
+      "emptyTitle": "No medicines yet",
+      "emptyText": "Medicines your doctor prescribes appear here automatically. You can also add your own."
+    },
+    "upcoming": {
+      "title": "Coming up",
+      "nextDose": "Next dose",
+      "dateAt": "{{date}} at {{time}}",
+      "moreLater_one": "{{count}} more dose later today.",
+      "moreLater_other": "{{count}} more doses later today.",
+      "nothing": "Nothing scheduled."
+    }
+  },
+  "adherence": {
+    "title": "How you're doing",
+    "period": "Period",
+    "meterLabel": "{{label}} adherence",
+    "valueWithDetail": "{{percent}}, {{detail}}",
+    "noneDue": "No doses were due in this period yet.",
+    "overall": "of due doses taken ({{taken}} of {{due}}; {{skipped}} skipped, {{missed}} missed)",
+    "byMedicine": "Adherence by medicine",
+    "takenOfDue": "{{taken}} of {{due}} taken",
+    "dayByDay": "Day by day",
+    "ofDue": "{{taken}} of {{due}}"
+  },
+  "actingFor": {
+    "switchPerson": "Switch person",
+    "myself": "Myself",
+    "backToMe": "Back to me",
+    "title": "Acting for {{name}}",
+    "ownOnlyHint": "Family settings on this page are always your own.",
+    "hint": "Bookings, reports, vitals, medicines and SOS on these pages are for them."
+  },
+  "family": {
+    "title": "Family & caregivers",
+    "description": "Share your health updates with family, look after people who share theirs with you, and manage care for parents or children.",
+    "actingAlert": {
+      "title": "This page is always about you",
+      "text": "Caregivers and invitations here are your own, even while you act for {{name}}."
+    },
+    "youAreTheir": "You are their {{relationship}}",
+    "callPerson": "Call {{name}}",
+    "theyAreYour": "They are your",
+    "invitations": {
+      "title": "Invitations for you",
+      "asked": "{{name}} asked you to be their caregiver",
+      "askedWithRelationship": "{{name}} asked you to be their caregiver ({{relationship}})",
+      "wouldSee": "You would be able to see:",
+      "forDaysSent_one": "For {{count}} day · sent {{time}}",
+      "forDaysSent_other": "For {{count}} days · sent {{time}}",
+      "untilStoppedSent": "Until either of you stops it · sent {{time}}"
+    },
+    "sos": {
+      "active": "Active SOS · {{status}}",
+      "handledBy": "{{hospital}} is handling it. Raised {{time}}.",
+      "findingHospital": "Finding a hospital. Raised {{time}}."
+    },
+    "person": {
+      "healthAlerts": "Health alerts",
+      "openAlerts_one": "{{count}} open",
+      "openAlerts_other": "{{count}} open",
+      "medicinesToday": "Medicines today",
+      "takenOfTotal": "{{taken}} of {{total}} taken",
+      "noneScheduled": "None scheduled",
+      "seeDetails": "See details"
+    },
+    "people": {
+      "title": "People you care for",
+      "emptyTitle": "No one yet",
+      "emptyText": "When a family member invites you as their caregiver and you accept, they appear here."
+    },
+    "dependants": {
+      "title": "Family members you manage",
+      "emptyTitle": "No family members added",
+      "emptyText": "Add a parent or child who doesn't use the app, and manage their care from your account.",
+      "addTitle": "Add a family member",
+      "addIntro": "For someone without their own phone, like an elderly parent or a child. You manage their health record and can book, upload reports, log vitals and medicines, or raise an SOS for them.",
+      "fullName": "Full name",
+      "dateOfBirth": "Date of birth",
+      "gender": "Gender",
+      "genderNotSpecified": "Not specified",
+      "bloodGroup": "Blood group",
+      "bloodGroupUnknown": "Not known",
+      "allergies": "Allergies",
+      "allergiesHint": "Separate with commas",
+      "born": "Born {{date}}",
+      "stopActing": "Stop acting for them",
+      "actFor": "Act for {{name}}"
+    },
+    "invite": {
+      "title": "Invite a caregiver",
+      "send": "Send invitation",
+      "intro": "They sign in to Arogya Mitra with this email (or sign up as a patient) and accept. You can stop sharing at any time, and every time they look is shown in your access log.",
+      "email": "Their email",
+      "whatTheyCanSee": "What they can see",
+      "howLong": "For how long"
+    },
+    "duration": {
+      "30": "30 days",
+      "90": "3 months",
+      "365": "1 year",
+      "untilStopped": "Until I stop it"
+    },
+    "caregivers": {
+      "title": "Your caregivers",
+      "invite": "Invite",
+      "emptyTitle": "No caregivers yet",
+      "emptyText": "Invite a family member to get your SOS alerts, check your vitals or help with medicines.",
+      "invitationSentTo": "Invitation sent to {{email}}",
+      "until": "Until {{date}}",
+      "untilYouStop": "Until you stop it",
+      "cancelInvitation": "Cancel invitation",
+      "stopSharing": "Stop sharing",
+      "past_one": "Past ({{count}})",
+      "past_other": "Past ({{count}})"
+    },
+    "stop": {
+      "title": "Stop sharing?",
+      "keep": "Keep",
+      "confirm": "Stop now",
+      "text": "{{name}} will immediately stop seeing your information and receiving your alerts."
+    }
+  },
+  "person": {
+    "backToFamily": "Family",
+    "youAreTheir": "You are their {{relationship}}.",
+    "sectionsLabel": "Sections",
+    "section": {
+      "overview": "Overview",
+      "vitals": "Vitals",
+      "alerts": "Alerts",
+      "medications": "Medicines",
+      "appointments": "Appointments",
+      "emergencies": "SOS"
+    },
+    "notShared": {
+      "title": "Not shared with you",
+      "text": "This person isn't sharing their health updates with you any more."
+    },
+    "vitals": {
+      "empty": "No readings in the last 30 days",
+      "latest": "Latest {{value}}, {{time}}",
+      "wearableNote": "Readings from consumer wearables are not medical-grade."
+    },
+    "alerts": {
+      "empty": "No health alerts",
+      "open": "Open",
+      "reviewed": "Reviewed by doctor"
+    },
+    "medicines": {
+      "today": "Today",
+      "noDosesToday": "No doses today.",
+      "last30Days": "Last 30 days"
+    },
+    "appointments": {
+      "empty": "No appointments",
+      "doctor": "Doctor"
+    },
+    "sos": {
+      "empty": "No SOS raised",
+      "typeEmergency": "{{type}} emergency",
+      "raisedBy": "raised by {{name}}",
+      "raised": "Raised {{time}}",
+      "callHospital": "Call hospital"
+    },
+    "overview": {
+      "sharedTitle": "What they share with you",
+      "sharedUntil": "Until {{date}}. Each time you look, it shows in their access log.",
+      "sharedUntilStopped": "Until they stop sharing. Each time you look, it shows in their access log.",
+      "latestReadings": "Latest readings",
+      "dosesSummary_one": "{{taken}} of {{count}} dose taken, {{missed}} missed.",
+      "dosesSummary_other": "{{taken}} of {{count}} doses taken, {{missed}} missed.",
+      "noDosesToday": "No doses scheduled today.",
+      "nextDose": "Next: {{name}} at {{time}}."
+    }
+  }
+}

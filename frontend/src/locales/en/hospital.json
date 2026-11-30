@@ -1,0 +1,409 @@
+{
+  "nav": {
+    "emergencies": "Emergencies",
+    "ambulances": "Ambulances",
+    "appointments": "Appointments",
+    "doctors": "Doctors",
+    "profile": "Profile"
+  },
+  "shared": {
+    "goBack": "Go back",
+    "createProfileFirst": "Create your hospital profile first",
+    "goToProfile": "Go to profile",
+    "unknownPatient": "Unknown patient"
+  },
+  "geo": {
+    "unsupported": "This browser can't share its location.",
+    "denied": "Location permission was denied. Allow location access for this site and try again.",
+    "unavailable": "This device couldn't determine its location.",
+    "timeout": "Getting the location timed out. Try again.",
+    "failed": "Couldn't get this device's location."
+  },
+  "distance": {
+    "unknown": "Distance unknown",
+    "metres": "{{distance}} m away",
+    "km": "{{distance}} km away"
+  },
+  "console": {
+    "title": "Emergency console",
+    "description": "Answer SOS requests and move each accepted emergency through to completion.",
+    "live": "Live",
+    "reconnecting": "Reconnecting · polling",
+    "soundOn": "Sound on",
+    "turnSoundOn": "Turn sound on",
+    "refreshInbox": "Refresh inbox",
+    "tabTitle": "({{n}}) SOS WAITING",
+    "waiting_one": "{{count}} SOS is waiting for your answer",
+    "waiting_other": "{{count}} SOS requests are waiting for your answer",
+    "refreshFailedTitle": "Couldn't refresh",
+    "refreshFailedBody": "Showing the last update from {{time}}. Retrying automatically. ({{error}})",
+    "loading": "Loading emergencies…",
+    "incoming": "Incoming",
+    "active": "Active",
+    "noIncomingTitle": "No SOS waiting",
+    "noIncomingDescription": "New requests appear here instantly and the tab title flashes.",
+    "noActiveTitle": "No active emergencies",
+    "noActiveDescription": "Accepted emergencies stay here until you complete them.",
+    "lastUpdated": "Last updated {{time}}. Checks every 15 seconds as a backup to live updates.",
+    "dismiss": "Dismiss",
+    "notice": {
+      "cancelled": "An emergency was cancelled by the patient.",
+      "cancelledReason": "An emergency was cancelled by the patient: {{reason}}",
+      "cancelledNamed": "{{name}}'s emergency was cancelled by the patient.",
+      "cancelledNamedReason": "{{name}}'s emergency was cancelled by the patient: {{reason}}",
+      "withdrawn": "An SOS was withdrawn from your hospital.",
+      "withdrawnReason": "An SOS was withdrawn from your hospital: {{reason}}",
+      "withdrawnNamed": "SOS from {{name}} was withdrawn from your hospital.",
+      "withdrawnNamedReason": "SOS from {{name}} was withdrawn from your hospital: {{reason}}"
+    },
+    "banner": {
+      "setupTitle": "Set up your hospital profile",
+      "setupBody": "Your hospital can't receive SOS requests until its profile exists and is verified. <link>Create profile</link>",
+      "notVerifiedTitle": "Not receiving emergencies: hospital not verified",
+      "notVerifiedStatus": "Status: <strong>{{status}}</strong>.",
+      "notVerifiedNote": "Note: {{note}}.",
+      "notVerifiedBody": "Patients' SOS requests only go to verified hospitals. An Arogya Mitra admin reviews your registration. <link>View profile</link>",
+      "emergencyOffTitle": "Emergency service is switched off",
+      "emergencyOffBody": "Your hospital is not offered to patients raising an SOS. <link>Turn it on in your profile</link>",
+      "locationMissingTitle": "Hospital location missing",
+      "locationMissingBody": "SOS routing finds hospitals by location. <link>Add your location</link>"
+    }
+  },
+  "capacity": {
+    "title": "Live capacity",
+    "accepting": "Accepting SOS",
+    "notAccepting": "Not accepting SOS",
+    "switchLabel": "Accepting emergencies",
+    "switchHint": "Switch off when the ER is full. New SOS requests go to the next hospital, and any waiting for your answer are passed on at once.",
+    "erBeds": "ER beds free",
+    "icuBeds": "ICU beds free",
+    "icuHint": "Cardiac, breathing and unconscious cases prefer hospitals with a free ICU bed.",
+    "saveBeds": "Save beds",
+    "updateBeds": "Update beds",
+    "updated": "Updated {{time}}",
+    "saveFailed": "Couldn't save: {{error}}"
+  },
+  "cards": {
+    "timeUp": "Time's up: passing to the next hospital unless you accept now.",
+    "answerWithin": "Answer within <time>{{time}}</time>",
+    "secondsLeft_one": "{{count}} second left to answer before this SOS goes to the next hospital",
+    "secondsLeft_other": "{{count}} seconds left to answer before this SOS goes to the next hospital",
+    "etaPatient_one": "ETA about {{count}} min to the patient",
+    "etaPatient_other": "ETA about {{count}} min to the patient",
+    "etaHospital_one": "ETA about {{count}} min to the hospital",
+    "etaHospital_other": "ETA about {{count}} min to the hospital",
+    "etaNote": "(estimate: straight line at 30 km/h)",
+    "age_one": "{{count}} yr",
+    "age_other": "{{count}} yrs",
+    "ageGender_one": "{{count}} yr · {{gender}}",
+    "ageGender_other": "{{count}} yrs · {{gender}}",
+    "ageGenderUnknown": "Age/gender not recorded",
+    "thisPatient": "this patient",
+    "raisedBy": "Raised by <strong>{{name}}</strong> for {{patient}}. The location is the guardian's phone.",
+    "raisedByPhone": "Raised by <strong>{{name}}</strong> for {{patient}} · <phone>{{phone}}</phone>. The location is the guardian's phone.",
+    "allergies": "ALLERGIES: {{list}}",
+    "allergiesNone": "Allergies: none recorded",
+    "bloodGroup": "Blood group",
+    "conditions": "Conditions",
+    "noneRecorded": "None recorded",
+    "patientPhone": "Patient phone",
+    "emergencyContact": "Emergency contact",
+    "openDirections": "Open directions",
+    "reported": "<strong>Reported:</strong> {{description}}",
+    "incoming": {
+      "ariaLabel": "Incoming SOS from {{name}}",
+      "heading": "INCOMING SOS",
+      "waiting": "waiting",
+      "accept": "Accept",
+      "reject": "Reject",
+      "acceptedNotice": "Accepted SOS for {{name}}. Next: assign an ambulance.",
+      "declinedNotice": "Declined SOS for {{name}}. It has been passed to the next nearest hospital.",
+      "noLongerOffered": "The SOS for {{name}} is no longer offered to your hospital.",
+      "alreadyAnswered": "The SOS for {{name}} was already answered or has changed: {{error}}",
+      "declineTitle": "Decline SOS from {{name}}?",
+      "declineConfirm": "Decline and pass on",
+      "declineBody": "The request will be <strong>passed immediately to the next nearest verified hospital</strong>. If no other hospital is available, the patient is told to call 108 / 112.",
+      "declineFinal": "You can't take it back once declined."
+    },
+    "steps": {
+      "ariaLabel": "Progress",
+      "accepted": "Accepted",
+      "ambulanceAssigned": "Ambulance assigned",
+      "dispatched": "Dispatched",
+      "arriving": "Arriving",
+      "pickedUp": "Picked up",
+      "atHospital": "At hospital",
+      "completed": "Completed"
+    },
+    "next": {
+      "assign": "Assign ambulance",
+      "dispatch": "Dispatch ambulance",
+      "arriving": "Ambulance arriving at patient",
+      "pickedUp": "Patient picked up",
+      "arrived": "Arrived at hospital",
+      "complete": "Complete emergency"
+    },
+    "done": {
+      "assign": "{{name}}: ambulance assigned.",
+      "dispatch": "{{name}}: ambulance dispatched.",
+      "arriving": "{{name}}: marked arriving.",
+      "pickedUp": "{{name}}: patient picked up.",
+      "arrived": "{{name}}: arrived at hospital.",
+      "complete": "{{name}}: emergency completed."
+    },
+    "assign": {
+      "title": "Assign ambulance for {{name}}",
+      "confirm": "Assign",
+      "loading": "Loading ambulances…",
+      "noneTitle": "No ambulance is available",
+      "noneDescription": "All ambulances are assigned, on a trip or offline.",
+      "manage": "Manage ambulances",
+      "legend": "Available ambulances"
+    },
+    "active": {
+      "ariaLabel": "Active emergency for {{name}}",
+      "sinceSos": "since SOS",
+      "missingAmbulance": "No ambulance on record for this emergency. Refresh to resync.",
+      "updateFailed": "Couldn't update: {{error}}",
+      "driver": "Driver",
+      "details": "Patient details and map"
+    },
+    "complete": {
+      "title": "Complete emergency for {{name}}?",
+      "confirm": "Complete",
+      "body": "This closes the emergency and makes ambulance <strong>{{vehicle}}</strong> available again."
+    }
+  },
+  "gps": {
+    "unsupported": "This browser can't share GPS, so the patient won't see the ambulance moving.",
+    "start": "Share this device's location as ambulance GPS",
+    "stop": "Stop sharing GPS",
+    "sharing": "Sharing — last sent {{time}}. Keep this page open.",
+    "sharingAccuracy": "Sharing — last sent {{time}} (±{{accuracy}} m). Keep this page open.",
+    "waiting": "Waiting for a GPS fix…"
+  },
+  "map": {
+    "patient": "Patient",
+    "hospital": "Our hospital",
+    "ambulance": "Ambulance",
+    "noLocation": "No location to show."
+  },
+  "ambulances": {
+    "title": "Ambulances",
+    "description": "Your fleet. Only Available ambulances can be assigned to an emergency.",
+    "add": "Add ambulance",
+    "stats": {
+      "available": "Available",
+      "assigned": "Assigned",
+      "onTrip": "On trip",
+      "offline": "Offline"
+    },
+    "emptyTitle": "No ambulances yet",
+    "emptyDescription": "Add your ambulances so you can send them to accepted emergencies.",
+    "table": {
+      "vehicle": "Vehicle",
+      "driver": "Driver",
+      "status": "Status",
+      "driverApp": "Driver app",
+      "lastUpdate": "Last update"
+    },
+    "onEmergency": "On an emergency",
+    "vehicleNumber": "Vehicle number",
+    "vehicleNumberPlaceholder": "TS09 AB 1234",
+    "driverName": "Driver name",
+    "driverPhone": "Driver phone",
+    "startsAvailable": "The ambulance starts as Available, parked at your hospital's location.",
+    "driverLogin": {
+      "title": "Driver login for {{vehicle}}",
+      "intro": "The driver signs in with this email and password and sees only this ambulance's current job. Share the password with them in person.",
+      "email": "Login email",
+      "password": "Password",
+      "passwordHint": "At least 8 characters, with a letter and a number.",
+      "create": "Create login"
+    },
+    "removeDriver": {
+      "title": "Remove driver login for {{vehicle}}?",
+      "confirm": "Remove login",
+      "body": "<strong>{{email}}</strong> loses access to the driver app straight away and can't sign in again. You can create a new login afterwards.",
+      "ariaLabel": "Remove driver login for {{vehicle}}"
+    }
+  },
+  "appointments": {
+    "title": "Appointments",
+    "description": "Confirm or decline appointment requests with doctors at your hospital.",
+    "tabsLabel": "Appointment status",
+    "tabWithCount": "{{label}} ({{n}})",
+    "empty": {
+      "PENDING": "No pending appointments",
+      "CONFIRMED": "No confirmed appointments",
+      "COMPLETED": "No completed appointments",
+      "CANCELLED": "No cancelled appointments",
+      "REJECTED": "No rejected appointments"
+    },
+    "table": {
+      "when": "When",
+      "patient": "Patient",
+      "doctor": "Doctor",
+      "reason": "Reason",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "cancelledReason": "Cancelled: {{reason}}",
+    "actions": {
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "cancel": "Cancel"
+    },
+    "reject": {
+      "title": "Reject this appointment request?",
+      "confirm": "Reject request"
+    },
+    "cancel": {
+      "title": "Cancel this appointment?",
+      "confirm": "Cancel appointment",
+      "reasonLabel": "Reason (optional)",
+      "reasonHint": "Shared with the patient."
+    },
+    "dialogSummary": "<strong>{{patient}}</strong> with {{doctor}} on {{date}}.",
+    "fallbackPatient": "Patient",
+    "fallbackDoctor": "doctor",
+    "dialogNotified": "The patient is notified and the slot is freed for others."
+  },
+  "doctors": {
+    "title": "Doctors",
+    "description": "Verify doctors who list your hospital before they can see patients.",
+    "unverifiedTitle": "You can review, but not decide yet",
+    "unverifiedBody": "Your hospital is not verified yet, so the system won't accept your approvals or rejections. An Arogya Mitra admin can still verify these doctors.",
+    "tabsLabel": "Verification status",
+    "empty": {
+      "PENDING": "No pending doctors",
+      "VERIFIED": "No verified doctors",
+      "REJECTED": "No rejected doctors"
+    },
+    "table": {
+      "name": "Name",
+      "licence": "Licence",
+      "specialization": "Specialization",
+      "status": "Status",
+      "actions": "Actions",
+      "review": "Review"
+    },
+    "review": {
+      "title": "Review Dr. {{name}}",
+      "titleNoName": "Review doctor",
+      "email": "Email",
+      "phone": "Phone",
+      "licenceNo": "Licence no.",
+      "specialization": "Specialization",
+      "qualification": "Qualification",
+      "experience": "Experience",
+      "experienceYears_one": "{{count}} yr",
+      "experienceYears_other": "{{count}} yrs",
+      "status": "Status",
+      "applied": "Applied",
+      "reject": "Reject",
+      "approve": "Approve",
+      "previousNote": "Previous note: {{note}}",
+      "checkLicence": "Check the licence number with the medical council register before approving. Approved doctors can take appointments at your hospital.",
+      "note": "Note",
+      "noteHint": "Required when rejecting. Shared with the doctor.",
+      "noteRequired": "Give a reason so the doctor can fix it.",
+      "hospitalNotVerified": "Your hospital must be verified by Arogya Mitra before it can verify doctors."
+    }
+  },
+  "profile": {
+    "title": "Hospital profile",
+    "description": "What patients and the Arogya Mitra team see about your hospital.",
+    "createTitle": "Create your hospital profile",
+    "createBody": "After you save, an Arogya Mitra admin verifies your registration. Verified hospitals receive SOS requests and appear to patients.",
+    "verification": {
+      "verifiedTitle": "Verified",
+      "verifiedText": "Verified on {{date}}. Your hospital receives SOS requests and appears to patients.",
+      "pendingTitle": "Verification pending",
+      "pendingText": "An Arogya Mitra admin is checking your registration. Until then you won't receive emergencies or appear in search.",
+      "rejectedTitle": "Verification rejected",
+      "rejectedText": "Fix the details below and save. Contact Arogya Mitra support if you think this is a mistake.",
+      "note": "<strong>Note:</strong> {{note}}"
+    },
+    "errors": {
+      "hospitalNameRequired": "Hospital name is required",
+      "registrationRequired": "Registration number is required",
+      "hfrInvalid": "HFR ID is IN followed by 10 digits, e.g. IN2910000123",
+      "latitudeRange": "Latitude must be between -90 and 90",
+      "longitudeRange": "Longitude must be between -180 and 180",
+      "locationRequired": "Emergency routing needs your hospital's location",
+      "hoursRequired": "Open and close times are required"
+    },
+    "hospitalTypes": {
+      "GOVERNMENT": "Government",
+      "PRIVATE": "Private",
+      "MULTISPECIALTY": "Multispecialty",
+      "SPECIALTY": "Specialty",
+      "CLINIC": "Clinic"
+    },
+    "details": {
+      "title": "Hospital details",
+      "hospitalName": "Hospital name",
+      "registrationNumber": "Registration number",
+      "registrationHint": "As issued by the state health authority.",
+      "registrationHintChanged": "Changing this resets verification: you'll stop receiving emergencies until re-approved.",
+      "hfrId": "HFR ID (optional)",
+      "hfrIdPlaceholder": "IN2910000123",
+      "hfrIdHint": "Your ABDM Health Facility Registry ID.",
+      "type": "Type",
+      "phone": "Phone",
+      "email": "Email",
+      "website": "Website",
+      "registrationChangedTitle": "Registration number changed",
+      "registrationChangedBody": "Saving will reset your verification to Pending. Patients won't be able to send you SOS requests until an admin approves it again.",
+      "description": "Description"
+    },
+    "address": {
+      "title": "Address and location",
+      "street": "Street",
+      "city": "City",
+      "state": "State",
+      "postalCode": "PIN code",
+      "country": "Country",
+      "mapLocation": "Map location",
+      "mapHint": "Used to route nearby SOS requests to you. Capture it from a device inside the hospital, or enter the coordinates.",
+      "useDeviceLocation": "Use this device's location",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
+    },
+    "services": {
+      "title": "Emergency and services",
+      "acceptSos": "Accept emergency (SOS) requests",
+      "acceptSosHint": "Patients nearby can be routed to you. Keep the Emergency console open and staffed while this is on.",
+      "specializations": "Specializations",
+      "facilities": "Facilities"
+    },
+    "chips": {
+      "placeholder": "Type and press Enter",
+      "suggestions": "Suggestions:",
+      "removeItem": "Remove {{item}}"
+    },
+    "hours": {
+      "title": "Operating hours",
+      "addDay": "Add day",
+      "empty": "No hours listed. Add the days your OPD is open.",
+      "day": "Day",
+      "opens": "Opens",
+      "closes": "Closes",
+      "removeDay": "Remove {{day}}"
+    },
+    "save": {
+      "checkFields": "Check the highlighted fields before saving",
+      "failed": "Couldn't save",
+      "seeHighlighted": "See the highlighted fields.",
+      "created": "Profile created",
+      "saved": "Changes saved",
+      "create": "Create profile"
+    },
+    "regConfirm": {
+      "title": "Change registration number?",
+      "confirm": "Save and re-verify",
+      "body": "Your hospital will go back to <strong>Pending verification</strong>. Until an admin approves it, you won't receive SOS requests, appear in search, or be able to verify doctors."
+    }
+  }
+}

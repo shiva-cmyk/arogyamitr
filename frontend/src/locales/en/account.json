@@ -1,0 +1,30 @@
+{
+  "title": "Account & security",
+  "description": "Signed in as {{email}}. Manage your password and the devices signed in to your account.",
+  "safety": {
+    "title": "Keeping your account safe",
+    "body": "Don't reuse a password from another site. If you see a device you don't recognise, sign it out and change your password. Read how we protect your data in the <noticeLink>privacy notice</noticeLink>."
+  },
+  "password": {
+    "title": "Change password",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "hint": "At least 8 characters, with a letter and a number.",
+    "submit": "Change password",
+    "mismatch": "The new passwords don't match",
+    "success": "Password changed. You've been signed out on your other devices."
+  },
+  "sessions": {
+    "title": "Where you're signed in",
+    "empty": "No active sessions",
+    "thisDevice": "This device",
+    "activity": "Active {{lastUsed}} · Signed in {{signedIn}}",
+    "signOutDevice": "Sign out"
+  },
+  "signOutEverywhere": {
+    "title": "Sign out on all devices?",
+    "body": "Every phone, tablet and browser signed in to your account, including this one, will be signed out. Do this if you lost a device or think someone else has your password; then change your password.",
+    "confirm": "Sign out everywhere"
+  }
+}

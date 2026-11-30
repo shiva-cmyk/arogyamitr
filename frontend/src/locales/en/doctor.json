@@ -1,0 +1,541 @@
+{
+  "nav": {
+    "today": "Today",
+    "appointments": "Appointments",
+    "prescriptions": "Prescriptions",
+    "patients": "My patients",
+    "alerts": "Vital alerts",
+    "profile": "Profile"
+  },
+  "patient": {
+    "ageYears_one": "{{count}} y",
+    "ageYears_other": "{{count}} y",
+    "fallbackName": "Patient",
+    "noProfileDetails": "No profile details"
+  },
+  "errors": {
+    "conflictRefreshed": "{{message}} The list has been refreshed."
+  },
+  "scope": {
+    "PROFILE": "Profile & allergies",
+    "REPORTS": "Reports",
+    "PRESCRIPTIONS": "Prescriptions",
+    "APPOINTMENTS": "Appointments",
+    "VITALS": "Vitals"
+  },
+  "prescriber": {
+    "regNo": "Reg. no. {{number}}"
+  },
+  "verification": {
+    "setupTitle": "Set up your profile to start practising",
+    "setupBody": "Patients can find and book you once your profile is created and your hospital verifies your registration.",
+    "createProfile": "Create profile",
+    "rejectedTitle": "Verification was not approved",
+    "rejectedBody": "You can't receive bookings or write prescriptions.",
+    "rejectedBodyWithNote": "You can't receive bookings or write prescriptions. Reviewer's note: “{{note}}”",
+    "reviewProfile": "Review profile",
+    "pendingTitle": "Verification pending",
+    "pendingBody": "Your hospital is reviewing your licence. Until then patients can't book you and you can't write prescriptions.",
+    "pendingBodyWithNote": "Your hospital is reviewing your licence. Until then patients can't book you and you can't write prescriptions. Note: {{note}}"
+  },
+  "profileGate": {
+    "title": "Create your profile first",
+    "description": "Add your hospital, licence and consultation hours. Your appointments, patients and prescriptions appear here after that."
+  },
+  "dialog": {
+    "reject": {
+      "title": "Reject request",
+      "button": "Reject request",
+      "label": "Reason for the patient",
+      "hint": "Required. The patient sees this, e.g. “Not available that day, please book Thursday.”"
+    },
+    "cancel": {
+      "title": "Cancel appointment",
+      "button": "Cancel appointment",
+      "label": "Reason for the patient",
+      "hint": "Required. The slot is released for other patients."
+    },
+    "complete": {
+      "title": "Complete consultation",
+      "button": "Mark completed",
+      "label": "Consultation notes",
+      "hint": "Optional. Findings and advice, saved with the appointment."
+    },
+    "completed": {
+      "title": "Consultation completed",
+      "later": "Later",
+      "body": "{{name}}'s appointment is marked completed.",
+      "prescribeNow": "Write the prescription now while the consultation is fresh?",
+      "prescribeAfterVerification": "Prescriptions can be written once your profile is verified."
+    }
+  },
+  "appointment": {
+    "dateTime": "{{date}}, {{time}}",
+    "reasonLabel": "Reason:",
+    "reason": "Reason: {{reason}}",
+    "patientNote": "Patient's note: {{note}}",
+    "yourNotes": "Your notes: {{note}}",
+    "cancelledBy": "Cancelled by {{who}}: {{reason}}",
+    "record": "Record",
+    "complete": "Complete",
+    "prescribed": "Prescribed",
+    "writePrescription": "Write prescription",
+    "noPrescription": "No prescription",
+    "nothingHere": "Nothing here"
+  },
+  "dashboard": {
+    "greetingMorning": "Good morning, {{name}}",
+    "greetingAfternoon": "Good afternoon, {{name}}",
+    "greetingEvening": "Good evening, {{name}}",
+    "doctorFallback": "Doctor",
+    "subtitle": "{{specialization}} · {{date}}",
+    "statAria": "{{label}}: {{value}}",
+    "statRequests": "Requests to review",
+    "statToday_one": "Today · {{count}} still to see",
+    "statToday_other": "Today · {{count}} still to see",
+    "statPatients": "Patients sharing records",
+    "todaySchedule": "Today's schedule",
+    "noTodayTitle": "No confirmed appointments today",
+    "noTodayDescription": "Confirmed bookings for today show up here in time order.",
+    "requestsTitle": "Requests needing action",
+    "pendingRequests": "Pending requests",
+    "caughtUpTitle": "You're all caught up",
+    "caughtUpDescription": "New booking requests appear here."
+  },
+  "appointments": {
+    "title": "Appointments",
+    "description": "Confirm requests, complete consultations and follow up with prescriptions.",
+    "statusTabs": "Appointment status",
+    "tabWithCount": "{{label}} ({{count}})",
+    "searchLabel": "Search by patient or reason",
+    "searchPlaceholder": "Search patient or reason",
+    "noMatches": "No matches for “{{term}}”",
+    "tabs": {
+      "requests": {
+        "label": "Requests",
+        "listLabel": "Appointment requests",
+        "emptyTitle": "No pending requests",
+        "emptyDescription": "New booking requests appear here for you to confirm or reject."
+      },
+      "upcoming": {
+        "label": "Upcoming",
+        "listLabel": "Upcoming appointments",
+        "emptyTitle": "No confirmed appointments",
+        "emptyDescription": "Confirmed bookings show here until you complete them."
+      },
+      "past": {
+        "label": "Completed",
+        "listLabel": "Completed appointments",
+        "emptyTitle": "No completed consultations yet"
+      },
+      "closed": {
+        "label": "Cancelled / rejected",
+        "listLabel": "Cancelled or rejected appointments",
+        "emptyTitle": "Nothing cancelled or rejected"
+      }
+    }
+  },
+  "patients": {
+    "title": "My patients",
+    "description": "Patients who have shared their health records with you. You only see what each patient has allowed.",
+    "accessEndsToday": "Access ends today",
+    "accessDaysLeft_one": "Access for {{count}} more day",
+    "accessDaysLeft_other": "Access for {{count}} more days",
+    "searchLabel": "Search patients",
+    "searchPlaceholder": "Search by name",
+    "emptyTitle": "No patients are sharing records with you",
+    "emptyDescription": "Patients can share their records when booking, or from their consent settings. Access ends automatically when it expires or the patient revokes it.",
+    "noMatches": "No patients match “{{term}}”",
+    "purpose": "Purpose: {{purpose}}",
+    "until": "until {{date}}"
+  },
+  "consultation": {
+    "title": "Video consultation"
+  },
+  "record": {
+    "exportFhir": "Export FHIR",
+    "title": "Patient record",
+    "notShared": {
+      "profile": "Profile not shared",
+      "reports": "Reports not shared",
+      "prescriptions": "Prescriptions not shared",
+      "vitals": "Vitals not shared",
+      "appointments": "Appointments not shared"
+    },
+    "notSharedDescription": "The patient hasn't given you access to this part of their record.",
+    "allergies": "Allergies",
+    "noAllergiesTitle": "No known allergies recorded",
+    "noAllergiesBody": "The patient hasn't listed any allergies. Confirm verbally before prescribing.",
+    "heightValue": "{{value}} cm",
+    "weightValue": "{{value}} kg",
+    "profileHeading": "Profile",
+    "facts": {
+      "dob": "Date of birth",
+      "gender": "Gender",
+      "bloodGroup": "Blood group",
+      "height": "Height",
+      "weight": "Weight",
+      "bmi": "BMI",
+      "emergencyContact": "Emergency contact"
+    },
+    "historyHeading": "Medical history",
+    "since": "Since {{date}}",
+    "noConditions": "No conditions recorded.",
+    "fileNoAccess": "You no longer have access to this file.",
+    "outOfRange": "Out-of-range results",
+    "flaggedResult": "{{name}}: {{value}} {{unit}} ({{flag}})",
+    "openFile": "Open file",
+    "openLink": "Open link",
+    "noReports": "No reports uploaded",
+    "fileOpenLogged": "Opening a file is recorded in the patient's access log.",
+    "noPrescriptions": "No prescriptions on record",
+    "noAppointments": "No appointments on record",
+    "notes": "Notes: {{notes}}",
+    "opening": "Opening record…",
+    "revokedTitle": "You no longer have access to this record",
+    "revokedDescription": "The patient's consent has expired or been withdrawn. Ask the patient to share their records again if you need them.",
+    "backToPatients": "Back to my patients",
+    "tabWithCount": "{{label}} ({{count}})",
+    "tabs": {
+      "overview": "Overview",
+      "reports": "Reports",
+      "prescriptions": "Prescriptions",
+      "appointments": "Appointments",
+      "trends": "Lab trends",
+      "vitals": "Vitals",
+      "medicines": "Medicines"
+    },
+    "sharedTitle": "Shared with you by the patient",
+    "sharedUntil": "Until {{date}}. Each time you open this record it is logged and visible to the patient.",
+    "sharedUntilPurpose": "Until {{date}} · {{purpose}}. Each time you open this record it is logged and visible to the patient.",
+    "sections": "Record sections"
+  },
+  "monitoring": {
+    "source": {
+      "WEARABLE": "Wearable (consumer grade)",
+      "CLINICAL_DEVICE": "Medical device",
+      "MANUAL": "Patient-entered",
+      "LAB": "Lab"
+    },
+    "readingsNote_one": "{{count}} reading · {{sources}}",
+    "readingsNote_other": "{{count}} readings · {{sources}}",
+    "rule": {
+      "below": "< {{value}}",
+      "above": "> {{value}}",
+      "systolicAtLeast": "systolic ≥ {{value}}",
+      "diastolicAtLeast": "diastolic ≥ {{value}}",
+      "summary": "{{conditions}} → {{severity}}"
+    },
+    "thresholdsTitle": "Alert thresholds",
+    "thresholdsDescription": "Readings outside these limits notify the patient and you. Platform defaults apply until you set your own.",
+    "yourRule": "Your rule",
+    "defaultRule": "Default",
+    "minPlaceholder": "Min",
+    "minimum": "Minimum",
+    "maxPlaceholder": "Max",
+    "maximum": "Maximum",
+    "systolicPlaceholder": "Systolic ≥",
+    "diastolicPlaceholder": "Diastolic ≥",
+    "diastolicMaximum": "Diastolic maximum",
+    "severity": "Severity",
+    "setLimits": "Set limits",
+    "timeRange": "Time range",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "noVitals": "No vitals in this period",
+    "chartTitleTotal": "{{label}} (daily total)",
+    "chartTitleAverage": "{{label}} (daily average)",
+    "systolic": "Systolic",
+    "diastolic": "Diastolic",
+    "latest": "Latest {{date}} · {{source}}",
+    "wearableDisclaimer": "Wearable readings are consumer-grade and can be affected by fit and movement. Confirm clinically before acting.",
+    "trendTitleChange": "{{name}} ({{change}} since first)",
+    "trendNoteConfirmed": "{{title}} · confirmed by patient",
+    "noLabTrends": "No lab trends yet",
+    "noLabTrendsDescription": "Trends appear once the patient's uploaded reports have been read."
+  },
+  "adherence": {
+    "description": "Share of due doses the patient marked as taken. Self-reported in the app.",
+    "period": "Period",
+    "noDoses": "No doses due in this period",
+    "summary_one": "{{taken}} taken, {{skipped}} skipped, {{missed}} missed of {{count}} due",
+    "summary_other": "{{taken}} taken, {{skipped}} skipped, {{missed}} missed of {{count}} due",
+    "columns": {
+      "medicine": "Medicine",
+      "schedule": "Schedule",
+      "taken": "Taken",
+      "adherence": "Adherence"
+    },
+    "dateRange": "{{start}} – {{end}}",
+    "onwards": "{{start}} onwards",
+    "takenOfDue": "{{taken}}/{{due}}",
+    "noSchedules": "No medicine schedules."
+  },
+  "alerts": {
+    "title": "Vital alerts",
+    "description": "Readings outside the safe range from patients who share their vitals with you. Critical alerts come first.",
+    "statusTabs": "Alert status",
+    "tabOpen": "Needs review",
+    "tabReviewed": "Reviewed",
+    "emptyOpen": "No alerts need review",
+    "emptyReviewed": "No reviewed alerts",
+    "metaYourRule": "{{when}} · rule: yours",
+    "metaDefaultRule": "{{when}} · rule: default",
+    "metaNote": "note: {{note}}",
+    "openRecord": "Open record",
+    "review": "Review",
+    "reviewTitle": "Review alert",
+    "markReviewed": "Mark reviewed",
+    "measured": "Measured {{date}}",
+    "noteLabel": "Note to the patient (optional)",
+    "noteHint": "For example the advice you gave. The patient is notified that you reviewed it."
+  },
+  "prescriptions": {
+    "title": "Prescriptions",
+    "description": "Everything you've prescribed. Mark a course completed or cancel it if it should stop.",
+    "tabs": {
+      "ACTIVE": "Active",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "ALL": "All"
+    },
+    "statusTabs": "Prescription status",
+    "cancelConfirmTitle": "Cancel this prescription?",
+    "keepIt": "Keep it",
+    "cancelPrescription": "Cancel prescription",
+    "cancelConfirmBody": "{{name}} will see this prescription as cancelled and should stop following it. This can't be undone.",
+    "dialogTitle": "Prescription for {{name}}",
+    "markCompleted": "Mark course completed",
+    "consultationDate": "Consultation {{date}}",
+    "issued": "Prescription issued. {{name}} has been notified.",
+    "searchLabel": "Search by patient, diagnosis or medicine",
+    "searchPlaceholder": "Patient, diagnosis or medicine",
+    "emptyTitle": "No prescriptions yet",
+    "emptyDescription": "After you complete a consultation, write its prescription from the appointment.",
+    "noMatches": "No prescriptions match",
+    "viewAria": "View prescription for {{name}}, {{date}}: {{diagnosis}}"
+  },
+  "rx": {
+    "suggest": {
+      "frequency": {
+        "od": "Once daily (OD)",
+        "bd": "Twice daily (BD)",
+        "tds": "Three times daily (TDS)",
+        "qid": "Four times daily (QID)",
+        "hs": "At bedtime (HS)",
+        "sos": "As needed (SOS)"
+      },
+      "duration": {
+        "d3": "3 days",
+        "d5": "5 days",
+        "d7": "7 days",
+        "d10": "10 days",
+        "d14": "14 days",
+        "m1": "1 month",
+        "m3": "3 months",
+        "untilReview": "Until next review"
+      },
+      "route": {
+        "oral": "Oral",
+        "topical": "Topical",
+        "inhalation": "Inhalation",
+        "sublingual": "Sublingual",
+        "eyeDrops": "Eye drops",
+        "earDrops": "Ear drops",
+        "nasal": "Nasal",
+        "intramuscular": "Intramuscular",
+        "intravenous": "Intravenous",
+        "subcutaneous": "Subcutaneous"
+      }
+    },
+    "drugLists": {
+      "O": "List O: safe, common (any teleconsult)",
+      "A": "List A: after a video consult",
+      "B": "List B: follow-up add-on only",
+      "PROHIBITED": "Prohibited: in person only"
+    },
+    "errors": {
+      "diagnosisRequired": "Diagnosis is required",
+      "medicinesRequired": "Add at least one medicine",
+      "nameRequired": "Medicine name is required",
+      "dosageRequired": "Dosage is required",
+      "frequencyRequired": "Frequency is required",
+      "durationRequired": "Duration is required"
+    },
+    "allergiesNotShared": "This patient hasn't shared their profile with you, so allergies aren't available here. Confirm allergies with the patient before prescribing.",
+    "checkingAllergies": "Checking recorded allergies…",
+    "recordedAllergies": "Recorded allergies",
+    "noAllergiesRecorded": "No allergies recorded by the patient.",
+    "medicineNumber": "Medicine {{number}}",
+    "removeMedicine": "Remove medicine {{number}}",
+    "removeMedicineNamed": "Remove medicine {{number}} ({{name}})",
+    "fields": {
+      "name": "Name *",
+      "namePlaceholder": "e.g. Paracetamol",
+      "dosage": "Dosage *",
+      "dosagePlaceholder": "e.g. 500 mg",
+      "frequency": "Frequency *",
+      "duration": "Duration *",
+      "route": "Route",
+      "drugList": "Telemedicine drug list",
+      "instructions": "Instructions",
+      "instructionsPlaceholder": "e.g. After food",
+      "diagnosis": "Diagnosis *",
+      "diagnosisPlaceholder": "e.g. Acute viral pharyngitis",
+      "clinicalNotes": "Clinical notes",
+      "clinicalNotesHint": "Findings, vitals and history relevant to this prescription. Pre-filled from your consultation notes.",
+      "generalInstructions": "General instructions",
+      "generalInstructionsHint": "Diet, activity, warning signs and when to follow up."
+    },
+    "view": {
+      "patient": "Patient:",
+      "diagnosis": "Diagnosis:",
+      "clinicalNotes": "Clinical notes",
+      "medicines": "Medicines",
+      "listBadge": "List {{list}}",
+      "advice": "Advice"
+    },
+    "guidelinesNote": "You are responsible for this prescription as the registered medical practitioner. Under the Telemedicine Practice Guidelines (2020), prescribe only after an adequate consultation, and do not prescribe Schedule X or other restricted drugs through teleconsultation. The prescription is issued under your name and registration number.",
+    "drugListHelpTitle": "This was a video consultation",
+    "drugListHelpBody": "Choose each medicine's list under the Telemedicine Practice Guidelines 2020. List O (e.g. paracetamol, ORS) can be prescribed in any teleconsultation. List A needs a video consultation that actually took place. List B is only for a follow-up of a patient you have seen before, as an add-on. Prohibited drugs (e.g. Schedule X, NDPS) can't be prescribed by teleconsultation; ask the patient to visit in person.",
+    "previewTitle": "Review before issuing",
+    "previewBody": "The patient is notified as soon as you issue it. Prescriptions can't be edited later, only marked completed or cancelled.",
+    "backToEdit": "Back to edit",
+    "issue": "Issue prescription",
+    "fixFieldsTitle": "Please fix the highlighted fields",
+    "fieldsNeedAttention_one": "{{count}} field needs attention.",
+    "fieldsNeedAttention_other": "{{count}} fields need attention.",
+    "diagnosisCard": "Diagnosis",
+    "medicinesCard": "Medicines ({{count}})",
+    "addMedicine": "Add medicine",
+    "addAnotherMedicine": "Add another medicine",
+    "adviceCard": "Advice for the patient",
+    "preview": "Preview",
+    "goToAppointments": "Go to appointments",
+    "picker": {
+      "emptyTitle": "No consultations waiting for a prescription",
+      "emptyDescription": "Complete an appointment first; you can then write its prescription.",
+      "title": "Choose a completed consultation"
+    },
+    "notFoundTitle": "Appointment not found",
+    "notFoundBody": "It may have been removed, or it isn't assigned to you. <link>Choose another consultation</link>",
+    "notCompletedTitle": "Complete the consultation first",
+    "notCompletedBody": "This appointment is {{status}}. Prescriptions can only be written for completed consultations. <link>Go to appointments</link>",
+    "alreadyTitle": "Already prescribed",
+    "alreadyBody": "A prescription already exists for this consultation. <link>View prescriptions</link>",
+    "seen": "Seen {{date}}, {{time}}",
+    "reasonForVisit": "Reason for visit:"
+  },
+  "profile": {
+    "titleNew": "Set up your profile",
+    "title": "Profile & schedule",
+    "description": "Your practice details, fee and weekly consultation hours.",
+    "errors": {
+      "hospital": "Choose the hospital you practise at",
+      "specialization": "Specialization is required",
+      "qualification": "Qualification is required",
+      "licenseNumber": "Registration number is required",
+      "hprId": "HPR ID is 14 digits, e.g. 71-1234-5678-9012",
+      "experience": "Enter years as a positive number",
+      "fee": "Enter a fee of 0 or more",
+      "bio": "Keep the bio under 1000 characters",
+      "timeFormat": "Enter both times as HH:MM",
+      "startBeforeEnd": "Start must be before end",
+      "overlap": "Overlaps the previous window"
+    },
+    "hospital": {
+      "label": "Hospital *",
+      "currentUnlisted": "Your current hospital (not listed publicly yet)",
+      "closeSearch": "Close search",
+      "change": "Change",
+      "searchLabel": "Search hospitals by name",
+      "searchPlaceholder": "Search verified hospitals by name",
+      "searching": "Searching…",
+      "noneTitle": "No verified hospitals found",
+      "noneDescription": "Only hospitals verified on Arogya Mitra are listed. Check the spelling or ask your hospital to register.",
+      "listLabel": "Hospitals"
+    },
+    "hours": {
+      "description": "Patients can book slots only inside these hours. Add more than one window for split sessions.",
+      "copyMonday": "Copy Monday to weekdays",
+      "notAvailable": "Not available",
+      "windowStart": "{{day}} window {{number}} start",
+      "windowEnd": "{{day}} window {{number}} end",
+      "removeWindow": "Remove {{day}} window {{number}}",
+      "to": "to",
+      "addHoursOn": "Add hours on {{day}}",
+      "addHours": "Add hours"
+    },
+    "verification": {
+      "title": "Verification",
+      "verified": "Verified.",
+      "verifiedOn": "Verified on {{date}}.",
+      "bookable": "Patients can book you.",
+      "bookableAtFee": "Patients can book you at {{fee}}.",
+      "verifiedSummary": "{{verified}} {{bookable}}",
+      "unverified": "Your hospital or an Arogya Mitra admin verifies your registration.",
+      "note": "Note: {{note}}"
+    },
+    "couldNotSave": "Could not save",
+    "practiceCard": "Practice",
+    "fields": {
+      "specialization": "Specialization *",
+      "specializationPlaceholder": "e.g. Cardiology",
+      "qualification": "Qualification *",
+      "qualificationPlaceholder": "e.g. MBBS, MD (Medicine)",
+      "licenseNumber": "Medical registration number *",
+      "licenseNumberHint": "As issued by the NMC or your State Medical Council.",
+      "hprId": "HPR ID (optional)",
+      "hprIdHint": "Your ABDM Healthcare Professionals Registry ID.",
+      "experience": "Experience (years)",
+      "bio": "About you",
+      "bioHint_one": "Shown to patients. {{count}} character left.",
+      "bioHint_other": "Shown to patients. {{count}} characters left.",
+      "fee": "Consultation fee (₹)",
+      "slotLength": "Slot length",
+      "slotLengthHint": "How long each bookable appointment is.",
+      "minutes_one": "{{count}} minute",
+      "minutes_other": "{{count}} minutes",
+      "timeZone": "Time zone of your hours",
+      "clinicName": "Clinic name",
+      "street": "Street",
+      "city": "City",
+      "state": "State",
+      "pinCode": "PIN code"
+    },
+    "reverifyWarning": "Changing your registration number or hospital sends your profile back for verification. You won't receive bookings or be able to prescribe until it's approved.",
+    "consultationCard": "Consultation",
+    "offerVideo": "Offer video consultations",
+    "offerVideoHint": "Patients can choose video when booking your slots. Teleconsultations follow the Telemedicine Practice Guidelines 2020 (consent, identity check, drug lists).",
+    "weeklyHours": "Weekly hours",
+    "clinicCard": "Clinic (optional)",
+    "created": "Profile created",
+    "allSaved": "All changes saved",
+    "discard": "Discard changes",
+    "reverify": {
+      "title": "Send profile for re-verification?",
+      "goBack": "Go back",
+      "confirm": "Save and re-verify",
+      "changedLicense": "You changed your registration number. Your verification will be reset to pending.",
+      "changedHospital": "You changed your hospital. Your verification will be reset to pending.",
+      "changedBoth": "You changed your registration number and hospital. Your verification will be reset to pending.",
+      "consequence": "Until it's approved again, patients can't book you and you can't write prescriptions. Existing appointments are not affected."
+    }
+  },
+  "summary": {
+    "title": "Before the consultation",
+    "subtitle": "Assembled from the parts of the record this patient shares with you. It is a summary of their records, not a diagnosis.",
+    "notShared": "Not shared with you",
+    "none": "Nothing recorded",
+    "conditions": "Known conditions",
+    "medicines": "Current medicines",
+    "adherence": "{{percent}}% of doses taken",
+    "overallAdherence": "Overall: {{percent}}% of doses taken in the last {{days}} days",
+    "vitals": "Vitals",
+    "labs": "Lab results outside the range",
+    "labsAllInRange": "No recent results outside the lab's range",
+    "changeSinceFirst": "{{change}} since first result",
+    "lastVisit": "Last visit",
+    "diagnosis": "Diagnosis: {{diagnosis}}"
+  }
+}

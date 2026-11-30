@@ -1,0 +1,586 @@
+{
+  "nav": {
+    "home": "Home",
+    "health": "My health",
+    "medicines": "Medicines",
+    "doctors": "Find a doctor",
+    "appointments": "Appointments",
+    "reports": "Reports",
+    "prescriptions": "Prescriptions",
+    "family": "Family",
+    "privacy": "Privacy & sharing",
+    "profile": "Profile",
+    "sos": "SOS"
+  },
+  "doctorFallback": "Doctor",
+  "profileRequired": {
+    "title": "Set up your health profile first",
+    "description": {
+      "appointments": "We need a few basic details before you can use appointments. It takes about a minute.",
+      "booking": "We need a few basic details before you can book an appointment. It takes about a minute.",
+      "prescriptions": "We need a few basic details before you can see your prescriptions. It takes about a minute.",
+      "reports": "We need a few basic details before you can use reports. It takes about a minute.",
+      "sharing": "We need a few basic details before you can use sharing controls. It takes about a minute.",
+      "health": "We need a few basic details before you can see your health trends. It takes about a minute.",
+      "medicines": "We need a few basic details before you can use medicine reminders. It takes about a minute.",
+      "generic": "We need a few basic details before you can use this. It takes about a minute."
+    },
+    "create": "Create my profile"
+  },
+  "dashboard": {
+    "greeting": {
+      "morning": "Good morning",
+      "morningName": "Good morning, {{name}}",
+      "afternoon": "Good afternoon",
+      "afternoonName": "Good afternoon, {{name}}",
+      "evening": "Good evening",
+      "eveningName": "Good evening, {{name}}"
+    },
+    "description": "Your health at a glance.",
+    "activeEmergency": {
+      "title": "You have an active emergency",
+      "body": "Status: {{status}}. Follow the ambulance and hospital updates live.",
+      "open": "Open tracking"
+    },
+    "onboarding": {
+      "title": "Welcome! Let's set up your health profile",
+      "body": "Add your date of birth, blood group, allergies and an emergency contact. Doctors and ambulance teams use this to care for you safely, and you need it to book appointments, upload reports or send an SOS with your details."
+    },
+    "quickActions": {
+      "label": "Quick actions",
+      "findDoctor": "Find a doctor",
+      "uploadReport": "Upload a report",
+      "myAppointments": "My appointments"
+    },
+    "upcoming": {
+      "title": "Upcoming appointments",
+      "empty": "No upcoming appointments"
+    },
+    "latestPrescription": {
+      "title": "Latest prescription",
+      "emptyTitle": "No prescriptions yet",
+      "emptyBody": "Prescriptions from your doctors will appear here."
+    },
+    "eyebrow": "Your health today"
+  },
+  "appointments": {
+    "title": "Appointments",
+    "description": "Your bookings with doctors.",
+    "bookNew": "Book new",
+    "tabsLabel": "Appointment list",
+    "tabs": {
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "cancelled": "Cancelled"
+    },
+    "empty": {
+      "upcoming": "No upcoming appointments",
+      "past": "No past appointments",
+      "cancelled": "No cancelled appointments"
+    },
+    "statusHelp": {
+      "PENDING": "Waiting for the doctor to confirm",
+      "CONFIRMED": "Confirmed by the doctor",
+      "REJECTED": "The doctor couldn't take this appointment"
+    },
+    "reason": "Reason: {{reason}}",
+    "doctorNote": "Doctor's note: {{note}}",
+    "youCancelled": "You cancelled: {{reason}}",
+    "cancelledReason": "Cancelled: {{reason}}",
+    "cancel": "Cancel",
+    "cancelDialog": {
+      "title": "Cancel appointment?",
+      "keep": "Keep appointment",
+      "confirm": "Cancel appointment",
+      "body": "Your appointment with {{doctor}} on <strong>{{date}}</strong> will be cancelled. The time will be released for other patients. This can't be undone.",
+      "reasonLabel": "Reason",
+      "reasonHint": "Shared with the doctor.",
+      "failed": "Couldn't cancel"
+    }
+  },
+  "booking": {
+    "title": "Book with {{doctor}}",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "chooseDate": "Choose a date",
+    "consultationType": "Consultation type",
+    "modes": {
+      "IN_PERSON": {
+        "label": "In person",
+        "hint": "Visit the clinic"
+      },
+      "VIDEO": {
+        "label": "Video",
+        "hint": "From your phone or computer"
+      }
+    },
+    "videoNote": "You can join from the Appointments page 15 minutes before the time. You'll be asked to consent to the video consultation before joining.",
+    "success": {
+      "title": "Appointment requested",
+      "body": "{{doctor}} at {{hospital}} on <strong>{{date}}</strong>. You'll get a notification when the doctor confirms.",
+      "bodyVideo": "Video consultation with {{doctor}} at {{hospital}} on <strong>{{date}}</strong>. You'll get a notification when the doctor confirms.",
+      "shared": "Your health records are shared with {{doctor}} for 30 days. You can stop this anytime in Privacy & sharing.",
+      "viewAppointments": "View my appointments"
+    },
+    "requestTime": "Request {{time}}",
+    "pickTime": "Pick a time",
+    "fee": "Fee {{fee}}",
+    "date": "Date",
+    "time": "Time",
+    "slotTaken": {
+      "title": "That time was just taken",
+      "body": "Someone else booked it a moment ago. We've refreshed the list, please pick another time."
+    },
+    "noSlots": {
+      "title": "No free times on this day",
+      "body": "Try another date."
+    },
+    "availableTimes": "Available times",
+    "localTime": "Times shown in your local time.",
+    "localTimeOtherZone": "Times shown in your local time (the clinic is in {{zone}}).",
+    "visitLength_one": "Each visit is about {{count}} minute.",
+    "visitLength_other": "Each visit is about {{count}} minutes.",
+    "reasonLabel": "Reason for visit",
+    "reasonPlaceholder": "e.g. Follow-up for blood pressure",
+    "reasonError": "Tell the doctor briefly why you'd like to see them",
+    "notesLabel": "Notes for the doctor (optional)",
+    "shareRecords": "Share my health records with {{doctor}} for this consultation (30 days, you can revoke anytime).",
+    "shareIncludes": "Includes your profile, reports, prescriptions and appointments.",
+    "failed": "Couldn't book this appointment"
+  },
+  "doctors": {
+    "title": "Find a doctor",
+    "description": "Verified doctors at verified hospitals. Book a time that suits you.",
+    "search": "Search",
+    "searchPlaceholder": "Doctor, specialty or hospital",
+    "specialization": "Specialization",
+    "any": "Any",
+    "city": "City",
+    "cityPlaceholder": "e.g. Hyderabad",
+    "empty": {
+      "title": "No doctors match your search",
+      "body": "Try a different name, specialization or city."
+    },
+    "found_one": "{{count}} doctor found",
+    "found_other": "{{count}} doctors found",
+    "pagesLabel": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{total}}",
+    "verifiedNote": "Only doctors verified by their hospital are listed.",
+    "experience_one": "{{count}} year experience",
+    "experience_other": "{{count}} years experience",
+    "consultationFee": "<strong>{{fee}}</strong> <muted>consultation</muted>",
+    "feeOnRequest": "Fee on request",
+    "book": "Book",
+    "bookAria": "Book an appointment with {{doctor}}",
+    "specializations": {
+      "General Medicine": "General Medicine",
+      "Cardiology": "Cardiology (heart)",
+      "Dermatology": "Dermatology (skin)",
+      "Endocrinology": "Endocrinology (diabetes, thyroid, hormones)",
+      "ENT": "ENT (ear, nose, throat)",
+      "Gastroenterology": "Gastroenterology (stomach, liver)",
+      "Gynaecology": "Gynaecology (women's health)",
+      "Neurology": "Neurology (brain, nerves)",
+      "Ophthalmology": "Ophthalmology (eyes)",
+      "Orthopaedics": "Orthopaedics (bones, joints)",
+      "Paediatrics": "Paediatrics (children)",
+      "Psychiatry": "Psychiatry (mental health)",
+      "Pulmonology": "Pulmonology (lungs)",
+      "Urology": "Urology (kidney, bladder)"
+    }
+  },
+  "reports": {
+    "title": "Medical reports",
+    "description": "Keep your test results and scans in one place. Only you, and doctors you choose, can see them.",
+    "uploadReport": "Upload report",
+    "empty": {
+      "title": "No reports yet",
+      "body": "Upload a blood test, scan or discharge summary to keep it handy.",
+      "action": "Upload your first report"
+    },
+    "sizeKb": "{{size}} KB",
+    "sizeMb": "{{size}} MB",
+    "errors": {
+      "chooseFile": "Choose a PDF, PNG or JPEG file",
+      "fileType": "Only PDF, PNG and JPEG files can be uploaded",
+      "tooBig": "This file is {{size}}. The limit is 10 MB.",
+      "type": "Choose the type of report",
+      "title": "Give the report a short title",
+      "date": "Enter the date on the report",
+      "futureDate": "The report date can't be in the future"
+    },
+    "upload": {
+      "title": "Upload a report",
+      "file": "File",
+      "fileHint": "PDF, PNG or JPEG, up to 10 MB.",
+      "type": "Report type",
+      "select": "Select",
+      "titleLabel": "Title",
+      "date": "Report date",
+      "description": "Description (optional)",
+      "notes": "Private notes (optional)",
+      "failed": "Upload failed"
+    },
+    "delete": {
+      "title": "Delete this report?",
+      "keep": "Keep it",
+      "confirm": "Delete permanently",
+      "body": "<strong>{{title}}</strong> ({{type}}, {{date}}) and its file will be removed for good. Doctors you've shared records with will no longer see it.",
+      "failed": "Couldn't delete",
+      "aria": "Delete {{title}}"
+    },
+    "from": "From {{hospital}}"
+  },
+  "analysis": {
+    "flag": {
+      "HIGH": "Above range",
+      "LOW": "Below range",
+      "WITHIN_RANGE": "In range",
+      "NOT_EVALUATED": "Not compared"
+    },
+    "results": {
+      "title": "Results: {{title}}",
+      "saveCorrections": "Save corrections",
+      "confirmMatch": "These match my report",
+      "warning": "These values were read automatically. Compare each one with your report and correct any mistakes before relying on them.",
+      "test": "Test",
+      "value": "Value",
+      "labRange": "Lab range",
+      "result": "Result",
+      "notMatched": "Couldn't be matched to your document",
+      "valueLabel": "{{name}} value",
+      "plainLanguage": "In plain language",
+      "disclaimer": "This is information to help you understand your report, not a diagnosis. Discuss your results with your doctor."
+    },
+    "outOfRange_one": "{{count}} outside range",
+    "outOfRange_other": "{{count}} outside range",
+    "allInRange": "All read values in range",
+    "viewResults": "View results",
+    "readAt": "Read {{date}}",
+    "tryAgain": "Try reading again",
+    "readWithAi": "Read values with AI",
+    "openPrivacy": "Open privacy settings"
+  },
+  "prescriptions": {
+    "title": "Prescriptions",
+    "description": "Medicines your doctors have prescribed. Always follow the dose on your prescription.",
+    "empty": {
+      "title": "No prescriptions yet",
+      "body": "When a doctor prescribes after your appointment, it will show up here."
+    },
+    "fallbackTitle": "Prescription",
+    "prescribedOn": "Prescribed on {{date}}",
+    "noMedicines": "No medicines on this prescription.",
+    "advice": "Doctor's advice",
+    "table": {
+      "caption": "Medicines",
+      "medicine": "Medicine",
+      "dose": "Dose",
+      "howOften": "How often",
+      "howLong": "For how long",
+      "instructions": "Instructions"
+    }
+  },
+  "profile": {
+    "titleCreate": "Create your health profile",
+    "titleEdit": "My health profile",
+    "description": "Keep this up to date. Doctors you share records with, and emergency teams, rely on it.",
+    "lastUpdated": "Last updated {{date}}",
+    "basic": {
+      "title": "Basic details",
+      "dob": "Date of birth",
+      "age_one": "{{count}} year old",
+      "age_other": "{{count}} years old",
+      "gender": "Gender",
+      "select": "Select",
+      "bloodGroup": "Blood group",
+      "notKnown": "Not known",
+      "height": "Height (cm)",
+      "weight": "Weight (kg)"
+    },
+    "emergency": {
+      "title": "Emergency contact",
+      "body": "Someone we and the hospital can call if you can't speak for yourself.",
+      "name": "Name",
+      "relationship": "Relationship",
+      "relationshipPlaceholder": "e.g. Spouse, Son",
+      "phone": "Phone"
+    },
+    "allergies": {
+      "title": "Allergies",
+      "add": "Add an allergy",
+      "hint": "Medicines, foods or anything else. Press Enter to add.",
+      "none": "No allergies added.",
+      "remove": "Remove {{item}}"
+    },
+    "conditions": {
+      "title": "Medical conditions",
+      "none": "No conditions added.",
+      "legend": "Condition {{number}}",
+      "condition": "Condition",
+      "placeholder": "e.g. Type 2 diabetes",
+      "diagnosedOn": "Diagnosed on",
+      "notes": "Notes",
+      "remove": "Remove {{item}}",
+      "removeUnnamed": "Remove condition",
+      "add": "Add a condition"
+    },
+    "address": {
+      "title": "Address",
+      "street": "Street address",
+      "city": "City",
+      "state": "State",
+      "pin": "PIN code",
+      "country": "Country"
+    },
+    "errors": {
+      "dobFuture": "Date of birth cannot be in the future",
+      "height": "Enter your height in centimetres",
+      "weight": "Enter your weight in kilograms",
+      "phone": "Enter a valid phone number",
+      "pin": "PIN code should be 6 digits"
+    },
+    "saveFailed": "Couldn't save your profile",
+    "fixFields": "Please fix the highlighted fields",
+    "saved": "Profile saved",
+    "create": "Create profile"
+  },
+  "abha": {
+    "title": "ABHA (Health ID)",
+    "intro": "Your Ayushman Bharat Health Account (ABHA) lets hospitals and apps across India share your records with your consent.",
+    "verified": "Verified",
+    "unverified": "Unverified",
+    "linked": {
+      "ABDM_OTP_AADHAAR": "Linked {{date}}, verified with an Aadhaar OTP.",
+      "ABDM_OTP_MOBILE": "Linked {{date}}, verified with a mobile OTP.",
+      "default": "Linked {{date}}, verified with ABDM."
+    },
+    "unverifiedNote": "Entered by you and not checked with ABDM. Not shared or exported until verified.",
+    "comingSoon": {
+      "title": "OTP verification coming soon",
+      "body": "Linking directly with ABDM isn't switched on yet. You can enter your ABHA now; it will be marked unverified."
+    },
+    "removeFailed": "Couldn't remove",
+    "verifyOtp": "Verify with OTP",
+    "enterManually": "Enter manually (unverified)",
+    "unlink": "Unlink",
+    "numberLabel": "ABHA number",
+    "addressLabel": "ABHA address",
+    "addressPlaceholder": "yourname@abdm",
+    "otp": {
+      "title": "Verify your ABHA with OTP",
+      "iHave": "I have my",
+      "hasNumber": "ABHA number (14 digits)",
+      "hasAddress": "ABHA address (name@abdm)",
+      "sendTo": "Send the OTP to",
+      "aadhaarMobile": "Mobile linked to my Aadhaar",
+      "abhaMobile": "Mobile registered with my ABHA",
+      "sendFailed": "Couldn't send the OTP",
+      "send": "Send OTP",
+      "sent": "OTP sent",
+      "enter": "Enter the 6-digit OTP",
+      "verifyFailed": "Couldn't verify",
+      "verify": "Verify",
+      "checkDetails": "Check that these are your details from ABDM before linking.",
+      "name": "Name",
+      "dob": "Date of birth",
+      "compareLabel": "Comparison with your profile",
+      "match": {
+        "name": "Name",
+        "dateOfBirth": "Date of birth",
+        "gender": "Gender",
+        "matches": "Matches",
+        "different": "Different",
+        "missing": "Not in your profile"
+      },
+      "cannotLink": {
+        "title": "This ABHA can't be linked",
+        "body": "The date of birth or gender doesn't match your profile. If your profile is wrong, correct it and try again. Otherwise, this may not be your ABHA."
+      },
+      "nameDifferent": "The name is spelled differently, but this is me.",
+      "isMine": "This is my ABHA. Link it to my Arogya Mitra account.",
+      "linkFailed": "Couldn't link",
+      "link": "Link ABHA"
+    },
+    "manual": {
+      "title": "Enter your ABHA",
+      "save": "Save as unverified",
+      "warningTitle": "This will be marked unverified",
+      "warningBody": "We can't check a typed ABHA. It is shown to you only, and is not shared with doctors or included in exports until you verify it with an OTP.",
+      "addressOptional": "ABHA address (optional)",
+      "saveFailed": "Couldn't save"
+    }
+  },
+  "privacy": {
+    "title": "Privacy & sharing",
+    "description": "Your health records belong to you. Doctors can only see them when you say so.",
+    "how": {
+      "title": "How sharing works",
+      "body": "You choose which doctor, what they can see, and for how long. Access ends on its own when the time is up, and you can stop it earlier with one tap. Every view is logged below so you always know who looked at what."
+    },
+    "scopes": {
+      "PROFILE": {
+        "label": "Health profile",
+        "help": "Age, blood group, allergies, conditions, emergency contact"
+      },
+      "REPORTS": {
+        "label": "Medical reports",
+        "help": "Test results and scans you've uploaded"
+      },
+      "PRESCRIPTIONS": {
+        "label": "Prescriptions",
+        "help": "Medicines prescribed to you"
+      },
+      "APPOINTMENTS": {
+        "label": "Appointments",
+        "help": "Your visit history"
+      },
+      "VITALS": {
+        "label": "Vitals",
+        "help": "Readings such as blood pressure and sugar"
+      }
+    },
+    "durations": {
+      "7": "1 week",
+      "30": "30 days",
+      "90": "3 months",
+      "365": "1 year"
+    },
+    "tabs": {
+      "label": "Sharing status",
+      "ACTIVE": "Active",
+      "EXPIRED": "Expired",
+      "REVOKED": "Stopped"
+    },
+    "revoke": {
+      "title": "Stop sharing?",
+      "keep": "Keep sharing",
+      "confirm": "Stop sharing now",
+      "body": "{{doctor}} will immediately lose access to your records. Anything they have already seen stays in their notes. You can share again anytime.",
+      "failed": "Couldn't stop sharing"
+    },
+    "picker": {
+      "change": "Change",
+      "find": "Find the doctor",
+      "placeholder": "Name, specialty or hospital",
+      "none": "No doctors match.",
+      "listLabel": "Matching doctors",
+      "select": "Select"
+    },
+    "share": {
+      "title": "Share records with a doctor",
+      "submit": "Share",
+      "what": "What can they see?",
+      "howLong": "For how long?",
+      "autoEnd": "Access ends automatically. You can stop it earlier at any time.",
+      "purpose": "Purpose (optional)",
+      "purposePlaceholder": "e.g. Second opinion on my knee scan",
+      "failed": "Couldn't share",
+      "errors": {
+        "doctor": "Choose a doctor",
+        "scopes": "Choose at least one thing to share"
+      }
+    },
+    "grant": {
+      "until": "Until {{date}} ({{relative}})",
+      "ended": "Ended {{date}}",
+      "stopped": "You stopped this on {{date}}",
+      "viaAppointment": "Shared when booking an appointment",
+      "sharedOn": "Shared on {{date}}",
+      "purpose": "Purpose: {{purpose}}",
+      "stop": "Stop sharing"
+    },
+    "grants": {
+      "title": "Who can see your records",
+      "shareWithDoctor": "Share with a doctor",
+      "empty": {
+        "ACTIVE": "You're not sharing with anyone",
+        "ACTIVEBody": "Your records are private to you.",
+        "EXPIRED": "No expired shares",
+        "REVOKED": "No stopped shares"
+      }
+    },
+    "log": {
+      "title": "Access history",
+      "intro": "Every time a doctor opens your records, it's recorded here.",
+      "empty": "No one has viewed your records yet",
+      "action": {
+        "VIEW_RECORD": "<strong>{{name}}</strong> viewed your health record",
+        "DOWNLOAD_REPORT": "<strong>{{name}}</strong> opened one of your reports",
+        "VIEW": "<strong>{{name}}</strong> viewed your records",
+        "EXPORT_FHIR": "<strong>{{name}}</strong> downloaded your records (FHIR export)",
+        "VIEW_ADHERENCE": "<strong>{{name}}</strong> viewed your medicine adherence",
+        "VIEW_SUMMARY": "<strong>{{name}}</strong> viewed a summary of your shared records before a consultation",
+        "CAREGIVER_VIEW_SUMMARY": "<strong>{{name}}</strong> (caregiver) checked your health summary",
+        "CAREGIVER_VIEW_VITALS": "<strong>{{name}}</strong> (caregiver) viewed your vitals",
+        "CAREGIVER_VIEW_ALERTS": "<strong>{{name}}</strong> (caregiver) viewed your health alerts",
+        "CAREGIVER_VIEW_MEDICATIONS": "<strong>{{name}}</strong> (caregiver) viewed your medicines",
+        "CAREGIVER_VIEW_APPOINTMENTS": "<strong>{{name}}</strong> (caregiver) viewed your appointments",
+        "CAREGIVER_VIEW_EMERGENCIES": "<strong>{{name}}</strong> (caregiver) viewed your SOS history",
+        "other": "<strong>{{name}}</strong> accessed your records ({{action}})"
+      }
+    }
+  },
+  "aiConsent": {
+    "title": "AI report reading",
+    "intro": "Arogya Mitra can read the values in reports you upload and explain them in plain language, using Google's Gemini AI. It is off until you turn it on.",
+    "text": {
+      "title": "Read my text-based PDF reports",
+      "help": "Your name, phone, email and ID numbers are removed before anything is sent."
+    },
+    "images": {
+      "title": "Also read scans and photos",
+      "help": "Images are sent as they are, so personal details printed on them can't be removed."
+    },
+    "lastChanged": "Last changed {{date}}"
+  },
+  "fhir": {
+    "title": "Download my records (FHIR)",
+    "intro": "Get a copy of your records in FHIR R4, the format India's national health system (ABDM) uses. You can keep it or give it to another hospital or app. The file contains your health information, so store it safely.",
+    "include": "What to include",
+    "types": {
+      "all": "Everything",
+      "prescriptions": "Prescriptions",
+      "reports": "Lab and scan reports",
+      "consultations": "Consultations",
+      "wellness": "Vitals (last 30 days)"
+    },
+    "failed": "Couldn't download your records",
+    "started": "Download started"
+  },
+  "dataRights": {
+    "title": "Your data",
+    "download": {
+      "title": "Download my data",
+      "body": "A copy of everything we hold about you: profile, appointments, prescriptions, reports and their readings, vitals, sharing and access history, as a JSON file.",
+      "last": "Last downloaded {{date}}"
+    },
+    "scheduled": {
+      "title": "Your account is scheduled for deletion",
+      "body": "It will be deleted after {{date}}. Until then everything works as normal, and you can change your mind.",
+      "cancel": "Cancel deletion"
+    },
+    "delete": {
+      "title": "Delete my account",
+      "body": "Permanently erase your account and health data after a 7-day waiting period."
+    },
+    "dialog": {
+      "title": "Delete your account?",
+      "keep": "Keep my account",
+      "confirm": "Delete my account",
+      "intro": "This can't be undone once it happens. When your account is deleted:",
+      "erased": "Your profile, uploaded reports and files, vitals, notifications and sharing permissions are permanently erased.",
+      "signedOut": "You're signed out everywhere and can no longer sign in.",
+      "retained": "Consultation and prescription records your doctors and hospitals must keep by law stay with them, without your name or contact details.",
+      "waitingTitle": "7-day waiting period",
+      "waitingBody": "Nothing is deleted for 7 days, and you can cancel any time before then. Download your data first if you want a copy.",
+      "reason": "Why are you leaving? (optional)",
+      "typeToConfirm": "Type \"DELETE\" to confirm"
+    }
+  },
+  "consultation": {
+    "title": "Video consultation"
+  }
+}

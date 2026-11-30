@@ -1,0 +1,95 @@
+# Full stack on one machine: docker compose up --build
+# Secrets come from a .env file next to this one (see .env.example).
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 10
+
+  ai-service:
+    build: ./ai-service
+    restart: unless-stopped
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?set AI_SERVICE_TOKEN in .env}
+    # Internal only: not published to the host.
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mongo:27017/arogya_mitra
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars) in .env}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?set FIELD_ENCRYPTION_KEY (32 bytes, base64) in .env}
+      FIELD_ENCRYPTION_KEY_ID: ${FIELD_ENCRYPTION_KEY_ID:-v1}
+      FIELD_ENCRYPTION_OLD_KEYS: ${FIELD_ENCRYPTION_OLD_KEYS:-}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+      APP_URL: ${APP_URL:-}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
+      EMAIL_API_KEY: ${EMAIL_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # Plain-HTTP local stack: cookies can't be Secure. Set true behind TLS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:-}
+      # SOS escalation and SMS to emergency contacts
+      EMERGENCY_OFFER_TIMEOUT_SECONDS: ${EMERGENCY_OFFER_TIMEOUT_SECONDS:-60}
+      EMERGENCY_SEARCH_RADII_KM: ${EMERGENCY_SEARCH_RADII_KM:-10,25,50}
+      SMS_PROVIDER: ${SMS_PROVIDER:-console}
+      MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+      MSG91_TEMPLATE_ID: ${MSG91_TEMPLATE_ID:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM: ${TWILIO_FROM:-}
+      TWILIO_MESSAGING_SERVICE_SID: ${TWILIO_MESSAGING_SERVICE_SID:-}
+      # Mobile push (Expo) and ABDM
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      ABDM_ENV: ${ABDM_ENV:-}
+      ABDM_CLIENT_ID: ${ABDM_CLIENT_ID:-}
+      ABDM_CLIENT_SECRET: ${ABDM_CLIENT_SECRET:-}
+      FHIR_ID_SECRET: ${FHIR_ID_SECRET:?set FHIR_ID_SECRET in .env (never change it once set)}
+      # Cloud wearable accounts (D18): each provider is off until set
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-}
+      WITHINGS_CLIENT_ID: ${WITHINGS_CLIENT_ID:-}
+      WITHINGS_CLIENT_SECRET: ${WITHINGS_CLIENT_SECRET:-}
+      WITHINGS_REDIRECT_URI: ${WITHINGS_REDIRECT_URI:-}
+      TERRA_DEV_ID: ${TERRA_DEV_ID:-}
+      TERRA_API_KEY: ${TERRA_API_KEY:-}
+      TERRA_WEBHOOK_SECRET: ${TERRA_WEBHOOK_SECRET:-}
+    volumes:
+      - uploads:/app/uploads
+    ports:
+      - "${API_PORT:-5000}:5000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:5000}
+        # Link to the mobile app shown on My health (hidden when empty)
+        VITE_APP_DOWNLOAD_URL: ${APP_DOWNLOAD_URL:-}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      # Allowed in the web app's CSP connect-src (plus its ws:// form).
+      API_ORIGIN: ${PUBLIC_API_URL:-http://localhost:5000}
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  mongo-data:
+  uploads:

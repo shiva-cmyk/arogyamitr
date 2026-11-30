@@ -1,0 +1,117 @@
+{
+  "modeVideo": "Video",
+  "joinVideoCall": "Join video call",
+  "opensAt": "Opens {{time}}",
+  "doctorFallback": "Doctor",
+  "patientFallback": "Patient",
+  "backToAppointments": "Back to appointments",
+  "notForEmergencies": "Not for emergencies. In an emergency, call 108 or 112.",
+  "messages": {
+    "title": "Messages",
+    "withName": "Messages with {{name}}",
+    "emptyTitle": "No messages yet",
+    "emptyDescription": "Questions for {{name}} about this appointment go here.",
+    "you": "You",
+    "senderPrefix": "{{sender}}:",
+    "meta": "{{sender}} · {{date}}",
+    "inputLabel": "Message to {{name}}",
+    "placeholder": "Message {{name}}…",
+    "hint": "{{used}}/{{max}} · Saved to your medical record, can't be edited",
+    "closed": "Messaging is closed for this appointment.",
+    "openUntil": "Open until {{date}}."
+  },
+  "media": {
+    "title": "Camera or microphone unavailable",
+    "blocked": "Camera and microphone access is blocked. Allow access in your browser's site settings (the camera icon in the address bar), then try again.",
+    "notFound": "No camera or microphone was found. Connect one and try again.",
+    "inUse": "Your camera or microphone is being used by another app. Close it and try again.",
+    "notSupported": "This browser can't make video calls. Try a recent version of Chrome, Edge, Firefox or Safari.",
+    "generic": "We couldn't start your camera and microphone. Try again, or use a different browser.",
+    "tryAgain": "Try again",
+    "joinWithout": "Join without camera or microphone"
+  },
+  "status": {
+    "idle": "Not connected",
+    "joining": "Joining the consultation…",
+    "waiting": "Waiting for the other person to join",
+    "connecting": "Connecting video…",
+    "connected": "Connected",
+    "reconnecting": "Connection interrupted. Reconnecting…",
+    "failed": "Connection failed",
+    "ended": "The consultation has been completed",
+    "replaced": "You joined this call from another tab or device",
+    "left": "You left the call",
+    "error": "Couldn't join the consultation"
+  },
+  "callErrors": {
+    "noAnswer": "The server didn't answer. Check your connection and try again.",
+    "lostServer": "Lost contact with the server.",
+    "restartFailed": "We couldn't re-establish the video connection.",
+    "noRelay": "We couldn't connect directly, and no relay server is configured. Some office, hospital and mobile networks block direct video calls."
+  },
+  "controls": {
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "stopCamera": "Stop camera",
+    "startCamera": "Start camera"
+  },
+  "relayWarning": {
+    "title": "Video may not connect on some networks",
+    "body": "No relay (TURN) server is set up, so the call needs a direct connection. Office, hospital and some mobile networks block this. If the call doesn't connect, try another network (for example, your phone's mobile data) or use Messages."
+  },
+  "consent": {
+    "label": "I consent to a video consultation with {{name}}.",
+    "labelNoName": "I consent to a video consultation with the doctor.",
+    "details": "The doctor may ask you to visit in person if needed. The consultation is recorded in your medical record (no audio or video is stored).",
+    "detailsRecorded": "The doctor may ask you to visit in person if needed. The consultation is recorded in your medical record (no audio or video is stored). Consent recorded {{date}}.",
+    "tickToJoin": "Tick the consent box to join."
+  },
+  "preCall": {
+    "previewLabel": "Your camera preview",
+    "askingMedia": "Asking for your camera and microphone…",
+    "cameraOff": "Camera is off",
+    "readyTitle": "Ready to join?",
+    "summary": "{{name}} · {{date}}",
+    "doctorIdentityNote": "Once the patient joins, confirm their identity on camera before starting the consultation."
+  },
+  "doctorPanel": {
+    "title": "Consultation",
+    "identityConfirmed": "I have confirmed the patient's identity",
+    "identityConfirmedAt": "Confirmed {{time}}.",
+    "identityHowTo": "Check their name, age and a photo ID on camera.",
+    "identityAfterJoin": "Available once the patient joins.",
+    "notesLabel": "Consultation notes",
+    "notesHint": "Private to you. Saved with the consultation record.",
+    "saveNotes": "Save notes",
+    "complete": "Complete consultation",
+    "confirmBeforeComplete": "Confirm the patient's identity before completing."
+  },
+  "completed": {
+    "title": "Consultation completed",
+    "doctorBody": "Write the prescription now while the consultation is fresh.",
+    "writePrescription": "Write prescription",
+    "patientBody": "{{name}} has completed the consultation. If a prescription is issued, it appears under Prescriptions. You can still send messages for 7 days.",
+    "patientBodyNoName": "Your doctor has completed the consultation. If a prescription is issued, it appears under Prescriptions. You can still send messages for 7 days.",
+    "prescriptions": "Prescriptions"
+  },
+  "call": {
+    "waitingFor": "Waiting for {{name}} to join",
+    "videoOf": "Video of {{name}}",
+    "notJoinedYet": "{{name}} hasn't joined yet",
+    "connectedNoMedia": "Connected. {{name}}'s camera and microphone are off.",
+    "connectingTo": "Connecting to {{name}}…",
+    "yourCamera": "Your camera",
+    "useThisTab": "Use this tab",
+    "rejoin": "Rejoin",
+    "reconnect": "Reconnect",
+    "leave": "Leave call"
+  },
+  "patientNotice": {
+    "title": "Teleconsultation",
+    "body": "Video goes directly between you and {{name}}; it is not recorded. Not for emergencies: call 108 or 112."
+  },
+  "closed": {
+    "opensAt": "The room opens at {{time}} ({{relative}}). This page updates automatically.",
+    "appointmentTime": "Appointment time: {{date}}."
+  }
+}

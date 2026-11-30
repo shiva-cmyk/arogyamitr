@@ -1,0 +1,81 @@
+{
+  "app": {
+    "name": "आरोग्य मित्र"
+  },
+  "actions": {
+    "tryAgain": "फिर से कोशिश करें",
+    "open": "खोलें",
+    "cancel": "रद्द करें"
+  },
+  "state": {
+    "loading": "लोड हो रहा है…",
+    "checking": "देख रहे हैं…"
+  },
+  "nav": {
+    "home": "होम",
+    "vitals": "स्वास्थ्य माप",
+    "sos": "SOS",
+    "sosLabel": "इमरजेंसी SOS",
+    "inbox": "सूचनाएँ",
+    "inboxLabel": "सूचनाएँ",
+    "settings": "सेटिंग",
+    "appointments": "अपॉइंटमेंट",
+    "prescriptions": "पर्चे (दवा की पर्ची)"
+  },
+  "language": {
+    "label": "भाषा",
+    "choose": "अपनी भाषा चुनें",
+    "saveFailed": "आपकी भाषा आपके खाते में सेव नहीं हो सकी। यह इस फ़ोन पर चलेगी, और अगली बार साइन इन करने पर हम फिर से कोशिश करेंगे।"
+  },
+  "errors": {
+    "loadFailedTitle": "यह लोड नहीं हो सका",
+    "network": "सर्वर से जुड़ नहीं पा रहे। अपना इंटरनेट देखें और फिर से कोशिश करें।",
+    "sessionExpired": "आपका सत्र खत्म हो गया है। कृपया फिर से साइन इन करें।",
+    "requestFailed": "अनुरोध पूरा नहीं हुआ ({{status}})",
+    "unknown": "कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।"
+  },
+  "time": {
+    "never": "कभी नहीं",
+    "justNow": "अभी-अभी",
+    "minutesAgo_one": "{{count}} मिनट पहले",
+    "minutesAgo_other": "{{count}} मिनट पहले",
+    "hoursAgo_one": "{{count}} घंटा पहले",
+    "hoursAgo_other": "{{count}} घंटे पहले"
+  },
+  "units": {
+    "steps_one": "{{value}} कदम",
+    "steps_other": "{{value}} कदम",
+    "hoursMinutes": "{{hours}} घंटे {{minutes}} मिनट",
+    "valueUnit": "{{value}} {{unit}}",
+    "bloodPressure": "{{systolic}}/{{diastolic}} {{unit}}"
+  },
+  "doctor": {
+    "name": "डॉ. {{name}}",
+    "fallback": "डॉक्टर"
+  },
+  "vital": {
+    "HEART_RATE": "धड़कन (हार्ट रेट)",
+    "RESTING_HEART_RATE": "आराम के समय धड़कन",
+    "SPO2": "खून में ऑक्सीजन (SpO₂)",
+    "BLOOD_PRESSURE": "रक्तचाप (BP)",
+    "TEMPERATURE": "बुखार / तापमान",
+    "RESPIRATORY_RATE": "साँस की गति",
+    "HRV": "धड़कन में उतार-चढ़ाव (HRV)",
+    "STEPS": "कदम",
+    "SLEEP": "नींद",
+    "WEIGHT": "वज़न",
+    "BLOOD_GLUCOSE": "खून में शुगर (ग्लूकोज़)"
+  },
+  "status": {
+    "PENDING": "बाकी है",
+    "CONFIRMED": "पक्का",
+    "COMPLETED": "पूरा हुआ",
+    "CANCELLED": "रद्द",
+    "REJECTED": "अस्वीकार",
+    "ACTIVE": "चालू",
+    "EXPIRED": "समय खत्म"
+  },
+  "disclaimer": {
+    "medical": "स्मार्टवॉच और घर के उपकरणों की रीडिंग से आपके डॉक्टर को समय के साथ बदलाव दिखता है। ये रोग की पहचान (डायग्नोसिस) नहीं हैं। अगर तबीयत ठीक न लगे, तो 108 / 112 पर कॉल करें या SOS दबाएँ।"
+  }
+}

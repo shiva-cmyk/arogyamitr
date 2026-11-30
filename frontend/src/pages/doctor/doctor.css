@@ -1,0 +1,160 @@
+/* Doctor area: only what the shared utilities in index.css don't cover. */
+
+.dr-appt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dr-appt:last-child { border-bottom: 0; }
+
+.dr-appt-main {
+  display: flex;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.dr-appt-time {
+  flex: 0 0 76px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dr-appt-time small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-subtle);
+}
+
+.dr-appt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.dr-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.dr-stats {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.dr-stat-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-lg);
+}
+
+.dr-stat-link:hover .card { border-color: var(--brand-600); }
+
+.dr-med {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  background: var(--surface);
+}
+
+.dr-med-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.dr-dl {
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.dr-dl dt { color: var(--text-muted); }
+.dr-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+.dr-allergies {
+  border: 2px solid var(--danger-600);
+  background: var(--danger-50);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+}
+
+.dr-allergies .badge {
+  background: var(--danger-600);
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+:root[data-theme="dark"] .dr-allergies .badge { color: #0b1120; }
+
+.dr-day {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dr-day:last-child { border-bottom: 0; }
+
+.dr-window {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.dr-window .input { width: 130px; }
+
+.dr-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  cursor: pointer;
+}
+
+.dr-option:hover { background: var(--surface-muted); }
+.dr-option[aria-pressed="true"] { border-color: var(--brand-600); background: var(--brand-50); }
+
+.dr-rx-preview {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+  background: var(--surface);
+}
+
+.dr-rx-preview table { width: 100%; }
+
+@media (max-width: 560px) {
+  .dr-day { grid-template-columns: 1fr; gap: var(--space-2); }
+  .dr-appt-time { flex-basis: 64px; font-size: 0.92rem; }
+  .dr-dl { grid-template-columns: 1fr; gap: 2px; }
+  .dr-dl dd { margin-bottom: var(--space-2); }
+}
+
+/* Lets a horizontally scrolling child (the tab strip) shrink inside the
+   shell's `1fr` grid column instead of widening the page on phones. */
+.dr-shrink {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}

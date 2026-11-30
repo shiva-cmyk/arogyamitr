@@ -1,0 +1,5 @@
+new_argoya_mitra
+tests
+.env
+**/__pycache__
+*.pyc

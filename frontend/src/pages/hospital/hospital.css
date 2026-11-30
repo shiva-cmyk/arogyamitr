@@ -1,0 +1,187 @@
+/* Hospital area: emergency console styles. Uses the global tokens only. */
+
+.console-grid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+/* Long action labels wrap on phones instead of widening the page. */
+.console-grid .btn { white-space: normal; text-align: center; }
+
+@media (min-width: 1100px) {
+  .console-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+.console-column-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 1.1rem;
+}
+
+.count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  font-weight: 700;
+}
+
+.count-pill-danger { background: var(--danger-600); color: #fff; }
+
+.sos-card {
+  border: 2px solid var(--danger-600);
+  border-left-width: 8px;
+}
+
+.active-card { border-left: 8px solid var(--info-600); }
+
+.sos-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--danger-600);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+  animation: sos-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes sos-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(220 38 38 / 60%); }
+  50% { box-shadow: 0 0 0 10px rgb(220 38 38 / 0%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sos-banner { animation: none; }
+}
+
+:root[data-theme="dark"] .sos-banner, :root[data-theme="dark"] .count-pill-danger { color: #0b1120; }
+
+.elapsed {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.elapsed-warning { color: var(--warning-600); }
+.elapsed-danger { color: var(--danger-600); }
+
+.allergy-box {
+  border: 2px solid var(--danger-600);
+  background: var(--danger-50);
+  color: var(--danger-700);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  font-weight: 700;
+}
+
+.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.fact-grid dt { font-size: 0.78rem; color: var(--text-subtle); text-transform: uppercase; letter-spacing: 0.04em; }
+.fact-grid dd { margin: 0; font-weight: 600; }
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  border: 1px solid var(--border);
+  color: var(--text-subtle);
+}
+
+.step-done { color: var(--success-600); border-color: var(--success-600); }
+.step-current { background: var(--info-600); border-color: var(--info-600); color: #fff; font-weight: 700; }
+
+:root[data-theme="dark"] .step-current { color: #0b1120; }
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.choice:has(input:checked) { border-color: var(--brand-600); background: var(--brand-50); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-600);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.chip button {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 50%;
+}
+
+.switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.switch-row input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; }
+
+/* The app shell's grid column can grow to fit wide content (e.g. tables)
+   on phones. Page roots opt out of that so .table-wrap scrolls instead. */
+.hospital-page { contain: inline-size; min-width: 0; }
+
+/* Keeps absolutely positioned .visually-hidden labels inside the scroller. */
+.hospital-page .table-wrap { position: relative; }
+
+/* Time left to answer an SOS before it escalates. */
+.offer-countdown {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--warning-50);
+  color: var(--warning-600);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.offer-countdown .mono { font-size: 1.3rem; }
+.offer-countdown-urgent, .offer-countdown-over { background: var(--danger-50); color: var(--danger-700); }

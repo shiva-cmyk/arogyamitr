@@ -1,0 +1,18 @@
+#!/bin/sh
+# Sourced by the nginx image's entrypoint before templates are rendered by
+# 20-envsubst-on-templates.sh (hence the "19-" prefix). Derives the CSP
+# origins from API_ORIGIN (default: the API URL the bundle was built with),
+# e.g. https://api.example.in -> wss://api.example.in.
+
+API_ORIGIN="${API_ORIGIN:-$DEFAULT_API_ORIGIN}"
+# Keep scheme://host[:port] only.
+API_ORIGIN="$(printf '%s' "$API_ORIGIN" | sed -E 's#^(https?://[^/]+).*$#\1#')"
+
+case "$API_ORIGIN" in
+    https://*) API_WS_ORIGIN="wss://${API_ORIGIN#https://}" ;;
+    http://*) API_WS_ORIGIN="ws://${API_ORIGIN#http://}" ;;
+    *) echo "19-csp-origins: API_ORIGIN must start with http:// or https:// (got '$API_ORIGIN')" >&2; exit 1 ;;
+esac
+
+export API_ORIGIN API_WS_ORIGIN
+echo "19-csp-origins: CSP connect-src allows $API_ORIGIN and $API_WS_ORIGIN"
