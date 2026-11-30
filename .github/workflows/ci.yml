@@ -62,3 +62,6 @@ jobs:
         env:
           JWT_SECRET: ci-only-secret-0123456789abcdef0123456789
           AI_SERVICE_TOKEN: ci-only-token
+          # Throwaway values: compose only interpolates them to build images.
+          FIELD_ENCRYPTION_KEY: Y2ktb25seS1rZXktbm90LWZvci1hbnktcmVhbC11c2U=
+          FHIR_ID_SECRET: ci-only-fhir-id-secret
