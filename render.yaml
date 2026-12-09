@@ -36,14 +36,16 @@ services:
     region: singapore
     rootDir: backend
     buildCommand: npm ci --omit=dev
-    # Render has no variable interpolation, and fromService gives a bare
-    # hostname, so the three cross-service URLs are assembled here.
+    # Render has no variable interpolation, and `property: host` gives only
+    # the subdomain label (e.g. "arogya-mitra-ai-98wn"), not the full
+    # hostname, so ".onrender.com" is appended here. A service on a custom
+    # domain would need this changed.
     # PUBLIC_API_URL comes from Render's own RENDER_EXTERNAL_URL, which
     # already includes https://.
     # `export` matters: a plain assignment makes a shell variable, which
     # the exec'd node process would never see.
     startCommand: >-
-      sh -c 'export AI_SERVICE_URL="https://$AI_HOST";
+      sh -c 'export AI_SERVICE_URL="https://$AI_HOST.onrender.com";
       export PUBLIC_API_URL="$RENDER_EXTERNAL_URL";
       exec node src/server.js'
     healthCheckPath: /api/health
@@ -133,7 +135,7 @@ services:
     rootDir: frontend
     # The API's URL is compiled into the bundle, so it is built from the
     # API service's hostname here rather than read at runtime.
-    buildCommand: npm ci && VITE_API_URL="https://$API_HOST" npm run build
+    buildCommand: npm ci && VITE_API_URL="https://$API_HOST.onrender.com" npm run build
     staticPublishPath: dist
     autoDeployTrigger: commit
     envVars:
