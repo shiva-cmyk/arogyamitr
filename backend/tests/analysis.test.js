@@ -190,6 +190,27 @@ describe("AI report analysis", () => {
         assert.equal(result.confirmedByPatient, true);
     });
 
+    it("rejects correction indexes that are not plain array positions", async () => {
+        const patient = await createPatient();
+        await consentToAi(patient);
+        const report = await uploadReport(patient);
+        await analyze(patient, report);
+        await waitForAnalysis(patient, report);
+
+        // "__proto__" and friends must never reach the prototype chain.
+        for (const index of ["__proto__", "constructor", "length", "0", 1.5, -1, 99, null]) {
+            const res = await request(app)
+                .put(`/api/reports/${report._id}/lab-results/confirm`)
+                .set(auth(patient.token))
+                .send({ corrections: [{ index, value: 42 }] });
+
+            assert.equal(res.status, 400, `index ${JSON.stringify(index)} should be rejected`);
+        }
+
+        assert.equal([].value, undefined, "Array.prototype must not be polluted");
+        assert.equal({}.value, undefined, "Object.prototype must not be polluted");
+    });
+
     it("builds trends across reports and shares them with consented doctors", async () => {
         const patient = await createPatient();
         const doctor = await createDoctor(await createHospital());

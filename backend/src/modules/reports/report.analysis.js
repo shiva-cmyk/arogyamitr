@@ -226,7 +226,12 @@ const confirmLabResults = async (patientUserId, reportId, corrections = []) => {
     const results = report.analysis.labResults;
 
     for (const correction of corrections) {
-        const item = results[correction?.index];
+        // The index must be a plain array position: anything else (notably
+        // "__proto__" or a method name) would reach the prototype chain and
+        // let a patient write onto objects outside this report.
+        const index = correction?.index;
+        const validIndex = Number.isInteger(index) && index >= 0 && index < results.length;
+        const item = validIndex ? results[index] : null;
 
         if (!item || typeof correction.value !== "number" || !Number.isFinite(correction.value)) {
             throw httpError("Each correction needs a valid index and numeric value", 400);
