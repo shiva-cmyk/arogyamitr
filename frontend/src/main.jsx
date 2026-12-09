@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import "@fontsource-variable/outfit";
 
 import "./index.css";
+import { DemoBanner } from "./components/DemoBanner";
 import { i18nReady } from "./i18n";
 import { AuthProvider } from "./lib/auth";
 import { routes } from "./routes";
@@ -38,6 +39,9 @@ const render = () =>
     createRoot(document.getElementById("root")).render(
         <StrictMode>
             <QueryClientProvider client={queryClient}>
+                {/* Only rendered in a VITE_DEMO_BANNER=true build; above the
+                    router so it sits at the top of every page. */}
+                <DemoBanner />
                 <RouterProvider router={router} />
             </QueryClientProvider>
         </StrictMode>

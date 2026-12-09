@@ -84,6 +84,11 @@
   "disclaimer": {
     "medical": "Arogya Mitra provides information to support your care. It does not replace a diagnosis or advice from a qualified doctor. In an emergency, call 108 or 112."
   },
+  "demo": {
+    "label": "Demo notice",
+    "banner": "This is a public demo of Arogya Mitra. Everything you see is sample data and the accounts are shared with everyone. Do not enter real health information, and do not use it for medical decisions.",
+    "dismiss": "Hide the demo notice"
+  },
   "time": {
     "justNow": "just now"
   },

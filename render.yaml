@@ -1,0 +1,179 @@
+# Arogya Mitra as a free, public demo on Render (https://render.com).
+# Click-by-click instructions: docs/DEPLOYMENT.md. This file is a Render
+# "Blueprint": one deploy creates all three services and wires them to
+# each other.
+#
+#   arogya-mitra-web   React build, served as a static site
+#   arogya-mitra-api   Express + Socket.IO, Node 20
+#   arogya-mitra-ai    FastAPI report reader (Docker)
+#
+# The owner pastes exactly two values: MONGO_URI (required) and
+# GEMINI_API_KEY (optional). Everything else is generated or derived.
+#
+# Free-tier facts this file depends on (render.com/docs/free, Dec 2026):
+#   - Free instances exist for web services and static sites only.
+#   - They sleep after 15 minutes idle and take ~1 minute to wake.
+#   - No persistent disk: uploaded files are lost on every restart.
+#   - One instance only, which is what Socket.IO and the in-process
+#     analysis queue need anyway - never raise numInstances.
+#   - 750 free instance-hours per workspace per month, shared by the API
+#     and the AI service.
+
+envVarGroups:
+  # The one secret two services must agree on: the backend sends it as
+  # X-Internal-Token, the AI service checks it.
+  - name: arogya-mitra-shared
+    envVars:
+      - key: AI_SERVICE_TOKEN
+        generateValue: true
+
+services:
+  # ---------------------------------------------------------------- API
+  - type: web
+    name: arogya-mitra-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    # Render has no variable interpolation, and fromService gives a bare
+    # hostname, so the three cross-service URLs are assembled here.
+    # PUBLIC_API_URL comes from Render's own RENDER_EXTERNAL_URL, which
+    # already includes https://.
+    startCommand: >-
+      sh -c 'CLIENT_URL="https://$WEB_HOST"
+      AI_SERVICE_URL="https://$AI_HOST"
+      PUBLIC_API_URL="$RENDER_EXTERNAL_URL"
+      exec node src/server.js'
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    # Socket.IO rooms and the report-analysis queue live in this process.
+    numInstances: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      # Render terminates TLS one hop in front of the app. Without this,
+      # express-rate-limit sees the proxy's IP for every caller and the
+      # whole internet shares one bucket.
+      - key: TRUST_PROXY
+        value: "1"
+      # The web app and the API are on different origins, so the refresh
+      # cookie has to be SameSite=None, which browsers only accept when
+      # it is also Secure.
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: REFRESH_COOKIE_SAMESITE
+        value: none
+      # Render generates a base64-encoded 256-bit secret, i.e. exactly the
+      # 32 bytes base64 that FIELD_ENCRYPTION_KEY requires.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FIELD_ENCRYPTION_KEY
+        generateValue: true
+      - key: FIELD_ENCRYPTION_KEY_ID
+        value: v1
+      - key: FHIR_ID_SECRET
+        generateValue: true
+      # Password-reset mails are only printed to the service log in this
+      # demo; no mail provider is configured.
+      - key: EMAIL_PROVIDER
+        value: console
+      # Pasted by the owner: the MongoDB Atlas connection string.
+      - key: MONGO_URI
+        sync: false
+      # Bare hostnames of the other two services; turned into URLs above.
+      - key: WEB_HOST
+        fromService:
+          name: arogya-mitra-web
+          type: web
+          property: host
+      - key: AI_HOST
+        fromService:
+          name: arogya-mitra-ai
+          type: web
+          property: host
+      - fromGroup: arogya-mitra-shared
+
+  # ----------------------------------------------------------- AI service
+  # Free instances cannot be private services, so this one is reachable
+  # from the internet; AI_SERVICE_TOKEN is what keeps strangers out.
+  - type: web
+    name: arogya-mitra-ai
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: ai-service
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    numInstances: 1
+    envVars:
+      # The image's uvicorn binds 8000; this tells Render which port to
+      # route to.
+      - key: PORT
+        value: "8000"
+      # Optional. Without it, report analysis fails with a clear message
+      # instead of inventing results.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - fromGroup: arogya-mitra-shared
+
+  # ----------------------------------------------------------- Web app
+  - type: web
+    name: arogya-mitra-web
+    runtime: static
+    region: singapore
+    rootDir: frontend
+    # The API's URL is compiled into the bundle, so it is built from the
+    # API service's hostname here rather than read at runtime.
+    buildCommand: npm ci && VITE_API_URL="https://$API_HOST" npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: API_HOST
+        fromService:
+          name: arogya-mitra-api
+          type: web
+          property: host
+      # Turns on the "this is a public demo" strip.
+      - key: VITE_DEMO_BANNER
+        value: "true"
+    # Client-side routes such as /patient/sos must serve the app, not 404.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    # frontend/nginx.conf's headers, translated for Render. The one
+    # difference: nginx renders connect-src from the API's exact origin at
+    # container start, which a static site cannot do (header values are
+    # literal and Render has no interpolation), so connect-src allows any
+    # https/wss onrender.com host instead of just this demo's API.
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tile.openstreetmap.org; font-src 'self' data:; connect-src 'self' https://*.onrender.com wss://*.onrender.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: "geolocation=(self), camera=(self), microphone=(self), bluetooth=(self), payment=(), usb=()"
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      # Hashed filenames, so these may be cached forever.
+      - path: /assets/*
+        name: Cache-Control
+        value: "public, max-age=31536000, immutable"

@@ -9,6 +9,7 @@ A connected healthcare platform that brings patients, doctors, hospitals and amb
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture and product decisions, and why |
 | [docs/COMPETITIVE_ANALYSIS.md](docs/COMPETITIVE_ANALYSIS.md) | Market research and constraints |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model, sessions, encryption and key rotation, DPDP rights, retention, breach runbook, observability |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Click-by-click guide to putting a public demo online for free (Render blueprint + MongoDB Atlas), and what the free tier cannot do |
 
 ## Architecture
 
@@ -50,6 +51,8 @@ Sign in with any demo account; the password for all of them is `Demo@12345`.
 To watch an unanswered SOS escalate to the next hospital quickly, start the demo with `EMERGENCY_OFFER_TIMEOUT_SECONDS=15 npm run demo`. Text messages to the emergency contact are printed in the API log (`SMS_PROVIDER=console`).
 
 Demo data lives in memory and resets every time the demo restarts. It never touches your real database.
+
+To put the same demo online for other people, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): `render.yaml` deploys all three services on a free plan, and `npm run seed:demo` loads this dataset into a real MongoDB (it refuses to run without `ALLOW_DEMO_SEED=true`, and refuses again if the database already has accounts).
 
 ## Running locally
 

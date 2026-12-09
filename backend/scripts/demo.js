@@ -4,6 +4,9 @@
 //
 //   npm run demo          -> http://localhost:5000
 //
+// `seed` and `DEMO_PASSWORD` are also exported, so scripts/seedDemo.js can
+// put exactly the same data into a real database (see docs/DEPLOYMENT.md).
+//
 // Demo accounts (password for all: Demo@12345)
 //   patient@demo.arogya   Patient (Asha Reddy)
 //   doctor@demo.arogya    Doctor  (Dr. Vikram Rao, Cardiology, offers video)
@@ -16,8 +19,9 @@
 // The patient has a confirmed VIDEO follow-up with Dr. Vikram Rao starting
 // about 10 minutes after the demo starts, so the call room is already open
 // (it opens 15 minutes before). Sign in as both in two browsers to try it.
+// mongodb-memory-server is a devDependency and is required inside main(),
+// so scripts/seedDemo.js can reuse seed() on a production install.
 const bcrypt = require("bcryptjs");
-const { MongoMemoryServer } = require("mongodb-memory-server");
 
 const DEMO_PASSWORD = "Demo@12345";
 const ALL_DAYS = [
@@ -446,6 +450,7 @@ const seed = async () => {
 };
 
 const main = async () => {
+    const { MongoMemoryServer } = require("mongodb-memory-server");
     const mongo = await MongoMemoryServer.create({ binary: { version: "8.0.12" } });
 
     process.env.MONGO_URI = mongo.getUri();
@@ -485,7 +490,13 @@ const main = async () => {
     process.on("SIGTERM", stop);
 };
 
-main().catch((error) => {
-    console.error("❌ Demo failed to start:", error);
-    process.exit(1);
-});
+module.exports = { seed, DEMO_PASSWORD };
+
+// Only when run as `node scripts/demo.js`; requiring this file just reuses
+// seed() and never starts a server or an in-memory MongoDB.
+if (require.main === module) {
+    main().catch((error) => {
+        console.error("❌ Demo failed to start:", error);
+        process.exit(1);
+    });
+}
