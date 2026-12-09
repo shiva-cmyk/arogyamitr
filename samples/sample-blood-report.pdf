@@ -1,0 +1,32 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1497 >>
+stream
+BT /F1 10 Tf 40 800 Td 15 TL (SAMPLE LAB REPORT - TEST DATA ONLY - NOT A REAL PATIENT) ' () ' (Demo Diagnostics \(fictional\)   |   Report date: 09 Dec 2026) ' (Patient: Asha Reddy \(demo\)     Age: 42 / Female) ' (Specimen: Whole blood, fasting) ' () ' (COMPLETE BLOOD COUNT) ' (Haemoglobin           11.2   g/dL     \(12.0 - 15.0\)   LOW) ' (RBC count              4.1   mil/uL   \(3.8 - 4.8\)) ' (WBC count             7800   /uL      \(4000 - 11000\)) ' (Platelet count      240000   /uL      \(150000 - 410000\)) ' (Haematocrit           34.5   %        \(36.0 - 46.0\)   LOW) ' (MCV                   84.1   fL       \(80.0 - 100.0\)) ' () ' (DIABETES PANEL) ' (Fasting blood glucose  142   mg/dL    \(70 - 100\)      HIGH) ' (HbA1c                  7.4   %        \(4.0 - 5.6\)     HIGH) ' () ' (LIPID PROFILE) ' (Total cholesterol      238   mg/dL    \(< 200\)         HIGH) ' (LDL cholesterol        156   mg/dL    \(< 100\)         HIGH) ' (HDL cholesterol         38   mg/dL    \(> 40\)          LOW) ' (Triglycerides          210   mg/dL    \(< 150\)         HIGH) ' () ' (THYROID) ' (TSH                   3.10   uIU/mL   \(0.40 - 4.00\)) ' () ' (KIDNEY / LIVER) ' (Creatinine            0.90   mg/dL    \(0.60 - 1.10\)) ' (Urea                    28   mg/dL    \(17 - 43\)) ' (ALT \(SGPT\)              46   U/L      \(< 35\)          HIGH) ' (AST \(SGOT\)              39   U/L      \(< 35\)          HIGH) ' () ' (Generated for testing the Arogya Mitra demo. Invented values.) ' ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001790 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1858
+%%EOF
