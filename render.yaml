@@ -126,7 +126,8 @@ services:
   - type: web
     name: arogya-mitra-web
     runtime: static
-    region: singapore
+    # No region: Render rejects a region on a static site (it is served
+    # from the CDN edge, not one datacentre).
     rootDir: frontend
     # The API's URL is compiled into the bundle, so it is built from the
     # API service's hostname here rather than read at runtime.
