@@ -40,10 +40,12 @@ services:
     # hostname, so the three cross-service URLs are assembled here.
     # PUBLIC_API_URL comes from Render's own RENDER_EXTERNAL_URL, which
     # already includes https://.
+    # `export` matters: a plain assignment makes a shell variable, which
+    # the exec'd node process would never see.
     startCommand: >-
-      sh -c 'CLIENT_URL="https://$WEB_HOST"
-      AI_SERVICE_URL="https://$AI_HOST"
-      PUBLIC_API_URL="$RENDER_EXTERNAL_URL"
+      sh -c 'export CLIENT_URL="https://$WEB_HOST";
+      export AI_SERVICE_URL="https://$AI_HOST";
+      export PUBLIC_API_URL="$RENDER_EXTERNAL_URL";
       exec node src/server.js'
     healthCheckPath: /api/health
     autoDeployTrigger: commit
